@@ -1,0 +1,43 @@
+Blurb: Keep the recovery identity separate, authenticate the archive before activation, and verify the recovered key.
+
+## Generate a recovery identity
+
+On your host, not inside the token-store volume:
+
+```sh
+go build -o bin/hsmctl ./cmd/hsmctl
+umask 077
+bin/hsmctl recovery-key /private/path/hsm-recovery.key
+```
+
+The command creates a private age X25519 identity with mode `0600` and prints its **public recipient**. It refuses to overwrite an existing identity. Keep the private file outside the lab PVC and outside source control.
+
+## Create a backup
+
+Open **Backup & recovery**, provide the public recipient, and download the `.age` result. The service creates a maintenance barrier, drains active calls, stops the gateway and its worker processes, and copies the engine store before encrypting it.
+
+The archive includes token files, policy, format/engine version, and creation time. It excludes management credentials, cookies, PIN retry counters, lab progress, and the audit database. Backup and restore invalidate application sessions; applications must reconnect.
+
+## Validate and restore
+
+Provide the encrypted archive and private recovery identity, then type **RESTORE**. The private identity is used only for this request and is not persisted by the service.
+
+Before replacing live data, the service reads and authenticates the entire age stream, validates the tar layout and manifest, rejects unsafe entries, extracts into a protected staging directory, and checks engine discovery against that directory. Wrong identities, corrupt ciphertext, traversal paths, links, duplicate entries, oversized archives, and incompatible versions are rejected.
+
+Activation pauses the gateway and replaces the token directory. Current management identities and audit history stay current. PIN retry counters are not rolled back by the archive. Restored tokens retain the PIN state stored by the engine at backup time.
+
+## Prove the result
+
+Locate the recovered key by token serial, object ID, and class. Check sensitivity and extractability, perform a cryptographic operation, and verify its result independently. An object appearing in an inventory is useful but not the complete recovery proof.
+
+Complete [the recovery lab](lab-recovery.html) before relying on a backup.
+
+## Interrupted activation
+
+If an activation is interrupted while `tokens.previous` exists, service startup fails closed instead of silently creating an empty token store. Preserve both stores and the audit database. Record the directories, image version, manifest, and last completed management operation before choosing a recovery action.
+
+An operator can inspect the mounted data through a separate maintenance workload while the normal deployment is scaled to zero. Restore the verified prior token directory and matching policy, or complete activation from the validated archive. Do not delete `tokens.previous` simply to make startup pass; retain a copy until a cryptographic recovery check succeeds.
+
+## Storage limits
+
+The local lab caps plaintext archives at 64 MiB. Recovery uses an authenticated archive supplied to the API; it is not an automatic offsite backup service. Scheduling, retention, access control for the recovery identity, and storage-class snapshots remain operator responsibilities.

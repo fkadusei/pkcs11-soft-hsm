@@ -1,0 +1,57 @@
+{
+  "qualification": {
+    "passed": [
+      "gateway foundation, non-extractability, OpenSC, client isolation",
+      "independent process login/session isolation",
+      "RSA/EC signing, PSS/OAEP, digest, RNG, mechanism restrictions",
+      "AES-GCM, wrapping and independent HMAC",
+      "ECDH independent proof and active-operation policy revocation",
+      "persistent lockout, gateway restart and SO recovery",
+      "operator/auditor separation and multiple tokens",
+      "fail-closed outage, session-limit and latency exercises",
+      "encrypted restore, corruption rejection, stable key identifiers",
+      "Go, Python, Java, CSR and envelope interoperability",
+      "native PKCS#11 ABI buffers, handles and discovery"
+    ],
+    "engine": "SoftHSM 2.7.0",
+    "transport": "p11-kit Unix socket",
+    "architecture": "aarch64",
+    "time": "2026-10-05T03:14:04Z"
+  },
+  "namespace": "hsm-lab",
+  "container_images": {
+    "client": "sha256:110e69af577ee41d6f89fd0ccf547d82e06032118210eca8a9cac6ac9262bfb5",
+    "hsm": "docker.io/library/import-2026-10-05@sha256:0c408806393d0b8f4cba0eecc10a13c57c66d8eb7a3f8d8069c21a81c08b9b0b"
+  },
+  "source_checks": [
+    "generated gateway consistency",
+    "OpenAPI consistency",
+    "29-page generated output, search index, links and anchors",
+    "Go race tests on host and Linux",
+    "Go vet",
+    "TypeScript and Vite production build"
+  ],
+  "additional_checks": [
+    "real private policy-socket outage denied an existing client operation and recovered",
+    "closed SQLite audit database refused executable policy lease"
+  ],
+  "browser_checks": {
+    "passed": [
+      "documentation desktop and mobile layouts",
+      "dark/light theme and persisted page navigation",
+      "search and keyboard result navigation",
+      "closed mobile navigation removed from focus/accessibility tree",
+      "mobile reference table contained horizontal scrolling",
+      "invalid console credential rejected and input cleared",
+      "authenticated auditor overview, token inventory, policy, audit and learning views"
+    ],
+    "boundary": "Authenticated browser checks used a temporary loopback-only auditor adapter; mutation requests were not forwarded. Operator/security mutations were qualified through the real API. Temporary identity revoked after checks."
+  },
+  "limitations": [
+    "ARM64 runtime qualified; AMD64 runtime qualification not recorded",
+    "CNI NetworkPolicy enforcement not established",
+    "No hardware tamper resistance, certification or host-admin isolation",
+    "PQC, quorum and replicated failover planned",
+    "Pinned RSA-OAEP supports SHA-1/MGF1-SHA1 with empty label only"
+  ]
+}

@@ -1,0 +1,100 @@
+# HSM Lab
+
+A PKCS#11 software HSM learning platform for developers and operators. Real cryptography runs in **SoftHSM 2.7.0 / OpenSSL**, behind a native policy/audit gateway. A Go management API and CLI, React console, and offline documentation teach key custody and operations before hardware deployment.
+
+**Primary deployment: local Kubernetes**, including the current kind cluster. Applications use a client sidecar; only the HSM container mounts the persistent token store. Host, Docker, and Kubernetes administrators remain trusted.
+
+## Start the lab
+
+Prerequisites: Docker, Kubernetes, `kubectl`, `make`, and `kind` for kind clusters. Confirm your selected cluster before first deployment.
+
+```sh
+kubectl config current-context
+make images
+make deploy
+make start
+```
+
+Open [the console](http://localhost:8084/) and [the documentation](http://localhost:8084/docs/). Port forwarding listens only on `127.0.0.1`. The selected context is saved in `.lab/kube-context`; override it explicitly with `HSM_KUBE_CONTEXT` when choosing another supported local cluster.
+
+After restarting the laptop, start Docker Desktop, then run **`make start`**. It resumes the existing lab and starts a detached website supervisor; you can close the terminal. The supervisor reconnects after a dropped port forward or pod replacement. It does not rebuild images, reset tokens, delete storage, or change your active kubectl context.
+
+## Lifecycle and observability
+
+| Command | Action |
+|---|---|
+| `make start` | Start/resume this deployment and its supervised local website |
+| `make stop` | Stop the website and scale this deployment to zero; preserve PVC and all HSM state |
+| `make status` | Check Docker, saved cluster, workload, storage, website, and application faults |
+| `make diagnose` | Collect a bounded diagnostic bundle under `outputs/diagnosis-*` |
+| `make logs` | Show timestamped HSM logs |
+| `make events` | Show namespace events in time order |
+| `make resources` | Show configured resources and actual CPU/memory usage when metrics are available |
+| `make audit` | Read the latest management/PKCS#11 audit records without printing the credential |
+| `make monitor` | Repeat status until Ctrl-C |
+
+The individual scripts are `scripts/start-local.sh`, `stop-local.sh`, `status-local.sh`, `diagnose-local.sh`, `logs-local.sh`, `events-local.sh`, `resources-local.sh`, `audit-local.sh`, and `monitor-local.sh`. Use `scripts/labctl --help` for options:
+
+```sh
+./scripts/status-local.sh --json
+./scripts/logs-local.sh --follow --tail 100
+./scripts/logs-local.sh --previous
+./scripts/stop-local.sh --website-only
+./scripts/monitor-local.sh --interval 5 --count 12
+```
+
+Stopping preserves keys, token PIN state, identities, policy, and audit history. It leaves Docker and unrelated Kubernetes workloads running. Startup deliberately refuses to recreate a missing cluster or occupied unmanaged port. Status returns nonzero for unavailable/degraded states. See the [lifecycle runbook](docs/content/lifecycle.md) and [diagnosis guide](docs/content/observability.md).
+
+The console must be opened through that HTTP URL. `web/index.html` is the React source entry and shows a launcher when opened directly from local files. For offline reading, open `docs/site/index.html`; the console's API operations still require the running service.
+
+Retrieve the bootstrap administrator credential in your own terminal:
+
+```sh
+kubectl --context "$(cat .lab/kube-context)" -n hsm-lab exec deployment/hsm-lab -c hsm -- cat /data/bootstrap-admin.key
+```
+
+Paste that credential into the console. Provision a token with separate SO/user PINs and create individual management identities. The [quickstart](docs/content/quickstart.md), [Developer Guide](docs/content/developer.md), and [Operator Guide](docs/content/operator.md) contain commands, expected results, troubleshooting, and cleanup.
+
+## Validate
+
+```sh
+make qualify
+python3 tests/policy-outage.py
+```
+
+Qualification uses disposable lab tokens, real native clients, independent cryptographic checks, fault/recovery exercises, and Python/Go/Java examples. Reports are written under `outputs/`. The outage check temporarily hides and restores only the private lab policy socket.
+
+Local development checks require Go 1.27+, Node 24+, and Python 3.11+:
+
+```sh
+python3 -m venv .lab/docs-venv
+.lab/docs-venv/bin/pip install -r requirements-docs.txt
+cd web
+npm ci
+cd ..
+make docs
+make check
+```
+
+The image build performs compilation and documentation generation in containers; these host tools are optional for starting the lab. See [verification](docs/content/verification.md) for the recorded environment and limits.
+
+## Included
+
+- Enforced legacy PKCS#11 gateway with explicit unsupported entrypoints and no unwrapped fallback.
+- RSA, ECDSA/ECDH, AES-GCM/wrapping, SHA-256/384, HMAC, and random generation.
+- Token/key lifecycle, role-separated management, persistent PIN retry limits, and audit intent/completion.
+- age-encrypted quiesced backup and authenticated staged restore, preserving current management/audit state.
+- Latency, token-unavailable, session-limit, audit-outage, and restart drills.
+- Offline searchable documentation: six navigation groups, separate developer/operator paths, labs, architecture, threat model, API, decisions, evidence, and hardware migration.
+
+## Explicit limits
+
+This simulator does not provide physical tamper resistance, hardware entropy guarantees, host-admin isolation, certification, forensic zeroization, clustering, or quorum. PQC, quorum, and replication are planned follow-ons.
+
+The pinned engine's RSA-OAEP profile accepts **SHA-1/MGF1-SHA1 with an empty label only**. The transport contains a documented two-entry AES wrapping serializer addition to pinned p11-kit 0.26.2. Consult [capability coverage](docs/content/coverage.md), [the software boundary](docs/content/limits.md), and [decisions](docs/content/decisions.md).
+
+## Project map
+
+`gateway/` owns the native boundary; `internal/control/` owns management/policy/persistence/recovery; `internal/p11/` owns isolated management workers; `cmd/` provides service/CLI; `web/` provides the console; `deploy/` and `scripts/` provide deployment/build/qualification; `examples/` provides application workflows; `docs/content/` is the documentation source and `docs/site/` its generated offline output.
+
+The vendored PKCS#11 header retains its upstream license. Dependency notices and source versions are documented in `THIRD_PARTY.md`.

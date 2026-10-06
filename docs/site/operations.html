@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monitoring &amp; upgrades · HSM Lab</title><meta name="description" content="Know what health proves, inspect audit failures, and upgrade a single-instance lab without losing recovery state."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html" aria-current="page">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Operator Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Operator Guide</span><h1>Monitoring &amp; upgrades</h1><p>Know what health proves, inspect audit failures, and upgrade a single-instance lab without losing recovery state.</p></header><h2 id="day-to-day-checks">Day-to-day checks<a class="headerlink" href="#day-to-day-checks" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>make<span class="w"> </span>status
+make<span class="w"> </span>logs
+make<span class="w"> </span>events
+make<span class="w"> </span>resources
+make<span class="w"> </span>audit
+</code></pre></div>
+
+<p><code>/healthz</code> checks the gateway process and socket. It is a readiness signal, not proof that every token and mechanism works. Status exposes active exercises; use a qualified cryptographic probe for an application-level health check.</p>
+<p>The lifecycle helpers always use the saved context. Run <code>make start</code> after a reboot to resume the deployment and restore its laptop-side connection. Run <code>make stop</code> to stop only this lab while retaining the persistent store. Detailed options are in the <a href="lifecycle.html">lifecycle runbook</a> and <a href="observability.html">diagnosis guide</a>.</p>
+<h2 id="audit-investigation">Audit investigation<a class="headerlink" href="#audit-investigation" title="Permanent link">&para;</a></h2>
+<p>Find the function, token serial, actor, mechanism, status, and return code. Application actors refer to server-side process contexts. Management actors include the actual principal and role.</p>
+<p>An <strong>intent</strong> may still be in flight. An <strong>unresolved</strong> record needs investigation because it can represent an operation whose result was lost. Check the object's durable ID and application result before retrying a mutation. A process restart changes unfinished intents to unresolved.</p>
+<p>The API returns the latest 250 audit records. Preserve the database and qualification artifacts when investigating longer windows. The service does not claim external log immutability or complete human attribution for shared token PINs.</p>
+<h2 id="exercise-controls">Exercise controls<a class="headerlink" href="#exercise-controls" title="Permanent link">&para;</a></h2>
+<p>Only a management administrator changes latency, unavailability, session limits, or simulated audit outage. An audit-outage exercise blocks gateway operations while leaving the management recovery channel available. A real SQLite audit failure also blocks authorized operations that cannot persist an intent.</p>
+<p>Reset with the console or send this body to <code>PUT /api/v1/exercises</code>:</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;latency_ms&quot;</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">&quot;unavailable&quot;</span><span class="p">:</span><span class="kc">false</span><span class="p">,</span><span class="nt">&quot;session_limit&quot;</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">&quot;audit_unavailable&quot;</span><span class="p">:</span><span class="kc">false</span><span class="p">}</span>
+</code></pre></div>
+
+<p>Do not leave fault controls enabled unintentionally. A session cap of zero disables the simulated limit.</p>
+<h2 id="upgrade-procedure">Upgrade procedure<a class="headerlink" href="#upgrade-procedure" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Record current image IDs, engine version, configuration, and validation report.</li>
+<li>Create an encrypted backup and verify access to its separate recovery identity.</li>
+<li>Build and load the replacement images into the local cluster.</li>
+<li>Apply the manifests and perform a Recreate rollout in <code>hsm-lab</code>.</li>
+<li>Verify pod/PVC readiness, token discovery, and the relevant application acceptance checks.</li>
+<li>Reconnect applications, confirm key IDs and attributes, and retain rollback evidence.</li>
+</ol>
+<p>Never run old and new engine instances against the same file store to approximate an upgrade. The versioned restore format requires SoftHSM 2.7.0 for this release.</p>
+<h2 id="when-a-pod-is-pending-or-restarting">When a pod is pending or restarting<a class="headerlink" href="#when-a-pod-is-pending-or-restarting" title="Permanent link">&para;</a></h2>
+<p>Inspect events and logs before changing state:</p>
+<div class="codehilite"><pre><span></span><code>make<span class="w"> </span>diagnose
+./scripts/events-local.sh
+./scripts/logs-local.sh<span class="w"> </span>--previous
+</code></pre></div>
+
+<p>Typical causes include missing local images, an unbound claim, an incomplete restore activation, or a failed gateway start. Keep the token volume intact while diagnosing them.</p><nav class="pager" aria-label="Page navigation"><a href="recovery.html"><small>Previous</small><b>Backup &amp; restore</b></a><a class="next" href="observability.html"><small>Next</small><b>Diagnosis &amp; observability</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#day-to-day-checks">Day-to-day checks</a></li>
+<li><a href="#audit-investigation">Audit investigation</a></li>
+<li><a href="#exercise-controls">Exercise controls</a></li>
+<li><a href="#upgrade-procedure">Upgrade procedure</a></li>
+<li><a href="#when-a-pod-is-pending-or-restarting">When a pod is pending or restarting</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

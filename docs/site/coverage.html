@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What this lab can do · HSM Lab</title><meta name="description" content="A capability matrix that separates working cryptography, operator simulation, and future features."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html" aria-current="page">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Start Here</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Start Here</span><h1>What this lab can do</h1><p>A capability matrix that separates working cryptography, operator simulation, and future features.</p></header><h2 id="the-first-release-contract">The first-release contract<a class="headerlink" href="#the-first-release-contract" title="Permanent link">&para;</a></h2>
+<p>Applications use the legacy PKCS#11 function table. All 68 entries have typed gateway handlers. Twelve legacy operations are intentionally unsupported: saved operation state, sign/verify recovery, combined dual-operation updates, random seeding, and blocking slot-event waiting. Newer entrypoints return <code>CKR_FUNCTION_NOT_SUPPORTED</code> and do not return a backend function table.</p>
+<p>This is a qualified subset for the documented workflows, not a claim of complete PKCS#11 3.x conformance. <a href="verification.html">Verification</a> records which behaviors have actually passed.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Delivery</th>
+<th>Boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token discovery, initialization, SO/user PINs</td>
+<td>Implemented</td>
+<td>SO administration enters through authorized management workflows</td>
+</tr>
+<tr>
+<td>Sessions, object search and lifecycle</td>
+<td>Implemented</td>
+<td>Handles are local to an application and disappear on restart</td>
+</tr>
+<tr>
+<td>RSA 2048/3072/4096, PKCS#1 and PSS signatures</td>
+<td>Implemented</td>
+<td>Qualified hash/parameter combinations are listed in mechanisms</td>
+</tr>
+<tr>
+<td>RSA-OAEP</td>
+<td>Implemented, limited upstream profile</td>
+<td>SoftHSM 2.7.0 accepts SHA-1/MGF1-SHA1 and an empty label only</td>
+</tr>
+<tr>
+<td>EC P-256/P-384, ECDSA and ECDH</td>
+<td>Implemented</td>
+<td>Profile and independent result checks determine qualification</td>
+</tr>
+<tr>
+<td>AES-128/256 GCM and wrapping</td>
+<td>Implemented</td>
+<td>Exportability is explicit, including for wrapped output</td>
+</tr>
+<tr>
+<td>SHA-256/384, HMAC, random generation</td>
+<td>Implemented</td>
+<td>Randomness comes from the software engine and host</td>
+</tr>
+<tr>
+<td>Management identities and roles</td>
+<td>Implemented</td>
+<td>Separate from token PIN authentication</td>
+</tr>
+<tr>
+<td>PIN retry limit and recovery</td>
+<td>Implemented software policy</td>
+<td>Persistent cross-process counter; host administrators remain trusted</td>
+</tr>
+<tr>
+<td>Audit intent and completion</td>
+<td>Implemented</td>
+<td>SQLite durability; no external immutable witness</td>
+</tr>
+<tr>
+<td>age-encrypted backup and restore</td>
+<td>Implemented</td>
+<td>Quiesced store copy, authenticated staging, version validation</td>
+</tr>
+<tr>
+<td>Latency, unavailability, session limits, audit outage</td>
+<td>Simulated</td>
+<td>Controlled failure drills, not physical failure reproduction</td>
+</tr>
+<tr>
+<td>Quorum, clustering, replicated failover</td>
+<td>Planned</td>
+<td>Later qualification milestones</td>
+</tr>
+<tr>
+<td>ML-KEM and ML-DSA</td>
+<td>Planned</td>
+<td>Required follow-on after the classical release</td>
+</tr>
+<tr>
+<td>Physical tamper resistance, hardware entropy, certification</td>
+<td>Outside software scope</td>
+<td>Requires a qualified physical product and operational process</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="mechanism-discovery-is-authoritative">Mechanism discovery is authoritative<a class="headerlink" href="#mechanism-discovery-is-authoritative" title="Permanent link">&para;</a></h2>
+<p>Use <code>C_GetMechanismList</code> and <code>C_GetMechanismInfo</code> against the gateway. The displayed mechanisms are the intersection of the engine's capabilities and the current allowlist. An engine feature absent from the gateway is unavailable to applications.</p>
+<p>An advertised mechanism alone is insufficient evidence. Its parameter profile, key attributes, error behavior, and application binding must also work. The <a href="mechanisms.html">mechanism guide</a> explains these dependencies.</p>
+<h2 id="what-an-operator-simulation-means">What an operator simulation means<a class="headerlink" href="#what-an-operator-simulation-means" title="Permanent link">&para;</a></h2>
+<p>The lab enforces policy and records operations in software. It can teach a lockout or maintenance boundary and prove that ordinary clients encounter it. It cannot make that policy immutable to the owner of the host, the Docker engine, or the Kubernetes cluster.</p><nav class="pager" aria-label="Page navigation"><a href="quickstart.html"><small>Previous</small><b>Your first working lab</b></a><a class="next" href="limits.html"><small>Next</small><b>The software boundary</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#the-first-release-contract">The first-release contract</a></li>
+<li><a href="#mechanism-discovery-is-authoritative">Mechanism discovery is authoritative</a></li>
+<li><a href="#what-an-operator-simulation-means">What an operator simulation means</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

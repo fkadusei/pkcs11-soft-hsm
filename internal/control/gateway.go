@@ -1,0 +1,118 @@
+package control
+
+import (
+	"encoding/json"
+	"errors"
+	"example.com/soft-hsm/internal/p11"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sync"
+	"syscall"
+	"time"
+)
+
+type Gateway struct {
+	mu     sync.Mutex
+	cmd    *exec.Cmd
+	Socket string
+	Module string
+}
+
+func (g *Gateway) Start() error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.cmd != nil {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(g.Socket), 0750); err != nil {
+		return err
+	}
+	if err := os.Remove(g.Socket); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	cmd := exec.Command("p11-kit", "server", "--foreground", "--name", g.Socket, "--provider", g.Module, "pkcs11:")
+	cmd.Env = append(os.Environ(), "HSM_CALLER=application")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	g.cmd = cmd
+	until := time.Now().Add(10 * time.Second)
+	for time.Now().Before(until) {
+		if info, err := os.Stat(g.Socket); err == nil && info.Mode()&os.ModeSocket != 0 {
+			return nil
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+	_ = cmd.Wait()
+	g.cmd = nil
+	return errors.New("PKCS#11 gateway did not create its socket")
+}
+func (g *Gateway) Stop() error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.cmd == nil {
+		return nil
+	}
+	cmd := g.cmd
+	g.cmd = nil
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case <-done:
+		return nil
+	case <-time.After(5 * time.Second):
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		<-done
+		return nil
+	}
+}
+func (g *Gateway) Ready() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.cmd == nil {
+		return false
+	}
+	info, err := os.Stat(g.Socket)
+	return err == nil && info.Mode()&os.ModeSocket != 0 && syscall.Kill(g.cmd.Process.Pid, 0) == nil
+}
+
+func RunWorker(r p11.Request) (json.RawMessage, error) {
+	return runWorkerConfig(r, "")
+}
+func runWorkerConfig(r p11.Request, config string) (json.RawMessage, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(self, "worker")
+	cmd.Env = append(os.Environ(), "HSM_CALLER=management")
+	if config != "" {
+		cmd.Env = append(cmd.Env, "SOFTHSM2_CONF="+config)
+	}
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	go func() { defer in.Close(); _ = json.NewEncoder(in).Encode(r) }()
+	output, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("PKCS#11 worker unavailable")
+	}
+	var result struct {
+		Data  json.RawMessage `json:"data"`
+		Error string          `json:"error"`
+	}
+	if json.Unmarshal(output, &result) != nil {
+		return nil, errors.New("invalid worker result")
+	}
+	if result.Error != "" {
+		return nil, errors.New(result.Error)
+	}
+	return result.Data, nil
+}

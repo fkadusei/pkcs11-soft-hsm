@@ -1,0 +1,602 @@
+package control
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"example.com/soft-hsm/internal/p11"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+type Server struct {
+	Store    *Store
+	Gateway  *Gateway
+	TokenDir string
+	WebDir   string
+	DocsDir  string
+	runMu    sync.Mutex
+}
+
+var identifier = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)
+
+func respond(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(data)
+}
+func bad(w http.ResponseWriter, status int, msg string) {
+	respond(w, status, map[string]string{"error": msg})
+}
+func decode(w http.ResponseWriter, r *http.Request, v any) bool {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		bad(w, 415, "application/json required")
+		return false
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 96<<20))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(v); err != nil {
+		bad(w, 400, "invalid JSON request")
+		return false
+	}
+	if decoder.Decode(&struct{}{}) != io.EOF {
+		bad(w, 400, "one JSON object required")
+		return false
+	}
+	return true
+}
+func can(role, permission string) bool {
+	if role == "administrator" {
+		return true
+	}
+	switch permission {
+	case "read":
+		return role == "security-officer" || role == "operator" || role == "auditor"
+	case "operate":
+		return role == "security-officer" || role == "operator"
+	case "security":
+		return role == "security-officer"
+	default:
+		return false
+	}
+}
+func (s *Server) route(mux *http.ServeMux, pattern, permission string, fn func(http.ResponseWriter, *http.Request, Principal)) {
+	mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		var p Principal
+		var err error
+		bearer := strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if bearer {
+			p, err = s.Store.Authenticate(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+		} else {
+			var c *http.Cookie
+			c, err = r.Cookie("hsm_session")
+			if err == nil {
+				p, err = s.Store.Cookie(c.Value)
+			}
+		}
+		if err != nil {
+			bad(w, 401, "authentication required")
+			return
+		}
+		if !bearer && r.Method != "GET" && r.Header.Get("Origin") != "http://"+r.Host {
+			bad(w, 403, "same-origin request required")
+			return
+		}
+		actor := p.Name + ":" + p.Role
+		id, err := s.Store.Intent(actor, "management:"+pattern, "", 0)
+		if err != nil {
+			bad(w, 503, "audit unavailable")
+			return
+		}
+		if !can(p.Role, permission) {
+			_ = s.Store.Complete(id, "denied", 403, "management role denied")
+			bad(w, 403, "role does not permit this action")
+			return
+		}
+		// A completion observer records the actual HTTP result without logging request bodies.
+		recorder := &statusWriter{headers: make(http.Header), status: 200}
+		fn(recorder, r, p)
+		if err = s.Store.Complete(id, "completed", uint64(recorder.status), ""); err != nil {
+			bad(w, 503, "audit completion unavailable; inspect intent before retrying mutations")
+			return
+		}
+		for name, values := range recorder.headers {
+			w.Header()[name] = values
+		}
+		w.WriteHeader(recorder.status)
+		_, _ = w.Write(recorder.body.Bytes())
+	})
+}
+
+type statusWriter struct {
+	headers http.Header
+	body    bytes.Buffer
+	status  int
+}
+
+func (w *statusWriter) Header() http.Header         { return w.headers }
+func (w *statusWriter) Write(b []byte) (int, error) { return w.body.Write(b) }
+
+func (w *statusWriter) WriteHeader(status int) {
+	w.status = status
+}
+
+func (s *Server) worker(w http.ResponseWriter, r p11.Request, restart bool) {
+	s.runMu.Lock()
+	defer s.runMu.Unlock()
+	data, err := RunWorker(r)
+	if err != nil {
+		bad(w, 422, err.Error())
+		return
+	}
+	if restart {
+		if err = s.maintenance(func() error { return nil }); err != nil {
+			bad(w, 503, err.Error())
+			return
+		}
+	}
+	respond(w, 200, data)
+}
+func (s *Server) maintenance(work func() error) error {
+	err := s.Store.Barrier(func() error {
+		if err := s.Gateway.Stop(); err != nil {
+			return err
+		}
+		s.Store.mu.Lock()
+		s.Store.sessions = map[int]map[uint64]string{}
+		s.Store.mu.Unlock()
+		return work()
+	})
+	startErr := s.Gateway.Start()
+	if err != nil {
+		return err
+	}
+	return startErr
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		if !s.Gateway.Ready() {
+			bad(w, 503, "gateway unavailable")
+			return
+		}
+		respond(w, 200, map[string]string{"status": "ready", "engine": "SoftHSM 2.7.0"})
+	})
+	mux.HandleFunc("POST /api/v1/session", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != "http://"+r.Host {
+			bad(w, 403, "same-origin request required")
+			return
+		}
+		var body struct {
+			Token string `json:"token"`
+		}
+		if !decode(w, r, &body) {
+			return
+		}
+		p, err := s.Store.Authenticate(body.Token)
+		if err != nil {
+			bad(w, 401, "invalid credential")
+			return
+		}
+		secret, err := RandomSecret()
+		if err != nil {
+			bad(w, 500, "session creation failed")
+			return
+		}
+		if _, err = s.Store.DB.Exec("INSERT INTO cookies(hash,name,expires) VALUES(?,?,?)", Hash(secret), p.Name, time.Now().Add(30*time.Minute).Unix()); err != nil {
+			bad(w, 503, "identity store unavailable")
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "hsm_session", Value: secret, Path: "/api/v1", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 1800})
+		respond(w, 200, p)
+	})
+	s.route(mux, "DELETE /api/v1/session", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if c, e := r.Cookie("hsm_session"); e == nil {
+			_, _ = s.Store.DB.Exec("DELETE FROM cookies WHERE hash=?", Hash(c.Value))
+		}
+		http.SetCookie(w, &http.Cookie{Name: "hsm_session", Path: "/api/v1", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		respond(w, 200, map[string]bool{"signed_out": true})
+	})
+	s.route(mux, "GET /api/v1/me", "read", func(w http.ResponseWriter, r *http.Request, p Principal) { respond(w, 200, p) })
+	s.route(mux, "GET /api/v1/status", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		ready := s.Gateway.Ready()
+		s.Store.mu.Lock()
+		defer s.Store.mu.Unlock()
+		n := 0
+		for _, sessions := range s.Store.sessions {
+			n += len(sessions)
+		}
+		respond(w, 200, map[string]any{"engine": "SoftHSM 2.7.0", "pkcs11": "2.40 qualified subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
+	})
+	s.route(mux, "GET /api/v1/tokens", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		s.worker(w, p11.Request{Action: "tokens"}, false)
+	})
+	s.route(mux, "POST /api/v1/tokens", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Label string `json:"label"`
+			PIN   string `json:"pin"`
+			SOPIN string `json:"so_pin"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		s.worker(w, p11.Request{Action: "init", Label: b.Label, PIN: b.PIN, SOPIN: b.SOPIN}, true)
+	})
+	s.route(mux, "POST /api/v1/tokens/{serial}/reset", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Label   string `json:"label"`
+			PIN     string `json:"pin"`
+			SOPIN   string `json:"so_pin"`
+			Confirm string `json:"confirm"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		if b.Confirm != r.PathValue("serial") {
+			bad(w, 400, "confirmation must equal token serial")
+			return
+		}
+		s.worker(w, p11.Request{Action: "init", Token: r.PathValue("serial"), Label: b.Label, PIN: b.PIN, SOPIN: b.SOPIN}, true)
+	})
+	s.route(mux, "POST /api/v1/tokens/{serial}/pin", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			PIN    string `json:"pin"`
+			NewPIN string `json:"new_pin"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		s.worker(w, p11.Request{Action: "set-pin", Token: r.PathValue("serial"), PIN: b.PIN, NewPIN: b.NewPIN}, false)
+	})
+	s.route(mux, "POST /api/v1/tokens/{serial}/recover", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			SOPIN  string `json:"so_pin"`
+			NewPIN string `json:"new_pin"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		s.runMu.Lock()
+		defer s.runMu.Unlock()
+		data, err := RunWorker(p11.Request{Action: "init-pin", Token: r.PathValue("serial"), SOPIN: b.SOPIN, NewPIN: b.NewPIN})
+		if err != nil {
+			bad(w, 422, err.Error())
+			return
+		}
+		if _, err = s.Store.DB.Exec("DELETE FROM lockouts WHERE token=? AND user_type=1", r.PathValue("serial")); err != nil {
+			bad(w, 503, "lockout reset failed")
+			return
+		}
+		respond(w, 200, data)
+	})
+	s.route(mux, "POST /api/v1/tokens/{serial}/keys/inventory", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			PIN string `json:"pin"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		s.worker(w, p11.Request{Action: "inventory", Token: r.PathValue("serial"), PIN: b.PIN}, false)
+	})
+	s.route(mux, "POST /api/v1/tokens/{serial}/keys", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			PIN         string `json:"pin"`
+			Label       string `json:"label"`
+			Algorithm   string `json:"algorithm"`
+			Bits        int    `json:"bits"`
+			Extractable bool   `json:"extractable"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		s.worker(w, p11.Request{Action: "generate", Token: r.PathValue("serial"), PIN: b.PIN, Label: b.Label, Algorithm: b.Algorithm, Bits: b.Bits, Extractable: b.Extractable}, false)
+	})
+	s.route(mux, "POST /api/v1/tokens/{serial}/keys/{id}/destroy", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			PIN     string `json:"pin"`
+			Confirm string `json:"confirm"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		if b.Confirm != r.PathValue("id") {
+			bad(w, 400, "confirmation must equal key id")
+			return
+		}
+		s.worker(w, p11.Request{Action: "destroy", Token: r.PathValue("serial"), ID: b.Confirm, PIN: b.PIN}, false)
+	})
+	s.route(mux, "GET /api/v1/policy", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		s.Store.mu.Lock()
+		defer s.Store.mu.Unlock()
+		respond(w, 200, s.Store.Policy)
+	})
+	s.route(mux, "PUT /api/v1/policy", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b Policy
+		if !decode(w, r, &b) {
+			return
+		}
+		if err := ValidatePolicy(b); err != nil {
+			bad(w, 400, err.Error())
+			return
+		}
+		s.Store.mu.Lock()
+		defer s.Store.mu.Unlock()
+		if s.Store.active > 0 {
+			bad(w, 409, "wait for active PKCS#11 calls to drain")
+			return
+		}
+		if err := s.Store.SaveSetting("policy", b); err != nil {
+			bad(w, 503, "policy persistence failed")
+			return
+		}
+		s.Store.Policy = b
+		respond(w, 200, b)
+	})
+	s.route(mux, "PUT /api/v1/exercises", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b Faults
+		if !decode(w, r, &b) {
+			return
+		}
+		if b.LatencyMS < 0 || b.LatencyMS > 5000 || b.SessionLimit < 0 || b.SessionLimit > 1024 {
+			bad(w, 400, "latency_ms must be 0..5000; session_limit must be 0..1024")
+			return
+		}
+		s.Store.mu.Lock()
+		defer s.Store.mu.Unlock()
+		if err := s.Store.SaveSetting("faults", b); err != nil {
+			bad(w, 503, "exercise persistence failed")
+			return
+		}
+		s.Store.Faults = b
+		respond(w, 200, b)
+	})
+	s.route(mux, "POST /api/v1/gateway/restart", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		s.runMu.Lock()
+		defer s.runMu.Unlock()
+		if err := s.maintenance(func() error { return nil }); err != nil {
+			bad(w, 503, err.Error())
+			return
+		}
+		respond(w, 200, map[string]bool{"restarted": true})
+	})
+	s.route(mux, "GET /api/v1/audit", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		events, err := s.Store.Events(250)
+		if err != nil {
+			bad(w, 503, "audit unavailable")
+			return
+		}
+		respond(w, 200, events)
+	})
+	s.route(mux, "GET /api/v1/identities", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		rows, err := s.Store.DB.Query("SELECT name,role FROM identities ORDER BY name")
+		if err != nil {
+			bad(w, 503, "identity store unavailable")
+			return
+		}
+		defer rows.Close()
+		users := []Principal{}
+		for rows.Next() {
+			var p Principal
+			if err = rows.Scan(&p.Name, &p.Role); err != nil {
+				bad(w, 503, "identity store unavailable")
+				return
+			}
+			users = append(users, p)
+		}
+		respond(w, 200, users)
+	})
+	s.route(mux, "POST /api/v1/identities", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b Principal
+		if !decode(w, r, &b) {
+			return
+		}
+		if !identifier.MatchString(b.Name) || !strings.Contains("|administrator|security-officer|operator|auditor|", "|"+b.Role+"|") {
+			bad(w, 400, "invalid identity name or role")
+			return
+		}
+		secret, err := RandomSecret()
+		if err != nil {
+			bad(w, 500, "credential generation failed")
+			return
+		}
+		if _, err = s.Store.DB.Exec("INSERT INTO identities(name,role,hash) VALUES(?,?,?)", b.Name, b.Role, Hash(secret)); err != nil {
+			bad(w, 409, "identity already exists or store unavailable")
+			return
+		}
+		respond(w, 201, map[string]any{"identity": b, "credential": secret})
+	})
+	s.route(mux, "DELETE /api/v1/identities/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		name := r.PathValue("name")
+		if name == p.Name {
+			bad(w, 400, "cannot remove the identity currently authorizing this request")
+			return
+		}
+		tx, err := s.Store.DB.Begin()
+		if err != nil {
+			bad(w, 503, "identity store unavailable")
+			return
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec("DELETE FROM cookies WHERE name=?", name); err == nil {
+			_, err = tx.Exec("DELETE FROM identities WHERE name=?", name)
+		}
+		if err == nil {
+			err = tx.Commit()
+		}
+		if err != nil {
+			bad(w, 503, "identity removal failed")
+			return
+		}
+		respond(w, 200, map[string]bool{"removed": true})
+	})
+	s.route(mux, "GET /api/v1/labs", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		rows, err := s.Store.DB.Query("SELECT lab FROM progress WHERE name=? ORDER BY lab", p.Name)
+		if err != nil {
+			bad(w, 503, "progress unavailable")
+			return
+		}
+		defer rows.Close()
+		labs := []string{}
+		for rows.Next() {
+			var lab string
+			if rows.Scan(&lab) == nil {
+				labs = append(labs, lab)
+			}
+		}
+		respond(w, 200, labs)
+	})
+	s.route(mux, "PUT /api/v1/labs/{lab}", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		lab := r.PathValue("lab")
+		if !identifier.MatchString(lab) {
+			bad(w, 400, "invalid lab identifier")
+			return
+		}
+		if _, err := s.Store.DB.Exec("INSERT OR IGNORE INTO progress(name,lab) VALUES(?,?)", p.Name, lab); err != nil {
+			bad(w, 503, "progress unavailable")
+			return
+		}
+		respond(w, 200, map[string]string{"completed": lab})
+	})
+	s.backupRoutes(mux)
+	mux.Handle("GET /docs/", http.StripPrefix("/docs/", http.FileServer(http.Dir(s.DocsDir))))
+	mux.Handle("GET /", http.FileServer(http.Dir(s.WebDir)))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) backupRoutes(mux *http.ServeMux) {
+	s.route(mux, "POST /api/v1/backups", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Recipient string `json:"recipient"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		s.runMu.Lock()
+		defer s.runMu.Unlock()
+		var encrypted []byte
+		inventory, err := RunWorker(p11.Request{Action: "tokens"})
+		if err != nil {
+			bad(w, 503, "cannot inventory token store before backup")
+			return
+		}
+		var tokens []p11.Token
+		if err = json.Unmarshal(inventory, &tokens); err != nil {
+			bad(w, 503, "invalid token inventory")
+			return
+		}
+		err = s.maintenance(func() error {
+			var err error
+			encrypted, err = s.Store.Backup(s.TokenDir, b.Recipient, tokens)
+			return err
+		})
+		if err != nil {
+			bad(w, 422, err.Error())
+			return
+		}
+		respond(w, 200, map[string]string{"archive": base64.StdEncoding.EncodeToString(encrypted), "format": "age", "engine": "SoftHSM 2.7.0"})
+	})
+	s.route(mux, "POST /api/v1/restores", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Archive  string `json:"archive"`
+			Identity string `json:"identity"`
+			Confirm  string `json:"confirm"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		if b.Confirm != "RESTORE" {
+			bad(w, 400, "confirm must equal RESTORE")
+			return
+		}
+		encrypted, err := base64.StdEncoding.DecodeString(b.Archive)
+		if err != nil || len(encrypted) > archiveLimit+65536 {
+			bad(w, 400, "invalid or oversized encrypted archive")
+			return
+		}
+		s.runMu.Lock()
+		defer s.runMu.Unlock()
+		stage, manifest, err := StageRestore(filepath.Dir(filepath.Dir(s.TokenDir)), encrypted, b.Identity)
+		if err != nil {
+			bad(w, 422, err.Error())
+			return
+		}
+		defer os.RemoveAll(stage)
+		// Validate the engine's token metadata against staging before stopping the live gateway.
+		cfg := filepath.Join(stage, "softhsm2.conf")
+		if err = os.WriteFile(cfg, []byte("directories.tokendir = "+filepath.Join(stage, "tokens")+"\nobjectstore.backend = file\nlog.level = ERROR\n"), 0600); err != nil {
+			bad(w, 500, "staging configuration failed")
+			return
+		}
+		stagedInventory, stageErr := runWorkerConfig(p11.Request{Action: "tokens"}, cfg)
+		if stageErr != nil {
+			bad(w, 422, "restored token store failed engine validation")
+			return
+		}
+		var actual []p11.Token
+		if json.Unmarshal(stagedInventory, &actual) != nil {
+			bad(w, 422, "invalid staging inventory")
+			return
+		}
+		valid := map[string]string{}
+		for _, token := range actual {
+			if token.Initialized {
+				valid[token.Serial] = token.Label
+			}
+		}
+		if len(valid) != len(manifest.Tokens) {
+			bad(w, 422, "staged tokens do not match backup manifest")
+			return
+		}
+		for _, token := range manifest.Tokens {
+			if label, ok := valid[token.Serial]; !ok || label != token.Label {
+				bad(w, 422, "staged token identity does not match backup manifest")
+				return
+			}
+		}
+		old := s.TokenDir + ".previous"
+		if _, err = os.Stat(old); err == nil {
+			bad(w, 409, "a previous restore needs operator recovery")
+			return
+		}
+		err = s.maintenance(func() error {
+			if err := os.Rename(s.TokenDir, old); err != nil {
+				return err
+			}
+			if err := os.Rename(filepath.Join(stage, "tokens"), s.TokenDir); err != nil {
+				_ = os.Rename(old, s.TokenDir)
+				return err
+			}
+			s.Store.mu.Lock()
+			defer s.Store.mu.Unlock()
+			if err := s.Store.SaveSetting("policy", manifest.Policy); err != nil {
+				_ = os.Rename(s.TokenDir, filepath.Join(stage, "tokens"))
+				_ = os.Rename(old, s.TokenDir)
+				return err
+			}
+			s.Store.Policy = manifest.Policy
+			return nil
+		})
+		if err != nil {
+			bad(w, 503, fmt.Sprintf("restore activation failed: %v; inspect previous store before retry", err))
+			return
+		}
+		if err = os.RemoveAll(old); err != nil {
+			bad(w, 500, "restore activated; previous store cleanup failed")
+			return
+		}
+		respond(w, 200, map[string]any{"restored": true, "manifest": manifest, "sessions_invalidated": true})
+	})
+}

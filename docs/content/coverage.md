@@ -1,0 +1,35 @@
+Blurb: A capability matrix that separates working cryptography, operator simulation, and future features.
+
+## The first-release contract
+
+Applications use the legacy PKCS#11 function table. All 68 entries have typed gateway handlers. Twelve legacy operations are intentionally unsupported: saved operation state, sign/verify recovery, combined dual-operation updates, random seeding, and blocking slot-event waiting. Newer entrypoints return `CKR_FUNCTION_NOT_SUPPORTED` and do not return a backend function table.
+
+This is a qualified subset for the documented workflows, not a claim of complete PKCS#11 3.x conformance. [Verification](verification.html) records which behaviors have actually passed.
+
+| Capability | Delivery | Boundary |
+|---|---|---|
+| Token discovery, initialization, SO/user PINs | Implemented | SO administration enters through authorized management workflows |
+| Sessions, object search and lifecycle | Implemented | Handles are local to an application and disappear on restart |
+| RSA 2048/3072/4096, PKCS#1 and PSS signatures | Implemented | Qualified hash/parameter combinations are listed in mechanisms |
+| RSA-OAEP | Implemented, limited upstream profile | SoftHSM 2.7.0 accepts SHA-1/MGF1-SHA1 and an empty label only |
+| EC P-256/P-384, ECDSA and ECDH | Implemented | Profile and independent result checks determine qualification |
+| AES-128/256 GCM and wrapping | Implemented | Exportability is explicit, including for wrapped output |
+| SHA-256/384, HMAC, random generation | Implemented | Randomness comes from the software engine and host |
+| Management identities and roles | Implemented | Separate from token PIN authentication |
+| PIN retry limit and recovery | Implemented software policy | Persistent cross-process counter; host administrators remain trusted |
+| Audit intent and completion | Implemented | SQLite durability; no external immutable witness |
+| age-encrypted backup and restore | Implemented | Quiesced store copy, authenticated staging, version validation |
+| Latency, unavailability, session limits, audit outage | Simulated | Controlled failure drills, not physical failure reproduction |
+| Quorum, clustering, replicated failover | Planned | Later qualification milestones |
+| ML-KEM and ML-DSA | Planned | Required follow-on after the classical release |
+| Physical tamper resistance, hardware entropy, certification | Outside software scope | Requires a qualified physical product and operational process |
+
+## Mechanism discovery is authoritative
+
+Use `C_GetMechanismList` and `C_GetMechanismInfo` against the gateway. The displayed mechanisms are the intersection of the engine's capabilities and the current allowlist. An engine feature absent from the gateway is unavailable to applications.
+
+An advertised mechanism alone is insufficient evidence. Its parameter profile, key attributes, error behavior, and application binding must also work. The [mechanism guide](mechanisms.html) explains these dependencies.
+
+## What an operator simulation means
+
+The lab enforces policy and records operations in software. It can teach a lockout or maintenance boundary and prove that ordinary clients encounter it. It cannot make that policy immutable to the owner of the host, the Docker engine, or the Kubernetes cluster.

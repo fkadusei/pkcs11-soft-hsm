@@ -1,0 +1,49 @@
+.PHONY: images deploy serve start stop status diagnose logs events resources audit monitor qualify foundation docs check test build cli
+
+images:
+	./scripts/build-images.sh
+deploy:
+	./scripts/deploy-local.sh
+serve:
+	./scripts/serve-local.sh
+start:
+	./scripts/start-local.sh
+stop:
+	./scripts/stop-local.sh
+status:
+	./scripts/status-local.sh
+diagnose:
+	./scripts/diagnose-local.sh
+logs:
+	./scripts/logs-local.sh
+events:
+	./scripts/events-local.sh
+resources:
+	./scripts/resources-local.sh
+audit:
+	./scripts/audit-local.sh
+monitor:
+	./scripts/monitor-local.sh
+qualify:
+	./scripts/qualify-k8s.sh
+foundation:
+	./scripts/qualify-k8s.sh --foundation
+docs:
+	python3 scripts/generate_openapi.py
+	.lab/docs-venv/bin/python scripts/build_docs.py
+test:
+	python3 -m unittest discover -s tests -p 'test_labctl.py'
+	go test -race ./...
+check:
+	python3 -m unittest discover -s tests -p 'test_labctl.py'
+	python3 scripts/generate_gateway.py --check
+	python3 scripts/generate_openapi.py --check
+	.lab/docs-venv/bin/python scripts/build_docs.py --check
+	go test -race ./...
+	go vet ./...
+	cd web && npm run build
+cli:
+	mkdir -p bin
+	go build -trimpath -o bin/hsmctl ./cmd/hsmctl
+build: cli
+	go build -trimpath -o bin/hsm-server ./cmd/hsm-server

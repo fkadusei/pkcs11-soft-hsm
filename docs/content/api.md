@@ -1,0 +1,68 @@
+Blurb: Script administration through one versioned management API while applications keep their native PKCS#11 interface.
+
+## Authentication and authority
+
+The base path is `/api/v1`. CLI clients send `Authorization: Bearer` using their private credential file. The console exchanges an existing management credential for a 30-minute HttpOnly, SameSite=Strict cookie. Cookie-authenticated mutations require an Origin exactly matching the local HTTP host.
+
+Management credentials and token PINs have different purposes. PINs appear only in the authorized request that needs them; they are not logged as raw request bodies or stored in SQLite. The application cryptographic interface is PKCS#11, not these HTTP endpoints.
+
+Download the [OpenAPI route inventory](assets/openapi.json). The generator checks it against the actual Go route registrations.
+
+## Read operations
+
+| GET path | Response |
+|---|---|
+| `/me` | Current principal name and management role |
+| `/status` | Engine/profile, gateway state, tracked sessions, policy, and exercises |
+| `/tokens` | Token serial, label, initialization state, and flags |
+| `/policy` | Retry limit, import/extractability exceptions, mechanism allowlist |
+| `/audit` | Latest 250 operation records, including intent/completion state |
+| `/identities` | Names and roles, never stored credential hashes |
+| `/labs` | This principal's acknowledged lab IDs |
+
+These require a recognized management identity, including an auditor. Token-object inventory additionally requires the user PIN and an operating role.
+
+## Token and key workflows
+
+| Method and path | Body and result |
+|---|---|
+| `POST /tokens` | `label`, `so_pin`, `pin`; returns initialized token metadata |
+| `POST /tokens/{serial}/reset` | Replacement label/PINs and `confirm` equal to serial; destroys old objects |
+| `POST /tokens/{serial}/pin` | `pin`, `new_pin`; normal user PIN change |
+| `POST /tokens/{serial}/recover` | `so_pin`, `new_pin`; authorized user PIN recovery |
+| `POST /tokens/{serial}/keys/inventory` | `pin`; returns safe attributes of token objects |
+| `POST /tokens/{serial}/keys` | `pin`, `label`, `algorithm`, `bits`, optional `extractable`; returns stable ID |
+| `POST /tokens/{serial}/keys/{id}/destroy` | `pin`, `confirm` equal to ID; returns destroyed-object count |
+
+Generation accepts `RSA` with 2048/3072/4096 bits, `EC` with 256/384, `AES` with 128/256, and `HMAC` with 256/384. Extractability defaults false and still requires the appropriate lab policy when requested.
+
+## Administration and recovery
+
+| Method and path | Authority and body |
+|---|---|
+| `PUT /policy` | Security authority; complete policy JSON |
+| `PUT /exercises` | Administrator; latency, availability, session cap, audit-outage flags |
+| `POST /gateway/restart` | Administrator; empty JSON object; invalidates sessions |
+| `POST /identities` | Administrator; `name`, `role`; returns 201 and a one-time credential |
+| `DELETE /identities/{name}` | Administrator; cannot remove the current authorizing identity |
+| `POST /backups` | Security authority; public age `recipient`; returns base64 encrypted archive |
+| `POST /restores` | Security authority; base64 `archive`, private `identity`, `confirm:"RESTORE"` |
+| `PUT /labs/{lab}` | Recognized principal; empty JSON object; acknowledges that lab |
+| `DELETE /session` | Ends a console cookie session |
+
+## CLI examples
+
+```sh
+bin/hsmctl --url http://127.0.0.1:8084 --token-file /private/path/operator.key tokens
+bin/hsmctl --url http://127.0.0.1:8084 --token-file /private/path/auditor.key audit
+bin/hsmctl --url http://127.0.0.1:8084 --token-file /private/path/officer.key \
+  request PUT /api/v1/policy /private/path/policy.json
+```
+
+For transient secret-bearing bodies, use a private file or stdin (`-`). Never place PINs in command arguments. The CLI prints API responses; identity creation responses themselves contain credentials and must be handled accordingly.
+
+## Errors and uncertain outcomes
+
+401 means authentication is missing or invalid. 403 means authority or browser-origin policy denied the operation. 400/415 indicate request shape or content type problems. 409 indicates a conflict, including active calls during a policy update. 422 contains a bounded engine or recovery error. 503 indicates an unavailable dependency or incomplete acknowledgement.
+
+After a mutation's uncertain failure, inspect audit and durable state before retrying. An HTTP error is not proof that a cryptographic side effect did not occur.

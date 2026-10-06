@@ -1,0 +1,156 @@
+[
+  {
+    "group": "Start Here",
+    "pages": [
+      [
+        "index",
+        "Start here"
+      ],
+      [
+        "concepts",
+        "HSMs, explained"
+      ],
+      [
+        "quickstart",
+        "Your first working lab"
+      ],
+      [
+        "coverage",
+        "What this lab can do"
+      ],
+      [
+        "limits",
+        "The software boundary"
+      ]
+    ]
+  },
+  {
+    "group": "Developer Guide",
+    "pages": [
+      [
+        "developer",
+        "Developer learning path"
+      ],
+      [
+        "sessions",
+        "Sessions & authentication"
+      ],
+      [
+        "objects",
+        "Keys, objects & attributes"
+      ],
+      [
+        "mechanisms",
+        "Cryptographic mechanisms"
+      ],
+      [
+        "integration",
+        "Python, Go & Java"
+      ],
+      [
+        "errors",
+        "Errors & concurrency"
+      ]
+    ]
+  },
+  {
+    "group": "Operator Guide",
+    "pages": [
+      [
+        "operator",
+        "Operator learning path"
+      ],
+      [
+        "lifecycle",
+        "Start, stop & status"
+      ],
+      [
+        "provisioning",
+        "Tokens, roles & PINs"
+      ],
+      [
+        "policies",
+        "Policy & key lifecycle"
+      ],
+      [
+        "recovery",
+        "Backup & restore"
+      ],
+      [
+        "operations",
+        "Monitoring & upgrades"
+      ],
+      [
+        "observability",
+        "Diagnosis & observability"
+      ]
+    ]
+  },
+  {
+    "group": "Labs",
+    "pages": [
+      [
+        "lab-signing",
+        "01 \u00b7 Your first signature"
+      ],
+      [
+        "lab-pki",
+        "02 \u00b7 Certificate requests"
+      ],
+      [
+        "lab-encryption",
+        "03 \u00b7 Encryption & wrapping"
+      ],
+      [
+        "lab-recovery",
+        "04 \u00b7 Prove recovery"
+      ],
+      [
+        "lab-failures",
+        "05 \u00b7 Failure drills"
+      ]
+    ]
+  },
+  {
+    "group": "Reference",
+    "pages": [
+      [
+        "architecture",
+        "Architecture"
+      ],
+      [
+        "api",
+        "API & CLI"
+      ],
+      [
+        "threat-model",
+        "Threat model"
+      ],
+      [
+        "decisions",
+        "Decisions & tradeoffs"
+      ],
+      [
+        "migration",
+        "Moving to hardware"
+      ]
+    ]
+  },
+  {
+    "group": "Evidence",
+    "pages": [
+      [
+        "verification",
+        "What we tested"
+      ],
+      [
+        "roadmap",
+        "Roadmap & qualification gates"
+      ],
+      [
+        "sources",
+        "Sources & versions"
+      ]
+    ]
+  }
+]

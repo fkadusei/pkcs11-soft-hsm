@@ -1,0 +1,34 @@
+Blurb: Provision custody, separate authority, inspect evidence, and rehearse the recovery procedures you will need with hardware.
+
+## Your learning path
+
+| Stage | Practice | Completion evidence |
+|---|---|---|
+| Deploy | Confirm context, images, namespace, pod, and PVC | Ready workload and private storage mount |
+| Provision | Create identities and initialize a token | Separate management roles, SO PIN, and user PIN |
+| Govern | Keep restrictive key policy; enable only explicit lab exceptions | Rejected weakening and export attempts |
+| Observe | Review operation intent, outcomes, and errors | Audit records correlated to the exercise |
+| Recover | Back up, validate, restore, and verify a key | Independently verified post-restore operation |
+| Drill | Induce lockout, unavailability, latency, and limits | Application recovery and deterministic reset |
+
+Start with [the quickstart](quickstart.html), then [provisioning](provisioning.html), [policy](policies.html), and [recovery](recovery.html). Keep the [operations runbook](operations.html) available while performing drills.
+
+## Management roles
+
+**Administrator** manages people, deployment exercises, gateway restart, and all management actions. **Security officer** provisions tokens, changes policy, and performs authorized backup/recovery. **Operator** uses normal-user key workflows and PIN changes. **Auditor** reads token, policy, role, status, and audit metadata without key-operation privileges.
+
+PKCS#11's SO and user roles remain distinct. The SO initializes the normal user PIN; it does not automatically become the user who can sign with a private key. Token/key workflows require the relevant token PIN as well as management authority. Backup, policy replacement, and restore instead use security management authority; restore also requires the separate age recovery identity.
+
+## Treat recovery as part of custody
+
+A successful backup creation is not proof of recovery. The exercise must restore into an accepted engine state, locate the same durable key identity, preserve attributes, and demonstrate a working operation. Store the age recovery identity separately from the encrypted backup and the lab PVC.
+
+## Read audit states carefully
+
+The service records an intent before execution. A completed record stores the return code, including failed engine operations. A denied record means the gateway rejected the request before delegation. An unresolved record means the outcome was not durably acknowledged; investigate before retrying mutations.
+
+Application audit actors identify a server-side application process, not an individually authenticated human. Management records identify the management principal and role. The local database owner remains trusted.
+
+## Kubernetes responsibilities
+
+Monitor the pod and PVC, qualify the storage class, retain externally recoverable backups, and use the Recreate update strategy. Do not scale this store to multiple replicas to simulate clustering. Quorum and replication have their own future qualification gates.

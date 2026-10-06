@@ -1,0 +1,43 @@
+Blurb: Connect through PKCS#11, keep private keys behind the boundary, and verify application behavior independently.
+
+## Your learning path
+
+Start with [the local lab](quickstart.html), then work through these stages. Each one adds a responsibility your application must handle.
+
+| Stage | Work | Evidence to keep |
+|---|---|---|
+| Discover | Load the module; enumerate tokens and mechanisms | Selected token serial and supported parameter profile |
+| Authenticate | Open a session and log in as the token user | Correct PIN accepted; incorrect PIN rejected |
+| Create | Generate a private/public key pair with intended attributes | Stable object ID, sensitivity, and extractability |
+| Use | Sign data and verify outside the module | Valid signature accepted; modified message rejected |
+| Integrate | Run Python, Go, and Java examples | Binding versions and consistent behavior |
+| Recover | Handle restart and token unavailability | Reconnection behavior without stale handles |
+
+## Load the gateway module
+
+The client container exports:
+
+```sh
+HSM_PKCS11_MODULE=/opt/p11-kit-client.so
+P11_KIT_SERVER_ADDRESS=unix:path=/run/gateway/pkcs11.sock
+```
+
+Use these values in application configuration. Do not hard-code an engine path or token directory. A PKCS#11 module is a native library, not the REST management API. The REST API provisions and observes the lab; your application uses standard PKCS#11 operations.
+
+## Learn the lifecycle
+
+The normal sequence is **initialize module → discover token → open session → login → find or generate key → initialize operation → execute → logout → close session → finalize**. Use cleanup paths that run when an operation raises an error.
+
+Read [sessions](sessions.html) before adding concurrency. Read [attributes](objects.html) before writing import, copy, or wrapping code.
+
+## Verify outside the boundary
+
+A module verifying its own signature is useful but incomplete evidence. The supplied examples also reconstruct the public key and verify with another implementation. They deliberately change the message and require verification to fail.
+
+For encryption, verify the authenticated plaintext independently and test rejection of a modified authentication tag. For derivation, compare an independently computed result without assuming that a returned object handle proves the result is correct.
+
+## Run the examples
+
+Follow [the integration guide](integration.html) for PIN-file preparation and the exact container commands. Then complete [signing](lab-signing.html), [PKI](lab-pki.html), and [encryption](lab-encryption.html).
+
+The hardware migration exercise changes module configuration and requalifies mechanisms. It does not copy a non-extractable private key out of the simulator.

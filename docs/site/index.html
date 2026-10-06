@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Start here · HSM Lab</title><meta name="description" content="A working cryptographic lab, a clear learning path, and evidence you can inspect."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html" aria-current="page">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Start Here</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Start Here</span><h1>Start here</h1><p>A working cryptographic lab, a clear learning path, and evidence you can inspect.</p></header><p><span class="status">IMPLEMENTED · CLASSICAL FOUNDATION</span></p>
+<p><strong>HSM Lab</strong> helps developers and operators practice with the interface and workflows of a hardware security module before they have the hardware. Applications perform real cryptography through PKCS#11. Operators provision tokens, enforce policy, investigate audit records, and rehearse recovery.</p>
+<p>You can start without knowing the vocabulary. A <strong>key</strong> is the secret or public value used in a cryptographic operation. A <strong>token</strong> is the logical place that holds keys and other objects. A <strong>session</strong> is an application's temporary connection to that token. These distinctions become concrete in the first lab.</p>
+<div class="path-cards"><section class="path-card"><small>FOR DEVELOPERS</small><h2>Build your first integration</h2><p>Start a session, create a key, sign a message, and verify the result independently.</p><a href="developer.html">Follow the developer path →</a></section><section class="path-card"><small>FOR OPERATORS</small><h2>Learn the operating model</h2><p>Initialize a token, separate privileges, review evidence, and prove a backup can recover a key.</p><a href="operator.html">Follow the operator path →</a></section></div>
+
+<h2 id="what-runs-in-this-lab">What runs in this lab<a class="headerlink" href="#what-runs-in-this-lab" title="Permanent link">&para;</a></h2>
+<p>The primary deployment is your local <strong>Kubernetes</strong> cluster. A pod contains an HSM service and a client sidecar. The client loads an ordinary PKCS#11 module and sends calls over a private Unix socket. A policy gateway checks each engine operation before SoftHSM and OpenSSL perform it.</p>
+<figure><img class="diagram" src="assets/architecture.svg" alt="Client applications forward PKCS11 through a private socket to the policy gateway, which consults policy and audit and delegates cryptography to SoftHSM"><figcaption>Only the HSM container mounts the token-store volume.</figcaption></figure>
+
+<h2 id="choose-a-starting-point">Choose a starting point<a class="headerlink" href="#choose-a-starting-point" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Your goal</th>
+<th>Start here</th>
+<th>Success looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run the lab</td>
+<td><a href="quickstart.html">Quickstart</a></td>
+<td>A ready Kubernetes pod and a reachable console</td>
+</tr>
+<tr>
+<td>Write application code</td>
+<td><a href="developer.html">Developer guide</a></td>
+<td>An independently verified signature</td>
+</tr>
+<tr>
+<td>Operate key custody</td>
+<td><a href="operator.html">Operator guide</a></td>
+<td>A recoverable token with traceable operations</td>
+</tr>
+<tr>
+<td>Assess implementation claims</td>
+<td><a href="verification.html">Verification</a></td>
+<td>Commands, results, and explicit remaining limits</td>
+</tr>
+<tr>
+<td>Prepare for hardware</td>
+<td><a href="migration.html">Migration checklist</a></td>
+<td>Qualified target mechanisms and newly generated hardware keys</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="read-the-status-labels-literally">Read the status labels literally<a class="headerlink" href="#read-the-status-labels-literally" title="Permanent link">&para;</a></h2>
+<p><strong>Implemented</strong> means code exists. <strong>Tested</strong> means a named check passed in a recorded environment. <strong>Simulated</strong> means a software model teaches a behavior. <strong>Planned</strong> means the capability is not delivered yet. A simulation can be tested while still providing a different security boundary from hardware.</p>
+<p>This lab cannot supply physical tamper resistance or isolation from a compromised host. See <a href="limits.html">the software boundary</a> before using its results to make deployment decisions.</p>
+<h2 id="documentation-that-travels-with-the-project">Documentation that travels with the project<a class="headerlink" href="#documentation-that-travels-with-the-project" title="Permanent link">&para;</a></h2>
+<p>These pages are generated from the Markdown in <code>docs/content</code>. Navigation, search, diagrams, and syntax highlighting work offline. The build checks links, anchors, generated pages, and the search index for drift. Read the pages in order or use search to find a command, concept, or error code.</p><nav class="pager" aria-label="Page navigation"><a class="next" href="concepts.html"><small>Next</small><b>HSMs, explained</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#what-runs-in-this-lab">What runs in this lab</a></li>
+<li><a href="#choose-a-starting-point">Choose a starting point</a></li>
+<li><a href="#read-the-status-labels-literally">Read the status labels literally</a></li>
+<li><a href="#documentation-that-travels-with-the-project">Documentation that travels with the project</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

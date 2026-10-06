@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Python, Go &amp; Java · HSM Lab</title><meta name="description" content="Run the same signing workflow through three language bindings and verify each result independently."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html" aria-current="page">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Developer Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Developer Guide</span><h1>Python, Go &amp; Java</h1><p>Run the same signing workflow through three language bindings and verify each result independently.</p></header><h2 id="prepare-the-token-and-pin-file">Prepare the token and PIN file<a class="headerlink" href="#prepare-the-token-and-pin-file" title="Permanent link">&para;</a></h2>
+<p>Initialize a token named <code>development-signing</code> in the console. The application examples use its normal user PIN, not the SO PIN or management credential.</p>
+<p>Open a shell in the client sidecar:</p>
+<div class="codehilite"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>hsm-lab<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>deployment/hsm-lab<span class="w"> </span>-c<span class="w"> </span>client<span class="w"> </span>--<span class="w"> </span>bash
+</code></pre></div>
+
+<p>Inside that shell, create a private, temporary PIN file without putting the PIN in shell history:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-s<span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;Token user PIN: &#39;</span><span class="w"> </span>token_pin
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;\n&#39;</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s&#39;</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$token_pin</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/application.pin
+<span class="nb">unset</span><span class="w"> </span>token_pin
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_PIN_FILE</span><span class="o">=</span>/tmp/application.pin
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_TOKEN_LABEL</span><span class="o">=</span>development-signing
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_PKCS11_MODULE</span><span class="o">=</span>/opt/p11-kit-client.so
+</code></pre></div>
+
+<p>The file remains in the client sidecar's temporary volume. Remove it after the exercise. The server does not store submitted user PINs in its management database.</p>
+<h2 id="python">Python<a class="headerlink" href="#python" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>/opt/examples/python/sign.py
+</code></pre></div>
+
+<p><strong>Expected:</strong> <code>PASS Python PKCS#11 signing; independent verification and modified-message rejection</code>. The example uses PyKCS11 for key generation and signing, then Python cryptography for verification.</p>
+<h2 id="go">Go<a class="headerlink" href="#go" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>/opt/examples/go-sign
+</code></pre></div>
+
+<p><strong>Expected:</strong> the equivalent Go PASS message. <code>crypto/rsa</code> verifies the signature independently of the PKCS#11 wrapper. The source is <code>examples/go/main.go</code>.</p>
+<h2 id="java">Java<a class="headerlink" href="#java" title="Permanent link">&para;</a></h2>
+<p>Java's SunPKCS11 configuration selects a slot-list index. Identify the current index of your token rather than assuming zero:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">HSM_SLOT_INDEX</span><span class="o">=</span><span class="k">$(</span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">&#39;import os,PyKCS11 as P;p=P.PyKCS11Lib();p.load(os.environ[&quot;HSM_PKCS11_MODULE&quot;]);print(next(i for i,s in enumerate(p.getSlotList(True)) if p.getTokenInfo(s).label.strip()==os.environ[&quot;HSM_TOKEN_LABEL&quot;]))&#39;</span><span class="k">)</span>
+java<span class="w"> </span>/opt/examples/java/Sign.java
+</code></pre></div>
+
+<p><strong>Expected:</strong> the Java PASS message. SunPKCS11 holds the private key; the separate SunRsaSign provider verifies the public result.</p>
+<h2 id="check-the-failure-path">Check the failure path<a class="headerlink" href="#check-the-failure-path" title="Permanent link">&para;</a></h2>
+<p>Each example changes the message and requires independent verification to reject it. Try an incorrect PIN only in a disposable token: the persistent retry counter applies across application processes.</p>
+<h2 id="cleanup-and-migration">Cleanup and migration<a class="headerlink" href="#cleanup-and-migration" title="Permanent link">&para;</a></h2>
+<p>The signing examples create session keys and destroy or release them when finished. Remove <code>/tmp/application.pin</code>. For hardware, configure the vendor's module and token selection, generate new keys there, and repeat the positive and negative checks. Provider compatibility is demonstrated per workflow, not assumed from the PKCS#11 name.</p><nav class="pager" aria-label="Page navigation"><a href="mechanisms.html"><small>Previous</small><b>Cryptographic mechanisms</b></a><a class="next" href="errors.html"><small>Next</small><b>Errors &amp; concurrency</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#prepare-the-token-and-pin-file">Prepare the token and PIN file</a></li>
+<li><a href="#python">Python</a></li>
+<li><a href="#go">Go</a></li>
+<li><a href="#java">Java</a></li>
+<li><a href="#check-the-failure-path">Check the failure path</a></li>
+<li><a href="#cleanup-and-migration">Cleanup and migration</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

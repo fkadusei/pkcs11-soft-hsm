@@ -1,0 +1,29 @@
+name: Validate HSM Lab
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm, cache-dependency-path: web/package-lock.json}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m pip install -r requirements-docs.txt
+      - run: python scripts/generate_gateway.py --check && python scripts/generate_openapi.py --check && python scripts/build_docs.py --check
+      - run: python3 -m unittest discover -s tests -p 'test_labctl.py'
+      - run: go test -race ./... && go vet ./...
+      - run: npm ci && npm run build
+        working-directory: web
+      - run: docker build --build-arg SOFTHSM_SHA256=be14a5820ec457eac5154462ffae51ba5d8a643f6760514d4b4b83a77be91573 --target hsm -t hsm-lab/server:local .
+      - run: docker build --build-arg SOFTHSM_SHA256=be14a5820ec457eac5154462ffae51ba5d8a643f6760514d4b4b83a77be91573 --target client -t hsm-lab/client:local .
+      - run: kind create cluster --name hsm-ci
+      - run: HSM_KUBE_CONTEXT=kind-hsm-ci make deploy
+      - run: make qualify && python3 tests/policy-outage.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: qualification, path: outputs/}

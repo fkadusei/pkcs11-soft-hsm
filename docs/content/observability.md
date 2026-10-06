@@ -1,0 +1,64 @@
+Blurb: Gather useful evidence without copying keys, credentials, Secrets, or the token store into a support bundle.
+
+## Start with status
+
+```sh
+make status
+```
+
+Check the reported context, Docker/API availability, workload readiness, persistent storage, website connection, and current application faults. A ready HSM with an unreachable local port usually needs its laptop-side connection restarted, not a token reset or a new deployment.
+
+## Collect a diagnostic bundle
+
+```sh
+make diagnose
+```
+
+**Expected:** a path such as `outputs/diagnosis-<UTC time>-<ID>` and a concise explanation of detected issues. The bundle includes:
+
+- A structured status snapshot and selected cluster/workload metadata.
+- Namespace events and bounded current/previous HSM logs.
+- CPU/memory usage when the metrics API exists.
+- The tail of the owned website supervisor and port-forward logs.
+
+The command is read-only. It does not delete resources, restart services, reset PINs, clear faults, or run qualification. It does not copy token files, bootstrap credentials, Secrets, kubeconfig, or raw environment. Bundle directories/files use private permissions. Common secret markers are redacted from log text; inspect logs before sharing them outside the lab.
+
+## Watch service logs
+
+```sh
+./scripts/logs-local.sh --tail 100
+./scripts/logs-local.sh --follow
+./scripts/logs-local.sh --previous
+./scripts/logs-local.sh --container client --tail 50
+```
+
+`--previous` reads the prior container instance when Kubernetes retains it. No previous instance is a useful diagnostic result, not proof that collection succeeded. `--follow` streams until Ctrl-C. These commands use the saved context and `hsm-lab` namespace.
+
+## Inspect events and resource pressure
+
+```sh
+make events
+make resources
+```
+
+Events help identify image loading, scheduling, probes, and volume attachment failures. Resources shows configured requests/limits and actual CPU/memory usage. If metrics-server is unavailable, it reports that limitation; it does not install monitoring infrastructure or treat missing usage as zero.
+
+## Read audit evidence
+
+```sh
+make audit
+```
+
+The helper runs the existing CLI inside the HSM container using its private bootstrap credential file. It prints audit metadata, not the credential. Current application reads themselves are audited. The latest 250 records do not constitute an external immutable audit archive; use the [audit investigation procedure](operations.html#audit-investigation) for uncertain mutations.
+
+## Monitor a bounded window
+
+```sh
+./scripts/monitor-local.sh --interval 5 --count 12
+```
+
+This samples availability for roughly one minute. Omit `--count` to keep observing until Ctrl-C. It is an operator CLI, not a scheduled notification service. Monitoring and diagnosis do not alter failure exercises; investigate a degraded result before choosing a recovery action.
+
+## Diagnose without erasing evidence
+
+If Docker is unavailable, start it. If the original cluster is missing, preserve and investigate its storage before recreating anything. If the PVC is not Bound or `tokens.previous` remains after interrupted recovery, use the storage/recovery runbooks. An unavailable website never authorizes deleting its namespace, claim, or keys.

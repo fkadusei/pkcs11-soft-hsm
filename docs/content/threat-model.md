@@ -1,0 +1,84 @@
+Blurb: Source-backed boundaries, trusted actors, and concrete scenarios to test without confusing a learning simulator with hardware.
+
+## Overview
+
+HSM Lab is a vendor-neutral software learning platform. User context selects local Kubernetes; physical tamper protection and isolation from host/Docker/Kubernetes administrators are explicitly excluded. Applications use p11-kit forwarding; a C policy module obtains Go policy/audit leases before delegating cryptography to SoftHSM/OpenSSL. Management uses a separate authenticated HTTP API and short-lived worker processes.
+
+A fresh-context, read-only architecture reviewer examined the actual paths and authority transfers. The parent checked the material source anchors and reconciled documentation distinctions. This model is architecture analysis, not a completed vulnerability scan.
+
+| Component | Responsibility | Inspected source |
+|---|---|---|
+| Gateway table | Preserve the enforced native entrypoints | `gateway/wrappers.inc:37`, `gateway/wrappers.inc:730`, `gateway/wrappers.inc:766` |
+| Policy and audit | Authorize calls and persist intent/completion | `internal/control/policy.go:64`, `internal/control/policy.go:143`, `internal/control/policy.go:224` |
+| Management authority | Credential/session lookup, role checks, browser origin | `internal/control/http.go:55`, `internal/control/http.go:70`, `internal/control/http.go:198` |
+| Worker authority | Server-controlled management environment and transient stdin | `internal/control/gateway.go:85`, `internal/control/gateway.go:94` |
+| Recovery | Authenticated staging, token identity validation, store activation | `internal/control/backup.go:109`, `internal/control/http.go:531`, `internal/control/http.go:543`, `internal/control/http.go:575` |
+
+### Effective resources
+
+| Deployment or workflow | Resource or capability | Configuration and precedence | Safe effective value | Readers or recipients | Enforcing control | Evidence or unknowns |
+|---|---|---|---|---|---|---|
+| Kubernetes HSM | Engine objects | HSM_DATA default → generated SOFTHSM2_CONF | `/data/live/tokens`; config `/data/softhsm2.conf` | HSM-side engine/workers and trusted platform administrators | Private directory, engine umask, HSM-only PVC mount | `cmd/hsm-server/main.go:39`; `deploy/kubernetes.yaml:67` |
+| Kubernetes HSM | Management state | HSM_DATA → Store.Open | `/data/management.sqlite` and WAL | Go service and trusted storage administrators | Private data mount; SQLite FULL/WAL; client lacks mount | `internal/control/store.go:60`; `deploy/kubernetes.yaml:67` |
+| Bootstrap | Administrator credential | Empty identity table → private file and stored hash | `/data/bootstrap-admin.key`; value intentionally omitted | Authorized bootstrap operator | Random 256-bit secret; mode 0600; hashed authentication | `internal/control/store.go:117` |
+| Gateway → policy | Policy/audit authority | HSM_POLICY_SOCKET fallback | `/run/private/policy.sock` | HSM-side same-UID processes | Socket 0600; Linux PID/UID peer check; absent from client mount | `internal/control/peer_linux.go:21`; `internal/control/policy.go:37` |
+| Client → gateway | PKCS#11 forwarding | P11_KIT_SERVER_ADDRESS; HSM_GATEWAY_SOCKET | `/run/gateway/pkcs11.sock`; `/opt/p11-kit-client.so` | Client applications | Shared socket mount; fixed remote provider; gateway-owned table | `internal/control/gateway.go:36`; `gateway/wrappers.inc:37` |
+| Gateway → engine | Cryptographic execution | HSM_ENGINE; HSM_MODULE server defaults | Private engine and policy libraries under `/opt` | HSM container processes | Client image/mount lacks engine, gateway library, and token files | `gateway/gateway.c:59`; `Dockerfile:36`; `deploy/kubernetes.yaml:67` |
+| Browser/CLI | HTTP management | HSM_LISTEN fallback; local port-forward script | Pod `:8080`; host `127.0.0.1:8084` | Authorized local callers; pod peers only if reachable | API roles, cookie origin, HttpOnly/SameSite, CSP; loopback forwarding | `cmd/hsm-server/main.go:74`; `scripts/serve-local.sh:5`; CNI enforcement remains unverified |
+| Restore validation | Plaintext staged store | Parent of live store → protected temporary staging config | `/data/restore-*/tokens` | Recovery handler and validation worker | Full age authentication, bounded regular-file layout, explicit config override | `internal/control/backup.go:109`; `internal/control/http.go:543` |
+| Restore activation | Replace engine state and policy | Security role + RESTORE; staged rename | Live tokens and temporary `tokens.previous` | Authorized recovery officer | Maintenance drain, process-group stop, identity validation, startup refusal after interruption | `internal/control/http.go:575`; `cmd/hsm-server/main.go:41` |
+| Explicit qualification | Privileged test credential handoff | Server file → pipe → client test stdin | Transient test authority; report in `outputs` | Authorized test harness | No credential printed; distinct from ordinary client privileges | `scripts/qualify-k8s.sh:6` |
+
+## Trust boundaries and assumptions
+
+### Assets and objectives
+
+Protect private/secret objects, token PIN state, management credentials, policy integrity, persistent retry counters, and the correctness of audit and recovery outcomes. Ordinary application calls must retain the governed function-table path. Policy/audit outages must block new operations; interrupted outcomes must remain uncertain rather than falsely successful.
+
+Management credentials authorize a role, while token PINs authorize engine operations. Token/key workflows require both relevant authorities. Backup and policy replacement use security management authority; restore adds possession of the selected recovery identity. A private-key inventory requires an operating role and user PIN, while an auditor can inspect public token, policy, identity, status, and audit metadata.
+
+### Actors and starting capabilities
+
+An ordinary client can submit PKCS#11 inputs, enumerate public metadata, and authenticate with a token user PIN it possesses. It lacks the management credential, SO administration path, private policy socket, engine library, and token volume. A hostile browser origin lacks a readable HttpOnly cookie and must pass exact-origin checks for cookie mutations.
+
+Operators and auditors begin with their stated management roles. Security officers already have store recovery and policy authority; choosing an archive is an authorized privileged workflow, not a privilege gained merely by writing archive bytes. Processes already executing with the HSM container's UID/filesystem access and platform administrators are broader trusted actors.
+
+### Enforced controls and explicit limits
+
+The policy broker binds PID to Linux SO_PEERCRED and UID. It does not attest an executable or independently prove the HSM_CALLER string. The ordinary-client container/process/mount separation is therefore essential. Same-UID arbitrary code already in the HSM container is outside that application boundary.
+
+The wrapper owns all legacy entries; newer interface retrieval cannot expose the backend table. Template, mechanism, and SO controls remain distinct. Imports include plaintext object creation and wrapped key admission under the explicit lab policy. Temporary handles never become stored durable identities.
+
+Cookies are suitable for the selected local HTTP forwarding workflow: HttpOnly and SameSite=Strict, with an exact HTTP Origin requirement. They do not claim remote HTTPS deployment support. CLI file custody and destination selection remain caller obligations; its redirects are rejected.
+
+The host, Docker, Kubernetes administrators, PVC provider, and private recovery-key holder remain trusted. NetworkPolicy enforcement depends on the installed CNI. Audit storage is locally durable rather than externally immutable. Restored engine PIN state can revert to the backup, while current management lockout counters and audit history remain current.
+
+## Attack surface, mitigations, and attacker stories
+
+The following are review hypotheses and qualification targets, not validated vulnerability findings.
+
+| Priority | Scenario and capability gain | Prerequisites | Impact | Existing controls | Mitigation or qualification | Evidence |
+|---|---|---|---|---|---|---|
+| High | Ordinary client reaches an unwrapped backend path | Missing or incorrect gateway/table/mount boundary | Uncontrolled key operations or SO authority | Owned function table, unsupported interfaces, private mounts, application SO denial | ABI and mount-isolation tests; reject fallback paths | `gateway/wrappers.inc:37`; `gateway/wrappers.inc:730`; `internal/control/policy.go:64` |
+| High | Policy/audit failure still releases a cryptographic result | Dependency or completion failure during a call | Unaccounted key use or falsely acknowledged mutation | Durable intent, completion acknowledgement, device error on failure | Outage and interrupted-operation checks; inspect state before retry | `gateway/gateway.c:97`; `gateway/gateway.c:142`; `internal/control/policy.go:143` |
+| High | Operator or browser gains security administration | Management credential/role/origin boundary failure | Unauthorized recovery, policy replacement, credential issuance | Server-side role gates; cookie Origin and session controls | Role/CSRF tests, credential privacy, loopback-only forwarding | `internal/control/http.go:55`; `internal/control/http.go:70`; `internal/control/http.go:198` |
+| High | Restore writes outside staging or replaces live state before validation | Authorized recovery request with crafted input | Corrupt token state or unintended filesystem write | Full age authentication, canonical regular-only layout, bounds, manifest/version checks | Traversal/link/duplicate/corruption tests; staging identity validation | `internal/control/backup.go:109`; `internal/control/http.go:543` |
+| Medium | Opening another process or restarting bypasses PIN retries | Wrong PIN attempts and reconnect access | Increased guessing opportunity | Persistent token/user counters and serialized decisions | Multi-process/restart/recovery qualification | `internal/control/policy.go:93`; `internal/control/store.go:60` |
+| Medium | Initialize an operation, then finish after mechanism revocation | Existing session and a policy update | Use under stale authorization | Per-operation mechanism memory and current-call policy | Pending-signature revocation test | `gateway/gateway.c:29`; `internal/control/policy.go:64` |
+| Medium | Backup rollback overwrites current management authority | Privileged recovery with old archive | Old users or retry state reintroduced | Archive excludes current authority/audit/lockout database | Verify preserved management state and recovered crypto separately | `internal/control/backup.go:29`; `internal/control/http.go:584` |
+| Medium | Resource pressure exhausts the shared lab | Reachable caller repeatedly submitting large/long requests | Availability loss | HTTP deadlines, archive/template/inventory bounds, session exercises, pod limits | Bound client concurrency; monitor resource use; do not infer production DoS assurance | `internal/control/http.go:38`; `deploy/kubernetes.yaml:52` |
+| Low | Sensitive data enters command history, page storage, or output | Operator chooses unsafe secret handling | Local credential disclosure | PIN bodies use stdin/files; browser clears password inputs; raw templates absent from audit | Guide commands and evidence review; private file custody | `cmd/hsmctl/main.go:70`; `web/src/main.tsx:20` |
+
+Archive encryption authenticates ciphertext, not the author's identity: anyone knowing a public age recipient can encrypt an archive. The authorized recovery officer must select an archive from a trusted source. Physical tampering and an already privileged host administrator do not represent newly gained capabilities inside this model.
+
+## Severity calibration
+
+**Critical:** a reachable ordinary application or unauthenticated caller obtains broad private-key material or control across the lab without already possessing management/platform authority. Such a claim needs an actual reachable control failure, not the observation that a host administrator can inspect software.
+
+**High:** an operator escalates to recovery/policy administration, or a policy/audit outage permits sensitive operations through the governed path. Account for possession of existing credentials, token PINs, socket access, and deployment reachability.
+
+**Medium:** a realistic bypass expands guessing, permits stale authorization, corrupts recoverable state, or meaningfully denies service under the stated ordinary-client boundary. Authorized selection of a recovery policy by a security officer is not itself escalation.
+
+**Low:** bounded metadata disclosure, self-only misuse, or limited hardening gaps without demonstrated added authority. Hardware properties, unqualified remote exposure, and CNI assumptions remain explicit unknowns rather than findings.
+
+Local acceptance tests provide behavioral evidence for selected controls. They do not replace a repository-wide security audit or physical-product qualification.

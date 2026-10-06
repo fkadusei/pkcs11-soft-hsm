@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Developer learning path · HSM Lab</title><meta name="description" content="Connect through PKCS#11, keep private keys behind the boundary, and verify application behavior independently."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html" aria-current="page">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Developer Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Developer Guide</span><h1>Developer learning path</h1><p>Connect through PKCS#11, keep private keys behind the boundary, and verify application behavior independently.</p></header><h2 id="your-learning-path">Your learning path<a class="headerlink" href="#your-learning-path" title="Permanent link">&para;</a></h2>
+<p>Start with <a href="quickstart.html">the local lab</a>, then work through these stages. Each one adds a responsibility your application must handle.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Work</th>
+<th>Evidence to keep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discover</td>
+<td>Load the module; enumerate tokens and mechanisms</td>
+<td>Selected token serial and supported parameter profile</td>
+</tr>
+<tr>
+<td>Authenticate</td>
+<td>Open a session and log in as the token user</td>
+<td>Correct PIN accepted; incorrect PIN rejected</td>
+</tr>
+<tr>
+<td>Create</td>
+<td>Generate a private/public key pair with intended attributes</td>
+<td>Stable object ID, sensitivity, and extractability</td>
+</tr>
+<tr>
+<td>Use</td>
+<td>Sign data and verify outside the module</td>
+<td>Valid signature accepted; modified message rejected</td>
+</tr>
+<tr>
+<td>Integrate</td>
+<td>Run Python, Go, and Java examples</td>
+<td>Binding versions and consistent behavior</td>
+</tr>
+<tr>
+<td>Recover</td>
+<td>Handle restart and token unavailability</td>
+<td>Reconnection behavior without stale handles</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="load-the-gateway-module">Load the gateway module<a class="headerlink" href="#load-the-gateway-module" title="Permanent link">&para;</a></h2>
+<p>The client container exports:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">HSM_PKCS11_MODULE</span><span class="o">=</span>/opt/p11-kit-client.so
+<span class="nv">P11_KIT_SERVER_ADDRESS</span><span class="o">=</span>unix:path<span class="o">=</span>/run/gateway/pkcs11.sock
+</code></pre></div>
+
+<p>Use these values in application configuration. Do not hard-code an engine path or token directory. A PKCS#11 module is a native library, not the REST management API. The REST API provisions and observes the lab; your application uses standard PKCS#11 operations.</p>
+<h2 id="learn-the-lifecycle">Learn the lifecycle<a class="headerlink" href="#learn-the-lifecycle" title="Permanent link">&para;</a></h2>
+<p>The normal sequence is <strong>initialize module → discover token → open session → login → find or generate key → initialize operation → execute → logout → close session → finalize</strong>. Use cleanup paths that run when an operation raises an error.</p>
+<p>Read <a href="sessions.html">sessions</a> before adding concurrency. Read <a href="objects.html">attributes</a> before writing import, copy, or wrapping code.</p>
+<h2 id="verify-outside-the-boundary">Verify outside the boundary<a class="headerlink" href="#verify-outside-the-boundary" title="Permanent link">&para;</a></h2>
+<p>A module verifying its own signature is useful but incomplete evidence. The supplied examples also reconstruct the public key and verify with another implementation. They deliberately change the message and require verification to fail.</p>
+<p>For encryption, verify the authenticated plaintext independently and test rejection of a modified authentication tag. For derivation, compare an independently computed result without assuming that a returned object handle proves the result is correct.</p>
+<h2 id="run-the-examples">Run the examples<a class="headerlink" href="#run-the-examples" title="Permanent link">&para;</a></h2>
+<p>Follow <a href="integration.html">the integration guide</a> for PIN-file preparation and the exact container commands. Then complete <a href="lab-signing.html">signing</a>, <a href="lab-pki.html">PKI</a>, and <a href="lab-encryption.html">encryption</a>.</p>
+<p>The hardware migration exercise changes module configuration and requalifies mechanisms. It does not copy a non-extractable private key out of the simulator.</p><nav class="pager" aria-label="Page navigation"><a href="limits.html"><small>Previous</small><b>The software boundary</b></a><a class="next" href="sessions.html"><small>Next</small><b>Sessions &amp; authentication</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#your-learning-path">Your learning path</a></li>
+<li><a href="#load-the-gateway-module">Load the gateway module</a></li>
+<li><a href="#learn-the-lifecycle">Learn the lifecycle</a></li>
+<li><a href="#verify-outside-the-boundary">Verify outside the boundary</a></li>
+<li><a href="#run-the-examples">Run the examples</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

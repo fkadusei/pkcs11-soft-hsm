@@ -1,0 +1,42 @@
+Blurb: Trace an application call across the gateway, policy service, cryptographic engine, and private Kubernetes volumes.
+
+## Components and their jobs
+
+| Component | Job | Source |
+|---|---|---|
+| Client module | Preserve the native PKCS#11 application interface and forward calls | Pinned p11-kit 0.26.2 with the documented wrapping serializers |
+| C gateway | Wrap the legacy function table, enforce templates and active mechanisms, obtain policy/audit decisions | `gateway/gateway.c`, generated `gateway/wrappers.inc` |
+| Go control service | Authorize management workflows; persist policy, retries, identities, and audit | `internal/control`, `cmd/hsm-server` |
+| Management worker | Perform one token/key request in its own module context with transient credentials | `internal/p11/worker.go` |
+| SoftHSM/OpenSSL | Own object storage and perform cryptographic primitives | Checksum-pinned upstream SoftHSM 2.7.0 |
+| Console and CLI | Present the same versioned management operations | `web/src`, `cmd/hsmctl` |
+
+<img class="diagram" src="assets/architecture.svg" alt="Kubernetes client and HSM containers connected through a private PKCS11 gateway socket">
+
+## Application operation flow
+
+The client loads `/opt/p11-kit-client.so` and connects to the shared socket. p11-kit gives independent application connections their server-side module contexts. The C module obtains a policy lease over a different socket, reachable only inside the HSM container.
+
+The service validates its local peer credentials, stores audit intent, and applies current policy. The gateway delegates the accepted function to the private engine. It sends only result metadata for completion and releases the result to the application only after acknowledgement. Failed or lost acknowledgements return a device error and preserve uncertainty in the audit state.
+
+`C_GetFunctionList` returns the gateway table. Newer function/interface entrypoints cannot expose the engine's original function table. Unsupported operations remain unsupported rather than falling back to ungoverned execution.
+
+## Management operation flow
+
+HTTP authorization identifies the management principal and role. Cookie-authenticated mutations also require a matching browser Origin. An authorized token/key request starts a separate management worker process and supplies its PIN-bearing input through stdin.
+
+The worker loads the same gateway module, so engine use is still audited. Management-only SO administration is distinguished by the server-controlled worker environment; an ordinary remote client cannot set that environment in the HSM process.
+
+## Storage and mounts
+
+The HSM container mounts the private data claim at `/data`, its private policy socket at `/run/private`, and the shared forwarding socket at `/run/gateway`. The client mounts only the gateway directory and its own temporary directory. Containers run as non-root, disable privilege escalation, drop capabilities, and do not receive a Kubernetes service-account token.
+
+Engine objects live under `/data/live/tokens`. SQLite management state is `/data/management.sqlite`; transient session/object handles are not persisted. The bootstrap credential file is separate from its stored hash and remains private in the HSM volume.
+
+## Lifecycle coordination
+
+A maintenance barrier prevents new engine operations, drains active leases, and stops the gateway process group. Backup copies the quiesced store. Restore stages authenticated contents and validates token identities before activation. The application must rediscover its token and objects after restart.
+
+## Extension boundaries
+
+Kubernetes is a deployment platform here, not an HSM cluster. Quorum, replicated storage, network transport, and PQC require new interfaces or qualification work; the current file store and Unix socket do not establish them implicitly.

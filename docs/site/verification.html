@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What we tested · HSM Lab</title><meta name="description" content="Reproducible checks, actual outcomes, and the limitations that remain after a successful local run."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html" aria-current="page">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Evidence</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Evidence</span><h1>What we tested</h1><p>Reproducible checks, actual outcomes, and the limitations that remain after a successful local run.</p></header><h2 id="evidence-sources">Evidence sources<a class="headerlink" href="#evidence-sources" title="Permanent link">&para;</a></h2>
+<p>Run <code>make check</code> for generated gateway/documentation/API consistency, Go tests and vet, and the TypeScript production build. Run <code>make qualify</code> in the disposable Kubernetes lab for actual engine operations and recovery.</p>
+<p>The runtime report is <code>outputs/qualification.json</code>. It records completed acceptance groups, engine, transport, architecture, and time. A failed run stops before writing a new successful report; inspect the failing output and the timestamp of any previous report.</p>
+<h2 id="current-local-qualification">Current local qualification<a class="headerlink" href="#current-local-qualification" title="Permanent link">&para;</a></h2>
+<p><strong>All 11 runtime acceptance groups passed on the local ARM64 Kubernetes deployment.</strong> The <a href="assets/qualification.json">saved evidence receipt</a> records the actual engine, transport, time, image identities, source checks, browser checks, and limits. Its machine timestamp is UTC; the qualification run was on October 4, 2026 in America/New_York.</p>
+<p>The result includes token initialization, OpenSC, protected attributes, process isolation, all three RSA sizes, SHA-256/384 PKCS#1 and PSS profiles, P-256/P-384 ECDSA and independently checked ECDH, the engine's limited OAEP profile, SHA-256/384, HMAC, RNG, independently checked AES wrapping, GCM tag rejection, and revocation of a pending signing operation. Python, Go, Java, OpenSSL-verified CSR, envelope encryption, native C buffer/handle checks, persistent lockout, role restrictions, and recovered-key signing also passed.</p>
+<p>Go race checks on both host and Linux exercised management roles, cookie-origin rejection, lockout persistence, unresolved audit, authenticated recovery, wrong identities, corruption, traversal, links, duplicate entries, and a closed-audit-database refusal. A real policy-socket outage blocked an existing client and recovered after the socket was restored. Go vet, TypeScript/Vite, and all 29 documentation pages' links, anchors, offline index, and generated consistency checks passed.</p>
+<h2 id="browser-verification">Browser verification<a class="headerlink" href="#browser-verification" title="Permanent link">&para;</a></h2>
+<p>Desktop and mobile documentation layouts, light/dark themes, search, keyboard navigation, mobile navigation, and scrollable reference tables were inspected. The actual console rejected an invalid credential and cleared its input. Authenticated auditor views displayed real service data without exposing mutation controls; a temporary loopback-only read adapter supplied that test identity, then its identity was revoked.</p>
+<p>Operator/security mutations were tested through the real management API. This is distinct from claiming automated browser execution of every PIN-changing or destructive operator form. Qualification of physical protections, CNI enforcement, AMD64 runtime, and future PQC/quorum/replication remains outside this result.</p>
+<h2 id="release-qualification-groups">Release qualification groups<a class="headerlink" href="#release-qualification-groups" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Required evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gateway and ABI</td>
+<td>Discovery buffers, invalid handles, policy table, OpenSC, client mount isolation</td>
+</tr>
+<tr>
+<td>Classical cryptography</td>
+<td>Independent positive/negative checks for documented profiles</td>
+</tr>
+<tr>
+<td>Language clients and PKI</td>
+<td>Python, Go, Java, and independently verified certificate request</td>
+</tr>
+<tr>
+<td>Operator controls</td>
+<td>Multiple tokens, role separation, persistent retry limit and SO recovery</td>
+</tr>
+<tr>
+<td>Failures</td>
+<td>Blocked cryptographic operations under outages, session caps, measured latency, reset</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>Encrypted backup, corruption rejection without replacement, recovered identity/attributes and signing</td>
+</tr>
+<tr>
+<td>Documentation/console</td>
+<td>Links, anchors, search, themes, responsive layouts, and usable operator flows</td>
+</tr>
+</tbody>
+</table></div>
+<p>A group is <strong>tested</strong> only when it appears in the saved successful report or a separately recorded verification artifact. The feature matrix's “implemented” label alone does not meet this gate.</p>
+<h2 id="scope-of-the-result">Scope of the result<a class="headerlink" href="#scope-of-the-result" title="Permanent link">&para;</a></h2>
+<p>Local qualification establishes the tested software behavior. It does not establish hardware tamper resistance, host-admin isolation, external audit immutability, certified operation, CNI NetworkPolicy enforcement, AMD64 runtime qualification, quorum, clustering, or PQC.</p>
+<h2 id="repeating-checks">Repeating checks<a class="headerlink" href="#repeating-checks" title="Permanent link">&para;</a></h2>
+<p>Retain the exact output and image IDs after a successful run. Repeat relevant checks when code, policy, engine, transport, storage, or client bindings change. Investigate failures before widening or repeating unrelated tests.</p><nav class="pager" aria-label="Page navigation"><a href="migration.html"><small>Previous</small><b>Moving to hardware</b></a><a class="next" href="roadmap.html"><small>Next</small><b>Roadmap &amp; qualification gates</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#evidence-sources">Evidence sources</a></li>
+<li><a href="#current-local-qualification">Current local qualification</a></li>
+<li><a href="#browser-verification">Browser verification</a></li>
+<li><a href="#release-qualification-groups">Release qualification groups</a></li>
+<li><a href="#scope-of-the-result">Scope of the result</a></li>
+<li><a href="#repeating-checks">Repeating checks</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

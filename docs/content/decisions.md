@@ -1,0 +1,37 @@
+Blurb: The important choices, the alternatives they leave open, and the costs each one creates.
+
+## ADR 001 · Reuse the engine
+
+Use checksum-pinned SoftHSM 2.7.0 and OpenSSL rather than implementing cryptographic primitives. This gives the lab real PKCS#11 object semantics and cryptographic results. It also inherits engine parameter limits, including the OAEP profile documented in the mechanism matrix.
+
+The project adds policy and training behavior around the engine. It does not present upstream engine support as complete hardware-HSM parity.
+
+## ADR 002 · Enforce on the application path
+
+Applications use a forwarding module and cannot mount the backend store. The C gateway owns the exposed legacy function table and asks the local control service for policy and audit acknowledgement. A management-only web UI would not enforce rules on applications that loaded the engine directly.
+
+The cost is native wrapper, ABI, session, and transport qualification. The benefit is a policy boundary that ordinary lab clients actually encounter.
+
+## ADR 003 · Kubernetes is the primary deployment
+
+The user selected their existing local Kubernetes cluster. A single pod groups the HSM and client sidecar around a Unix socket, while storage mounts remain separate. The namespace, claim, restricted container settings, and port-forward workflow are explicit manifests.
+
+Kubernetes does not turn the single file store into replicated HSM storage. Shared network clients, native host modules, and high availability remain later work.
+
+## ADR 004 · Patch only the transport gap
+
+Upstream p11-kit 0.26.2's RPC serializer table omits the two AES wrapping mechanisms, so the ordinary transport filters them out. The build adds exactly those mechanisms to its existing byte-array parameter serializer on both sides. It preserves optional parameters and leaves cryptography in SoftHSM/OpenSSL.
+
+The patch script refuses unexpected source layout or a duplicate addition. The source archive is checksum-pinned. Actual wrap/unwrap and protected-key rejection checks are required before calling the feature qualified. This compatibility patch must be reevaluated on a transport upgrade.
+
+## ADR 005 · Keep backup authority separate
+
+Use age's maintained X25519 encryption library. The operator supplies the public recipient for backup and a separately held private identity for restore. The archive excludes current management credentials and audit history.
+
+The service quiesces the gateway and validates authenticated contents in staging. The operator still owns archive provenance, offsite storage, retention, and the recovery identity. Encryption to a public recipient does not prove who produced an archive.
+
+## ADR 006 · Publish evidence beside explanation
+
+The documentation is generated from Markdown into offline HTML with its search index and local assets. Build checks catch link and output drift. Developer and operator guides share the same architecture, limits, and evidence pages.
+
+Progress acknowledgements are distinct from qualification results. A user clicking “completed” is not evidence that a feature or control passed.

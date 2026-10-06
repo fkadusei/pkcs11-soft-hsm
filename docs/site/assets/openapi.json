@@ -1,0 +1,1113 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HSM Lab management API",
+    "version": "0.1.0",
+    "description": "Management authority and PKCS#11 token authentication are separate. PINs are transient request inputs. This is not the application cryptographic interface."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8084"
+    }
+  ],
+  "security": [
+    {
+      "managementBearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "managementBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "consoleSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "hsm_session"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/session": {
+      "delete": {
+        "summary": "DELETE session",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Open a 30-minute browser session",
+        "security": [],
+        "description": "Requires same-origin Origin header and management credential. Returns principal and sets HttpOnly SameSite=Strict cookie. Local HTTP port forwarding is the first-release deployment.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Principal and session cookie"
+          },
+          "401": {
+            "description": "Invalid credential"
+          },
+          "403": {
+            "description": "Origin rejected"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "summary": "GET me",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "summary": "GET status",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "summary": "GET tokens",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST tokens",
+        "description": "Required management permission: security. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "so_pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{serial}/reset": {
+      "post": {
+        "summary": "POST tokens/{serial}/reset",
+        "description": "Required management permission: security. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "so_pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{serial}/pin": {
+      "post": {
+        "summary": "POST tokens/{serial}/pin",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "new_pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{serial}/recover": {
+      "post": {
+        "summary": "POST tokens/{serial}/recover",
+        "description": "Required management permission: security. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "so_pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "new_pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{serial}/keys/inventory": {
+      "post": {
+        "summary": "POST tokens/{serial}/keys/inventory",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{serial}/keys": {
+      "post": {
+        "summary": "POST tokens/{serial}/keys",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "algorithm": {
+                    "type": "string"
+                  },
+                  "bits": {
+                    "type": "integer"
+                  },
+                  "extractable": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{serial}/keys/{id}/destroy": {
+      "post": {
+        "summary": "POST tokens/{serial}/keys/{id}/destroy",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/policy": {
+      "get": {
+        "summary": "GET policy",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      },
+      "put": {
+        "summary": "PUT policy",
+        "description": "Required management permission: security. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pin_limit": {
+                    "type": "integer"
+                  },
+                  "allow_import": {
+                    "type": "boolean"
+                  },
+                  "allow_extractable": {
+                    "type": "boolean"
+                  },
+                  "mechanisms": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exercises": {
+      "put": {
+        "summary": "PUT exercises",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "latency_ms": {
+                    "type": "integer"
+                  },
+                  "unavailable": {
+                    "type": "boolean"
+                  },
+                  "session_limit": {
+                    "type": "integer"
+                  },
+                  "audit_unavailable": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gateway/restart": {
+      "post": {
+        "summary": "POST gateway/restart",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "summary": "GET audit",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/identities": {
+      "get": {
+        "summary": "GET identities",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST identities",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "201": {
+            "description": "Created identity and one-time management credential"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identities/{name}": {
+      "delete": {
+        "summary": "DELETE identities/{name}",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/labs": {
+      "get": {
+        "summary": "GET labs",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/labs/{lab}": {
+      "put": {
+        "summary": "PUT labs/{lab}",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "lab",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backups": {
+      "post": {
+        "summary": "POST backups",
+        "description": "Required management permission: security. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "recipient": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/restores": {
+      "post": {
+        "summary": "POST restores",
+        "description": "Required management permission: security. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "archive": {
+                    "type": "string"
+                  },
+                  "identity": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

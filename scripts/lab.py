@@ -1,0 +1,468 @@
+#!/usr/bin/env python3
+"""Local Kubernetes lifecycle and observability; never deletes key storage."""
+import argparse
+import datetime as dt
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+STATE = ROOT / '.lab'
+CONTROL = STATE / 'controller.json'
+FORWARD = STATE / 'forward.json'
+NAMESPACE = 'hsm-lab'
+DEPLOYMENT = 'hsm-lab'
+
+class LabError(Exception):
+    pass
+
+def run(args, timeout=15):
+    try:
+        p = subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=timeout)
+        return p.returncode, p.stdout.strip(), p.stderr.strip()
+    except FileNotFoundError:
+        return 127, '', f'{args[0]} is not installed'
+    except subprocess.TimeoutExpired:
+        return 124, '', f'{args[0]} timed out after {timeout}s'
+
+def read_json(path):
+    try:
+        value = json.loads(path.read_text())
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+def write_json(path, value):
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    with tempfile.NamedTemporaryFile('w', dir=STATE, delete=False) as f:
+        os.chmod(f.name, 0o600)
+        json.dump(value, f, indent=2)
+        f.write('\n')
+        temp = f.name
+    os.replace(temp, path)
+
+def context(requested=None):
+    selected = requested or os.environ.get('HSM_KUBE_CONTEXT')
+    if not selected:
+        try:
+            selected = (STATE / 'kube-context').read_text().strip()
+        except FileNotFoundError:
+            rc, selected, err = run(['kubectl', 'config', 'current-context'])
+            if rc:
+                raise LabError(err)
+    if not selected or '\n' in selected:
+        raise LabError('Select a Kubernetes context with --context or HSM_KUBE_CONTEXT.')
+    return selected
+
+def kube(ctx, *args):
+    return ['kubectl', '--context', ctx, '--request-timeout=10s', *args]
+
+def ns(ctx, *args):
+    return kube(ctx, '-n', NAMESPACE, *args)
+
+def owned(record):
+    pid = record.get('pid')
+    marker = record.get('owner')
+    if not isinstance(pid, int) or pid <= 1 or not isinstance(marker, str) or not marker:
+        return False
+    rc, args, _ = run(['ps', '-p', str(pid), '-o', 'args='], 3)
+    return rc == 0 and str(Path(__file__).resolve()) in args and '_supervise' in args and marker in args
+
+def local_port(record, requested):
+    candidate = requested if requested is not None else record.get('port', 8084)
+    return candidate if isinstance(candidate, int) and 1024 <= candidate <= 65535 else 8084
+
+def health(port):
+    try:
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=2) as r:
+            body = json.load(r)
+            return r.status == 200 and body.get('engine') == 'SoftHSM 2.7.0' and body.get('status') == 'ready'
+    except (OSError, ValueError, urllib.error.URLError):
+        return False
+
+def port_busy(port):
+    with socket.socket() as s:
+        return s.connect_ex(('127.0.0.1', port)) == 0
+
+def application(ctx):
+    rc, output, error = run(ns(ctx, 'exec', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key', 'status'), 15)
+    if rc:
+        return None, error or output
+    try:
+        return json.loads(output), None
+    except ValueError:
+        return None, 'Application status returned invalid JSON.'
+
+def snapshot(ctx, port, detail=True):
+    record = read_json(CONTROL)
+    result = {'context': ctx, 'namespace': NAMESPACE, 'url': f'http://localhost:{port}/',
+              'supervisor_owned': owned(record), 'supervisor_context': record.get('context'),
+              'website_reachable': health(port), 'docker_ready': False, 'cluster_ready': False,
+              'deployment_ready': False, 'storage_bound': False, 'state': 'unavailable', 'issues': []}
+    rc, _, error = run(['docker', 'info', '--format', '{{.OSType}}'], 5)
+    result['docker_ready'] = rc == 0
+    if rc:
+        result['issues'].append('Docker is unavailable. Start Docker Desktop (macOS) or your Docker engine.')
+    rc, _, error = run(kube(ctx, 'get', '--raw=/readyz'), 12)
+    result['cluster_ready'] = rc == 0
+    if rc:
+        result['issues'].append(f'Kubernetes context {ctx} is unavailable: {error}')
+        return result
+    rc, out, error = run(ns(ctx, 'get', 'deployment', DEPLOYMENT, '-o', 'json'), 12)
+    if rc:
+        result['issues'].append('HSM deployment is missing. Run make images and make deploy for first installation.')
+        return result
+    deployment = json.loads(out)
+    desired = deployment['spec'].get('replicas', 1)
+    available = deployment.get('status', {}).get('availableReplicas', 0)
+    result.update(desired_replicas=desired, available_replicas=available)
+    result['deployment_ready'] = desired == 1 and available >= 1
+    rc, out, _ = run(ns(ctx, 'get', 'pvc', 'hsm-data', '-o', 'json'), 12)
+    if rc == 0:
+        pvc = json.loads(out)
+        result['storage_bound'] = pvc.get('status', {}).get('phase') == 'Bound'
+        result['storage_uid'] = pvc['metadata']['uid']
+        result['storage_volume'] = pvc['spec'].get('volumeName')
+        if not result['storage_bound']:
+            result['issues'].append('HSM persistent storage is not Bound; inspect the claim and storage provider.')
+    else:
+        result['issues'].append('HSM persistent-volume claim is missing; do not recreate key storage as a diagnostic action.')
+    if not desired:
+        result['state'] = 'stopped'
+        result['issues'].append('Workload is scaled to zero. Run make start.')
+    elif not result['deployment_ready']:
+        result['issues'].append('Workload is not ready. Run make diagnose and inspect logs/events.')
+    elif not result['website_reachable']:
+        result['state'] = 'website-offline'
+        result['issues'].append('Workload is healthy but the local website connection is absent. Run make start.')
+    else:
+        result['state'] = 'ready'
+    if detail and available:
+        app, error = application(ctx)
+        result['application'] = app
+        if error:
+            result['issues'].append('Application status unavailable: ' + error)
+            if result['state'] == 'ready':
+                result['state'] = 'degraded'
+        elif app.get('maintenance') or not app.get('gateway_ready') or app.get('faults', {}).get('unavailable') or app.get('faults', {}).get('audit_unavailable'):
+            result['state'] = 'degraded'
+            result['issues'].append('Maintenance or an application failure exercise is active; controls were not reset automatically.')
+    if result['state'] == 'ready' and not result['storage_bound']:
+        result['state'] = 'degraded'
+    if result['state'] == 'ready' and not result['docker_ready']:
+        result['state'] = 'degraded'
+    if record and result['supervisor_owned'] and record.get('context') != ctx:
+        result['issues'].append('A managed website supervisor targets a different context; use that saved context to stop it first.')
+        result['state'] = 'context-mismatch'
+    return result
+
+def lock():
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    f = open(STATE / 'lifecycle.lock', 'a')
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        raise LabError('Another lifecycle command is running; wait for it to finish.')
+    return f
+
+def wait_cluster(ctx, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if run(kube(ctx, 'get', '--raw=/readyz'), 12)[0] == 0:
+            return
+        time.sleep(2)
+    raise LabError(f'Kubernetes {ctx} did not become ready. Run make diagnose; no cluster was recreated.')
+
+def ensure_cluster(ctx):
+    if run(['docker', 'info', '--format', '{{.OSType}}'], 5)[0]:
+        raise LabError('Start Docker Desktop (macOS) or your Docker engine, then rerun make start. Key storage has not been changed.')
+    if ctx.startswith('kind-'):
+        name = ctx.removeprefix('kind-')
+        rc, nodes, error = run(['docker', 'ps', '-a', '--filter', 'label=io.x-k8s.kind.cluster=' + name, '--format', '{{.Names}}'])
+        if rc or not nodes:
+            raise LabError(f'Existing kind cluster {name} was not found. Diagnose the original cluster/storage; start will not recreate it.')
+        rc, stopped, error = run(['docker', 'ps', '-a', '--filter', 'label=io.x-k8s.kind.cluster=' + name, '--filter', 'status=exited', '--format', '{{.Names}}'])
+        if rc:
+            raise LabError(error)
+        if stopped:
+            rc, _, error = run(['docker', 'start', *stopped.splitlines()], 60)
+            if rc:
+                raise LabError(error)
+    elif ctx != 'docker-desktop':
+        raise LabError('Automatic startup supports saved local kind-* and docker-desktop contexts only.')
+    wait_cluster(ctx, 120)
+
+def stop_owned(record):
+    if not owned(record):
+        return False
+    os.kill(record['pid'], signal.SIGTERM)
+    end = time.monotonic() + 10
+    while time.monotonic() < end and owned(record):
+        time.sleep(.1)
+    if owned(record):
+        raise LabError('Website supervisor did not stop; inspect its log. No unrelated process was killed.')
+    return True
+
+def start(args):
+    with lock():
+        ctx = context(args.context)
+        record = read_json(CONTROL)
+        port = local_port(record, args.port)
+        if owned(record) and (record.get('context') != ctx or record.get('port') != port):
+            raise LabError('A supervisor is running with another context/port. Stop that instance before changing targets.')
+        ensure_cluster(ctx)
+        rc, _, error = run(ns(ctx, 'get', 'deployment', DEPLOYMENT))
+        if rc:
+            raise LabError('The lab is not installed. Run make images and make deploy first; startup does not initialize or replace key storage.')
+        rc, _, error = run(ns(ctx, 'scale', f'deployment/{DEPLOYMENT}', '--replicas=1'))
+        if rc:
+            raise LabError(error)
+        rc, out, error = run(ns(ctx, 'rollout', 'status', f'deployment/{DEPLOYMENT}', '--timeout=180s'), 190)
+        if rc:
+            raise LabError((error or out) + '\nRun make diagnose.')
+        if not owned(record):
+            if port_busy(port):
+                raise LabError(f'Port {port} is already occupied by an unmanaged process. Stop an old make serve manually or use --port; nothing was killed.')
+            marker = uuid.uuid4().hex
+            log = STATE / 'supervisor.log'
+            if log.exists() and log.stat().st_size > 2 << 20:
+                os.replace(log, STATE / 'supervisor.previous.log')
+            with open(log, 'a') as output:
+                os.chmod(log, 0o600)
+                process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '_supervise', '--context', ctx, '--port', str(port), '--owner', marker], stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
+            record = {'pid': process.pid, 'owner': marker, 'context': ctx, 'port': port}
+            write_json(CONTROL, record)
+        end = time.monotonic() + 30
+        while time.monotonic() < end:
+            if health(port):
+                (STATE / 'kube-context').write_text(ctx + '\n')
+                print(f'Lab started: http://localhost:{port}/\nGuides: http://localhost:{port}/docs/\nContext: {ctx}; namespace: {NAMESPACE}\nWebsite supervisor runs independently of this terminal. Keys and configuration are preserved.')
+                return
+            if not owned(record):
+                break
+            time.sleep(.5)
+        stop_owned(record)
+        raise LabError('Website connection did not become ready. Workload/storage retained. Inspect .lab/supervisor.log and run make diagnose.')
+
+def stop(args):
+    with lock():
+        ctx = context(args.context)
+        record = read_json(CONTROL)
+        if owned(record) and record.get('context') != ctx:
+            raise LabError('Supervisor belongs to another context; specify its context to stop it.')
+        stopped = stop_owned(record)
+        if not owned(record):
+            CONTROL.unlink(missing_ok=True)
+            FORWARD.unlink(missing_ok=True)
+        if args.website_only:
+            print('Owned website connection stopped.' if stopped else 'No owned website supervisor was running; stale PID state cleared without killing a process.')
+            return
+        rc, out, error = run(ns(ctx, 'scale', f'deployment/{DEPLOYMENT}', '--replicas=0'))
+        if rc:
+            raise LabError('Website stopped, but workload could not be scaled down: ' + (error or out))
+        rc, out, error = run(ns(ctx, 'wait', '--for=delete', 'pod', '-l', 'app=hsm-lab', '--timeout=90s'), 100)
+        if rc and 'no matching resources' not in (error + out).lower():
+            raise LabError('Scale-down requested; pods have not finished stopping: ' + (error or out))
+        print('Lab stopped. HSM deployment scaled to zero; PVC, keys, identities, policy, and audit history preserved. Docker and other workloads were not stopped.')
+
+def event(kind, **data):
+    print(json.dumps({'at': dt.datetime.now(dt.timezone.utc).isoformat(), 'event': kind, **data}), flush=True)
+
+def supervisor(args):
+    stop_event = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stop_event.set())
+    child = None
+    child_log = None
+    previous_uid = None
+    waiting = False
+    try:
+        event('supervisor_started', context=args.context, port=args.port)
+        # Parent records ownership after spawning this detached process.
+        stop_event.wait(.3)
+        while not stop_event.is_set():
+            record = read_json(CONTROL)
+            if record.get('owner') != args.owner or record.get('pid') != os.getpid():
+                break
+            rc, output, error = run(ns(args.context, 'get', 'pods', '-l', 'app=hsm-lab', '-o', 'json'), 12)
+            uid = None
+            if rc == 0:
+                for pod in json.loads(output).get('items', []):
+                    if not pod['metadata'].get('deletionTimestamp') and any(c.get('type') == 'Ready' and c.get('status') == 'True' for c in pod.get('status', {}).get('conditions', [])):
+                        uid = pod['metadata']['uid']
+                        break
+            if child and (child.poll() is not None or uid != previous_uid):
+                event('forward_reconnecting', reason='pod_changed_or_process_exited', previous_pod=previous_uid)
+                terminate_child(child)
+                child = None
+                child_log.close()
+            if uid and child is None:
+                log = STATE / 'port-forward.log'
+                if log.exists() and log.stat().st_size > 2 << 20:
+                    os.replace(log, STATE / 'port-forward.previous.log')
+                child_log = open(log, 'a')
+                os.chmod(log, 0o600)
+                child = subprocess.Popen(['kubectl', '--context', args.context, '-n', NAMESPACE, 'port-forward', '--address', '127.0.0.1', f'service/{DEPLOYMENT}', f'{args.port}:8080'], stdin=subprocess.DEVNULL, stdout=child_log, stderr=subprocess.STDOUT, start_new_session=True)
+                previous_uid = uid
+                write_json(FORWARD, {'pid': child.pid, 'supervisor_pid': os.getpid(), 'owner': args.owner, 'pod_uid': uid})
+                event('forward_started', pid=child.pid, pod_uid=uid)
+                waiting = False
+            elif not uid and not waiting:
+                event('waiting_for_ready_pod', context=args.context)
+                waiting = True
+            stop_event.wait(3)
+    finally:
+        if child:
+            terminate_child(child)
+        if child_log:
+            child_log.close()
+        if read_json(FORWARD).get('owner') == args.owner:
+            FORWARD.unlink(missing_ok=True)
+        event('supervisor_stopped')
+
+def terminate_child(child):
+    if child.poll() is None:
+        child.terminate()
+        try:
+            child.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait()
+
+def redact(text):
+    text = re.sub(r'(?i)(Bearer\s+)\S+', r'\1[REDACTED]', text)
+    text = re.sub(r'AGE-SECRET-KEY-[A-Z0-9]+', '[REDACTED AGE IDENTITY]', text)
+    text = re.sub(r'(?i)((?:pin|so_pin|new_pin|credential|password|secret)\s*[=:]\s*)(?:"[^"]*"|\S+)', r'\1[REDACTED]', text)
+    return text
+
+def diagnose(args):
+    ctx = context(args.context)
+    port = local_port(read_json(CONTROL), args.port)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    directory = ROOT / 'outputs' / f'diagnosis-{stamp}-{uuid.uuid4().hex[:6]}'
+    directory.mkdir(parents=True, mode=0o700)
+    report = snapshot(ctx, port)
+    (directory / 'status.json').write_text(json.dumps(report, indent=2) + '\n')
+    checks = {
+        'docker.txt': ['docker', 'info', '--format', '{{.OSType}}/{{.Architecture}}'],
+        'nodes.txt': kube(ctx, 'get', 'nodes', '-o', 'wide'),
+        'workload.txt': ns(ctx, 'get', 'pods,pvc,svc,deploy', '-o', 'wide'),
+        'events.txt': ns(ctx, 'get', 'events', '--sort-by=.metadata.creationTimestamp'),
+        'hsm.log': ns(ctx, 'logs', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--timestamps', '--tail=200'),
+        'previous-hsm.log': ns(ctx, 'logs', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--previous', '--timestamps', '--tail=100'),
+        'resources.txt': ns(ctx, 'top', 'pod'),
+    }
+    for name, command in checks.items():
+        rc, out, error = run(command, 15)
+        (directory / name).write_text(redact(f'Exit code: {rc}\n{out}\n{error}\n'))
+    for name in ('supervisor.log', 'port-forward.log'):
+        p = STATE / name
+        if p.exists():
+            with p.open('rb') as f:
+                f.seek(max(0, p.stat().st_size - 65536))
+                text = f.read().decode(errors='replace')
+            (directory / name).write_text(redact(text))
+    for p in directory.iterdir():
+        os.chmod(p, 0o600)
+    print(f'Diagnostic bundle: {directory}\nState: {report["state"]}\nNo keys, PIN files, bootstrap credentials, Secrets, kubeconfig, or raw environment were collected. Common secret markers are redacted from logs; review logs before sharing.')
+    for issue in report['issues']:
+        print('- ' + issue)
+
+def observe(args):
+    ctx = context(args.context)
+    if args.command == 'logs':
+        command = ns(ctx, 'logs', f'deployment/{DEPLOYMENT}', '-c', args.container, '--timestamps', f'--tail={args.tail}')
+        if args.previous:
+            command.append('--previous')
+        if args.follow:
+            command.append('--follow')
+            command = [a for a in command if a != '--request-timeout=10s']
+    elif args.command == 'events':
+        command = ns(ctx, 'get', 'events', '--sort-by=.metadata.creationTimestamp')
+    elif args.command == 'audit':
+        command = ns(ctx, 'exec', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key', 'audit')
+    else:
+        print('Configured requests/limits:')
+        rc, output, error = run(ns(ctx, 'get', 'deployment', DEPLOYMENT, '-o', 'json'))
+        if rc:
+            raise LabError(error)
+        for c in json.loads(output)['spec']['template']['spec']['containers']:
+            print(json.dumps({'container': c['name'], 'resources': c.get('resources', {})}))
+        rc, output, error = run(ns(ctx, 'top', 'pod'))
+        print(output if rc == 0 else 'Live usage unavailable (metrics-server may be absent): ' + error)
+        return 0
+    return subprocess.call(command)
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('command', choices=['start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'monitor', '_supervise'], metavar='{start,stop,status,diagnose,logs,events,resources,audit,monitor}')
+    p.add_argument('--context')
+    p.add_argument('--port', type=int)
+    p.add_argument('--json', action='store_true')
+    p.add_argument('--website-only', action='store_true', help='stop only the owned website connection')
+    p.add_argument('--container', choices=['hsm', 'client'], default='hsm')
+    p.add_argument('--tail', type=int, default=100)
+    p.add_argument('--follow', action='store_true')
+    p.add_argument('--previous', action='store_true')
+    p.add_argument('--interval', type=float, default=5)
+    p.add_argument('--count', type=int, default=0, help='monitor samples; zero means until Ctrl-C')
+    p.add_argument('--owner', help=argparse.SUPPRESS)
+    args = p.parse_args(argv)
+    if args.port is not None and not 1024 <= args.port <= 65535:
+        p.error('--port must be 1024..65535')
+    if args.tail < 0 or args.tail > 10000 or args.interval < 1 or args.count < 0:
+        p.error('tail must be 0..10000, interval >=1, count >=0')
+    try:
+        if args.command == '_supervise':
+            if not args.owner or not args.context or args.port is None:
+                p.error('supervisor requires explicit ownership/context/port')
+            supervisor(args)
+        elif args.command == 'start':
+            start(args)
+        elif args.command == 'stop':
+            stop(args)
+        elif args.command == 'diagnose':
+            diagnose(args)
+        elif args.command in ('status', 'monitor'):
+            ctx = context(args.context)
+            port = local_port(read_json(CONTROL), args.port)
+            count = 0
+            while True:
+                result = snapshot(ctx, port)
+                if args.json:
+                    print(json.dumps(result, indent=2), flush=True)
+                else:
+                    print(f'[{ctx}/{NAMESPACE}] {result["state"]}; website={result["website_reachable"]}; workload={result["deployment_ready"]}; storage={result["storage_bound"]}; owned supervisor={result["supervisor_owned"]}', flush=True)
+                    for issue in result['issues']:
+                        print('- ' + issue, flush=True)
+                count += 1
+                if args.command == 'status':
+                    return 0 if result['state'] == 'ready' else 1
+                if args.count and count >= args.count:
+                    return 0
+                time.sleep(args.interval)
+        else:
+            return observe(args)
+        return 0
+    except LabError as error:
+        print('HSM Lab: ' + str(error), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print('\nStopped waiting/observing.', file=sys.stderr)
+        return 130
+
+if __name__ == '__main__':
+    raise SystemExit(main())

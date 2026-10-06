@@ -1,0 +1,188 @@
+package control
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	_ "github.com/mattn/go-sqlite3"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+)
+
+type Policy struct {
+	PINLimit         int      `json:"pin_limit"`
+	AllowExtractable bool     `json:"allow_extractable"`
+	AllowImport      bool     `json:"allow_import"`
+	Mechanisms       []uint64 `json:"mechanisms"`
+}
+type Faults struct {
+	LatencyMS        int  `json:"latency_ms"`
+	Unavailable      bool `json:"unavailable"`
+	SessionLimit     int  `json:"session_limit"`
+	AuditUnavailable bool `json:"audit_unavailable"`
+}
+type Principal struct {
+	Name string `json:"name"`
+	Role string `json:"role"`
+}
+type Event struct {
+	ID        int64  `json:"id"`
+	At        string `json:"at"`
+	Actor     string `json:"actor"`
+	Function  string `json:"function"`
+	Token     string `json:"token"`
+	Mechanism uint64 `json:"mechanism"`
+	Status    string `json:"status"`
+	RV        uint64 `json:"rv"`
+	Reason    string `json:"reason"`
+}
+type Store struct {
+	DB          *sql.DB
+	Dir         string
+	mu          sync.Mutex
+	loginMu     sync.Mutex
+	Policy      Policy
+	Faults      Faults
+	active      int
+	pendingOpen int
+	quiesced    bool
+	sessions    map[int]map[uint64]string
+}
+
+func DefaultPolicy() Policy {
+	return Policy{PINLimit: 5, Mechanisms: []uint64{0, 1, 9, 13, 0x40, 0x41, 0x43, 0x44, 0x250, 0x251, 0x260, 0x261, 0x350, 0x1040, 0x1041, 0x1044, 0x1045, 0x1050, 0x1080, 0x1087, 0x2109, 0x210a}}
+}
+func Open(dir string) (*Store, error) {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite3", filepath.Join(dir, "management.sqlite")+"?_busy_timeout=5000&_journal_mode=WAL&_synchronous=FULL&_foreign_keys=on")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	schema := `CREATE TABLE IF NOT EXISTS identities(name TEXT PRIMARY KEY,role TEXT NOT NULL,hash TEXT UNIQUE NOT NULL);
+ CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY,value TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS lockouts(token TEXT NOT NULL,user_type INTEGER NOT NULL,failures INTEGER NOT NULL,PRIMARY KEY(token,user_type));
+ CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT NOT NULL,actor TEXT NOT NULL,function TEXT NOT NULL,token TEXT NOT NULL,mechanism INTEGER NOT NULL,status TEXT NOT NULL,rv INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '');
+ CREATE TABLE IF NOT EXISTS cookies(hash TEXT PRIMARY KEY,name TEXT NOT NULL REFERENCES identities(name),expires INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS progress(name TEXT NOT NULL,lab TEXT NOT NULL,PRIMARY KEY(name,lab));`
+	if _, err = db.Exec(schema); err != nil {
+		db.Close()
+		return nil, err
+	}
+	s := &Store{DB: db, Dir: dir, Policy: DefaultPolicy(), sessions: map[int]map[uint64]string{}}
+	for name, dest := range map[string]any{"policy": &s.Policy, "faults": &s.Faults} {
+		var raw string
+		err = db.QueryRow("SELECT value FROM settings WHERE name=?", name).Scan(&raw)
+		if err == nil {
+			if err = json.Unmarshal([]byte(raw), dest); err != nil {
+				db.Close()
+				return nil, err
+			}
+		} else if err != sql.ErrNoRows {
+			db.Close()
+			return nil, err
+		}
+	}
+	// A process restart cannot prove an interrupted engine call completed.
+	if _, err = db.Exec("UPDATE audit SET status='unresolved',reason='service restarted before completion' WHERE status='intent'"); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+func RandomSecret() (string, error) {
+	b := make([]byte, 32)
+	_, err := rand.Read(b)
+	return hex.EncodeToString(b), err
+}
+func Hash(secret string) string { h := sha256.Sum256([]byte(secret)); return hex.EncodeToString(h[:]) }
+func (s *Store) Bootstrap() error {
+	var count int
+	if err := s.DB.QueryRow("SELECT count(*) FROM identities").Scan(&count); err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+	secret, err := RandomSecret()
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(s.Dir, "bootstrap-admin.key")
+	if err = os.WriteFile(path, []byte(secret+"\n"), 0600); err != nil {
+		return err
+	}
+	_, err = s.DB.Exec("INSERT INTO identities(name,role,hash) VALUES('admin','administrator',?)", Hash(secret))
+	return err
+}
+func (s *Store) Authenticate(secret string) (Principal, error) {
+	var p Principal
+	err := s.DB.QueryRow("SELECT name,role FROM identities WHERE hash=?", Hash(secret)).Scan(&p.Name, &p.Role)
+	return p, err
+}
+func (s *Store) Cookie(secret string) (Principal, error) {
+	var p Principal
+	err := s.DB.QueryRow("SELECT i.name,i.role FROM cookies c JOIN identities i ON i.name=c.name WHERE c.hash=? AND c.expires>?", Hash(secret), time.Now().Unix()).Scan(&p.Name, &p.Role)
+	return p, err
+}
+func (s *Store) SaveSetting(name string, value any) error {
+	b, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.Exec("INSERT INTO settings(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", name, string(b))
+	return err
+}
+func (s *Store) Intent(actor, fn, token string, mech uint64) (int64, error) {
+	if mech == ^uint64(0) || mech == 9007199254740991 {
+		mech = 0
+	}
+	res, err := s.DB.Exec("INSERT INTO audit(at,actor,function,token,mechanism,status) VALUES(?,?,?,?,?,'intent')", time.Now().UTC().Format(time.RFC3339Nano), actor, fn, token, mech)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+func (s *Store) Complete(id int64, status string, rv uint64, reason string) error {
+	_, err := s.DB.Exec("UPDATE audit SET status=?,rv=?,reason=? WHERE id=?", status, rv, reason, id)
+	return err
+}
+func ValidatePolicy(p Policy) error {
+	if p.PINLimit < 1 || p.PINLimit > 20 || len(p.Mechanisms) == 0 || len(p.Mechanisms) > 128 {
+		return errors.New("pin_limit must be 1..20 and mechanisms must be a nonempty supported subset")
+	}
+	allowed := map[uint64]bool{}
+	for _, m := range DefaultPolicy().Mechanisms {
+		allowed[m] = true
+	}
+	seen := map[uint64]bool{}
+	for _, m := range p.Mechanisms {
+		if !allowed[m] || seen[m] {
+			return errors.New("unsupported or duplicate mechanism")
+		}
+		seen[m] = true
+	}
+	return nil
+}
+func (s *Store) Events(limit int) ([]Event, error) {
+	rows, err := s.DB.Query("SELECT id,at,actor,function,token,mechanism,status,rv,reason FROM audit ORDER BY id DESC LIMIT ?", limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	events := []Event{}
+	for rows.Next() {
+		var e Event
+		if err = rows.Scan(&e.ID, &e.At, &e.Actor, &e.Function, &e.Token, &e.Mechanism, &e.Status, &e.RV, &e.Reason); err != nil {
+			return nil, err
+		}
+		events = append(events, e)
+	}
+	return events, rows.Err()
+}

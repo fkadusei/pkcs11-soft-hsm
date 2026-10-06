@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Architecture · HSM Lab</title><meta name="description" content="Trace an application call across the gateway, policy service, cryptographic engine, and private Kubernetes volumes."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html" aria-current="page">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Reference</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Reference</span><h1>Architecture</h1><p>Trace an application call across the gateway, policy service, cryptographic engine, and private Kubernetes volumes.</p></header><h2 id="components-and-their-jobs">Components and their jobs<a class="headerlink" href="#components-and-their-jobs" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Job</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Client module</td>
+<td>Preserve the native PKCS#11 application interface and forward calls</td>
+<td>Pinned p11-kit 0.26.2 with the documented wrapping serializers</td>
+</tr>
+<tr>
+<td>C gateway</td>
+<td>Wrap the legacy function table, enforce templates and active mechanisms, obtain policy/audit decisions</td>
+<td><code>gateway/gateway.c</code>, generated <code>gateway/wrappers.inc</code></td>
+</tr>
+<tr>
+<td>Go control service</td>
+<td>Authorize management workflows; persist policy, retries, identities, and audit</td>
+<td><code>internal/control</code>, <code>cmd/hsm-server</code></td>
+</tr>
+<tr>
+<td>Management worker</td>
+<td>Perform one token/key request in its own module context with transient credentials</td>
+<td><code>internal/p11/worker.go</code></td>
+</tr>
+<tr>
+<td>SoftHSM/OpenSSL</td>
+<td>Own object storage and perform cryptographic primitives</td>
+<td>Checksum-pinned upstream SoftHSM 2.7.0</td>
+</tr>
+<tr>
+<td>Console and CLI</td>
+<td>Present the same versioned management operations</td>
+<td><code>web/src</code>, <code>cmd/hsmctl</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><img class="diagram" src="assets/architecture.svg" alt="Kubernetes client and HSM containers connected through a private PKCS11 gateway socket"></p>
+<h2 id="application-operation-flow">Application operation flow<a class="headerlink" href="#application-operation-flow" title="Permanent link">&para;</a></h2>
+<p>The client loads <code>/opt/p11-kit-client.so</code> and connects to the shared socket. p11-kit gives independent application connections their server-side module contexts. The C module obtains a policy lease over a different socket, reachable only inside the HSM container.</p>
+<p>The service validates its local peer credentials, stores audit intent, and applies current policy. The gateway delegates the accepted function to the private engine. It sends only result metadata for completion and releases the result to the application only after acknowledgement. Failed or lost acknowledgements return a device error and preserve uncertainty in the audit state.</p>
+<p><code>C_GetFunctionList</code> returns the gateway table. Newer function/interface entrypoints cannot expose the engine's original function table. Unsupported operations remain unsupported rather than falling back to ungoverned execution.</p>
+<h2 id="management-operation-flow">Management operation flow<a class="headerlink" href="#management-operation-flow" title="Permanent link">&para;</a></h2>
+<p>HTTP authorization identifies the management principal and role. Cookie-authenticated mutations also require a matching browser Origin. An authorized token/key request starts a separate management worker process and supplies its PIN-bearing input through stdin.</p>
+<p>The worker loads the same gateway module, so engine use is still audited. Management-only SO administration is distinguished by the server-controlled worker environment; an ordinary remote client cannot set that environment in the HSM process.</p>
+<h2 id="storage-and-mounts">Storage and mounts<a class="headerlink" href="#storage-and-mounts" title="Permanent link">&para;</a></h2>
+<p>The HSM container mounts the private data claim at <code>/data</code>, its private policy socket at <code>/run/private</code>, and the shared forwarding socket at <code>/run/gateway</code>. The client mounts only the gateway directory and its own temporary directory. Containers run as non-root, disable privilege escalation, drop capabilities, and do not receive a Kubernetes service-account token.</p>
+<p>Engine objects live under <code>/data/live/tokens</code>. SQLite management state is <code>/data/management.sqlite</code>; transient session/object handles are not persisted. The bootstrap credential file is separate from its stored hash and remains private in the HSM volume.</p>
+<h2 id="lifecycle-coordination">Lifecycle coordination<a class="headerlink" href="#lifecycle-coordination" title="Permanent link">&para;</a></h2>
+<p>A maintenance barrier prevents new engine operations, drains active leases, and stops the gateway process group. Backup copies the quiesced store. Restore stages authenticated contents and validates token identities before activation. The application must rediscover its token and objects after restart.</p>
+<h2 id="extension-boundaries">Extension boundaries<a class="headerlink" href="#extension-boundaries" title="Permanent link">&para;</a></h2>
+<p>Kubernetes is a deployment platform here, not an HSM cluster. Quorum, replicated storage, network transport, and PQC require new interfaces or qualification work; the current file store and Unix socket do not establish them implicitly.</p><nav class="pager" aria-label="Page navigation"><a href="lab-failures.html"><small>Previous</small><b>05 · Failure drills</b></a><a class="next" href="api.html"><small>Next</small><b>API &amp; CLI</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#components-and-their-jobs">Components and their jobs</a></li>
+<li><a href="#application-operation-flow">Application operation flow</a></li>
+<li><a href="#management-operation-flow">Management operation flow</a></li>
+<li><a href="#storage-and-mounts">Storage and mounts</a></li>
+<li><a href="#lifecycle-coordination">Lifecycle coordination</a></li>
+<li><a href="#extension-boundaries">Extension boundaries</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

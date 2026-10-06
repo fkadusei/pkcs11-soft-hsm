@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Threat model · HSM Lab</title><meta name="description" content="Source-backed boundaries, trusted actors, and concrete scenarios to test without confusing a learning simulator with hardware."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html" aria-current="page">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical foundation · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Reference</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Reference</span><h1>Threat model</h1><p>Source-backed boundaries, trusted actors, and concrete scenarios to test without confusing a learning simulator with hardware.</p></header><h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>HSM Lab is a vendor-neutral software learning platform. User context selects local Kubernetes; physical tamper protection and isolation from host/Docker/Kubernetes administrators are explicitly excluded. Applications use p11-kit forwarding; a C policy module obtains Go policy/audit leases before delegating cryptography to SoftHSM/OpenSSL. Management uses a separate authenticated HTTP API and short-lived worker processes.</p>
+<p>A fresh-context, read-only architecture reviewer examined the actual paths and authority transfers. The parent checked the material source anchors and reconciled documentation distinctions. This model is architecture analysis, not a completed vulnerability scan.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Inspected source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gateway table</td>
+<td>Preserve the enforced native entrypoints</td>
+<td><code>gateway/wrappers.inc:37</code>, <code>gateway/wrappers.inc:730</code>, <code>gateway/wrappers.inc:766</code></td>
+</tr>
+<tr>
+<td>Policy and audit</td>
+<td>Authorize calls and persist intent/completion</td>
+<td><code>internal/control/policy.go:64</code>, <code>internal/control/policy.go:143</code>, <code>internal/control/policy.go:224</code></td>
+</tr>
+<tr>
+<td>Management authority</td>
+<td>Credential/session lookup, role checks, browser origin</td>
+<td><code>internal/control/http.go:55</code>, <code>internal/control/http.go:70</code>, <code>internal/control/http.go:198</code></td>
+</tr>
+<tr>
+<td>Worker authority</td>
+<td>Server-controlled management environment and transient stdin</td>
+<td><code>internal/control/gateway.go:85</code>, <code>internal/control/gateway.go:94</code></td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>Authenticated staging, token identity validation, store activation</td>
+<td><code>internal/control/backup.go:109</code>, <code>internal/control/http.go:531</code>, <code>internal/control/http.go:543</code>, <code>internal/control/http.go:575</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="effective-resources">Effective resources<a class="headerlink" href="#effective-resources" title="Permanent link">&para;</a></h3>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Deployment or workflow</th>
+<th>Resource or capability</th>
+<th>Configuration and precedence</th>
+<th>Safe effective value</th>
+<th>Readers or recipients</th>
+<th>Enforcing control</th>
+<th>Evidence or unknowns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kubernetes HSM</td>
+<td>Engine objects</td>
+<td>HSM_DATA default → generated SOFTHSM2_CONF</td>
+<td><code>/data/live/tokens</code>; config <code>/data/softhsm2.conf</code></td>
+<td>HSM-side engine/workers and trusted platform administrators</td>
+<td>Private directory, engine umask, HSM-only PVC mount</td>
+<td><code>cmd/hsm-server/main.go:39</code>; <code>deploy/kubernetes.yaml:67</code></td>
+</tr>
+<tr>
+<td>Kubernetes HSM</td>
+<td>Management state</td>
+<td>HSM_DATA → Store.Open</td>
+<td><code>/data/management.sqlite</code> and WAL</td>
+<td>Go service and trusted storage administrators</td>
+<td>Private data mount; SQLite FULL/WAL; client lacks mount</td>
+<td><code>internal/control/store.go:60</code>; <code>deploy/kubernetes.yaml:67</code></td>
+</tr>
+<tr>
+<td>Bootstrap</td>
+<td>Administrator credential</td>
+<td>Empty identity table → private file and stored hash</td>
+<td><code>/data/bootstrap-admin.key</code>; value intentionally omitted</td>
+<td>Authorized bootstrap operator</td>
+<td>Random 256-bit secret; mode 0600; hashed authentication</td>
+<td><code>internal/control/store.go:117</code></td>
+</tr>
+<tr>
+<td>Gateway → policy</td>
+<td>Policy/audit authority</td>
+<td>HSM_POLICY_SOCKET fallback</td>
+<td><code>/run/private/policy.sock</code></td>
+<td>HSM-side same-UID processes</td>
+<td>Socket 0600; Linux PID/UID peer check; absent from client mount</td>
+<td><code>internal/control/peer_linux.go:21</code>; <code>internal/control/policy.go:37</code></td>
+</tr>
+<tr>
+<td>Client → gateway</td>
+<td>PKCS#11 forwarding</td>
+<td>P11_KIT_SERVER_ADDRESS; HSM_GATEWAY_SOCKET</td>
+<td><code>/run/gateway/pkcs11.sock</code>; <code>/opt/p11-kit-client.so</code></td>
+<td>Client applications</td>
+<td>Shared socket mount; fixed remote provider; gateway-owned table</td>
+<td><code>internal/control/gateway.go:36</code>; <code>gateway/wrappers.inc:37</code></td>
+</tr>
+<tr>
+<td>Gateway → engine</td>
+<td>Cryptographic execution</td>
+<td>HSM_ENGINE; HSM_MODULE server defaults</td>
+<td>Private engine and policy libraries under <code>/opt</code></td>
+<td>HSM container processes</td>
+<td>Client image/mount lacks engine, gateway library, and token files</td>
+<td><code>gateway/gateway.c:59</code>; <code>Dockerfile:36</code>; <code>deploy/kubernetes.yaml:67</code></td>
+</tr>
+<tr>
+<td>Browser/CLI</td>
+<td>HTTP management</td>
+<td>HSM_LISTEN fallback; local port-forward script</td>
+<td>Pod <code>:8080</code>; host <code>127.0.0.1:8084</code></td>
+<td>Authorized local callers; pod peers only if reachable</td>
+<td>API roles, cookie origin, HttpOnly/SameSite, CSP; loopback forwarding</td>
+<td><code>cmd/hsm-server/main.go:74</code>; <code>scripts/serve-local.sh:5</code>; CNI enforcement remains unverified</td>
+</tr>
+<tr>
+<td>Restore validation</td>
+<td>Plaintext staged store</td>
+<td>Parent of live store → protected temporary staging config</td>
+<td><code>/data/restore-*/tokens</code></td>
+<td>Recovery handler and validation worker</td>
+<td>Full age authentication, bounded regular-file layout, explicit config override</td>
+<td><code>internal/control/backup.go:109</code>; <code>internal/control/http.go:543</code></td>
+</tr>
+<tr>
+<td>Restore activation</td>
+<td>Replace engine state and policy</td>
+<td>Security role + RESTORE; staged rename</td>
+<td>Live tokens and temporary <code>tokens.previous</code></td>
+<td>Authorized recovery officer</td>
+<td>Maintenance drain, process-group stop, identity validation, startup refusal after interruption</td>
+<td><code>internal/control/http.go:575</code>; <code>cmd/hsm-server/main.go:41</code></td>
+</tr>
+<tr>
+<td>Explicit qualification</td>
+<td>Privileged test credential handoff</td>
+<td>Server file → pipe → client test stdin</td>
+<td>Transient test authority; report in <code>outputs</code></td>
+<td>Authorized test harness</td>
+<td>No credential printed; distinct from ordinary client privileges</td>
+<td><code>scripts/qualify-k8s.sh:6</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="trust-boundaries-and-assumptions">Trust boundaries and assumptions<a class="headerlink" href="#trust-boundaries-and-assumptions" title="Permanent link">&para;</a></h2>
+<h3 id="assets-and-objectives">Assets and objectives<a class="headerlink" href="#assets-and-objectives" title="Permanent link">&para;</a></h3>
+<p>Protect private/secret objects, token PIN state, management credentials, policy integrity, persistent retry counters, and the correctness of audit and recovery outcomes. Ordinary application calls must retain the governed function-table path. Policy/audit outages must block new operations; interrupted outcomes must remain uncertain rather than falsely successful.</p>
+<p>Management credentials authorize a role, while token PINs authorize engine operations. Token/key workflows require both relevant authorities. Backup and policy replacement use security management authority; restore adds possession of the selected recovery identity. A private-key inventory requires an operating role and user PIN, while an auditor can inspect public token, policy, identity, status, and audit metadata.</p>
+<h3 id="actors-and-starting-capabilities">Actors and starting capabilities<a class="headerlink" href="#actors-and-starting-capabilities" title="Permanent link">&para;</a></h3>
+<p>An ordinary client can submit PKCS#11 inputs, enumerate public metadata, and authenticate with a token user PIN it possesses. It lacks the management credential, SO administration path, private policy socket, engine library, and token volume. A hostile browser origin lacks a readable HttpOnly cookie and must pass exact-origin checks for cookie mutations.</p>
+<p>Operators and auditors begin with their stated management roles. Security officers already have store recovery and policy authority; choosing an archive is an authorized privileged workflow, not a privilege gained merely by writing archive bytes. Processes already executing with the HSM container's UID/filesystem access and platform administrators are broader trusted actors.</p>
+<h3 id="enforced-controls-and-explicit-limits">Enforced controls and explicit limits<a class="headerlink" href="#enforced-controls-and-explicit-limits" title="Permanent link">&para;</a></h3>
+<p>The policy broker binds PID to Linux SO_PEERCRED and UID. It does not attest an executable or independently prove the HSM_CALLER string. The ordinary-client container/process/mount separation is therefore essential. Same-UID arbitrary code already in the HSM container is outside that application boundary.</p>
+<p>The wrapper owns all legacy entries; newer interface retrieval cannot expose the backend table. Template, mechanism, and SO controls remain distinct. Imports include plaintext object creation and wrapped key admission under the explicit lab policy. Temporary handles never become stored durable identities.</p>
+<p>Cookies are suitable for the selected local HTTP forwarding workflow: HttpOnly and SameSite=Strict, with an exact HTTP Origin requirement. They do not claim remote HTTPS deployment support. CLI file custody and destination selection remain caller obligations; its redirects are rejected.</p>
+<p>The host, Docker, Kubernetes administrators, PVC provider, and private recovery-key holder remain trusted. NetworkPolicy enforcement depends on the installed CNI. Audit storage is locally durable rather than externally immutable. Restored engine PIN state can revert to the backup, while current management lockout counters and audit history remain current.</p>
+<h2 id="attack-surface-mitigations-and-attacker-stories">Attack surface, mitigations, and attacker stories<a class="headerlink" href="#attack-surface-mitigations-and-attacker-stories" title="Permanent link">&para;</a></h2>
+<p>The following are review hypotheses and qualification targets, not validated vulnerability findings.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Scenario and capability gain</th>
+<th>Prerequisites</th>
+<th>Impact</th>
+<th>Existing controls</th>
+<th>Mitigation or qualification</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High</td>
+<td>Ordinary client reaches an unwrapped backend path</td>
+<td>Missing or incorrect gateway/table/mount boundary</td>
+<td>Uncontrolled key operations or SO authority</td>
+<td>Owned function table, unsupported interfaces, private mounts, application SO denial</td>
+<td>ABI and mount-isolation tests; reject fallback paths</td>
+<td><code>gateway/wrappers.inc:37</code>; <code>gateway/wrappers.inc:730</code>; <code>internal/control/policy.go:64</code></td>
+</tr>
+<tr>
+<td>High</td>
+<td>Policy/audit failure still releases a cryptographic result</td>
+<td>Dependency or completion failure during a call</td>
+<td>Unaccounted key use or falsely acknowledged mutation</td>
+<td>Durable intent, completion acknowledgement, device error on failure</td>
+<td>Outage and interrupted-operation checks; inspect state before retry</td>
+<td><code>gateway/gateway.c:97</code>; <code>gateway/gateway.c:142</code>; <code>internal/control/policy.go:143</code></td>
+</tr>
+<tr>
+<td>High</td>
+<td>Operator or browser gains security administration</td>
+<td>Management credential/role/origin boundary failure</td>
+<td>Unauthorized recovery, policy replacement, credential issuance</td>
+<td>Server-side role gates; cookie Origin and session controls</td>
+<td>Role/CSRF tests, credential privacy, loopback-only forwarding</td>
+<td><code>internal/control/http.go:55</code>; <code>internal/control/http.go:70</code>; <code>internal/control/http.go:198</code></td>
+</tr>
+<tr>
+<td>High</td>
+<td>Restore writes outside staging or replaces live state before validation</td>
+<td>Authorized recovery request with crafted input</td>
+<td>Corrupt token state or unintended filesystem write</td>
+<td>Full age authentication, canonical regular-only layout, bounds, manifest/version checks</td>
+<td>Traversal/link/duplicate/corruption tests; staging identity validation</td>
+<td><code>internal/control/backup.go:109</code>; <code>internal/control/http.go:543</code></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Opening another process or restarting bypasses PIN retries</td>
+<td>Wrong PIN attempts and reconnect access</td>
+<td>Increased guessing opportunity</td>
+<td>Persistent token/user counters and serialized decisions</td>
+<td>Multi-process/restart/recovery qualification</td>
+<td><code>internal/control/policy.go:93</code>; <code>internal/control/store.go:60</code></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Initialize an operation, then finish after mechanism revocation</td>
+<td>Existing session and a policy update</td>
+<td>Use under stale authorization</td>
+<td>Per-operation mechanism memory and current-call policy</td>
+<td>Pending-signature revocation test</td>
+<td><code>gateway/gateway.c:29</code>; <code>internal/control/policy.go:64</code></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Backup rollback overwrites current management authority</td>
+<td>Privileged recovery with old archive</td>
+<td>Old users or retry state reintroduced</td>
+<td>Archive excludes current authority/audit/lockout database</td>
+<td>Verify preserved management state and recovered crypto separately</td>
+<td><code>internal/control/backup.go:29</code>; <code>internal/control/http.go:584</code></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Resource pressure exhausts the shared lab</td>
+<td>Reachable caller repeatedly submitting large/long requests</td>
+<td>Availability loss</td>
+<td>HTTP deadlines, archive/template/inventory bounds, session exercises, pod limits</td>
+<td>Bound client concurrency; monitor resource use; do not infer production DoS assurance</td>
+<td><code>internal/control/http.go:38</code>; <code>deploy/kubernetes.yaml:52</code></td>
+</tr>
+<tr>
+<td>Low</td>
+<td>Sensitive data enters command history, page storage, or output</td>
+<td>Operator chooses unsafe secret handling</td>
+<td>Local credential disclosure</td>
+<td>PIN bodies use stdin/files; browser clears password inputs; raw templates absent from audit</td>
+<td>Guide commands and evidence review; private file custody</td>
+<td><code>cmd/hsmctl/main.go:70</code>; <code>web/src/main.tsx:20</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Archive encryption authenticates ciphertext, not the author's identity: anyone knowing a public age recipient can encrypt an archive. The authorized recovery officer must select an archive from a trusted source. Physical tampering and an already privileged host administrator do not represent newly gained capabilities inside this model.</p>
+<h2 id="severity-calibration">Severity calibration<a class="headerlink" href="#severity-calibration" title="Permanent link">&para;</a></h2>
+<p><strong>Critical:</strong> a reachable ordinary application or unauthenticated caller obtains broad private-key material or control across the lab without already possessing management/platform authority. Such a claim needs an actual reachable control failure, not the observation that a host administrator can inspect software.</p>
+<p><strong>High:</strong> an operator escalates to recovery/policy administration, or a policy/audit outage permits sensitive operations through the governed path. Account for possession of existing credentials, token PINs, socket access, and deployment reachability.</p>
+<p><strong>Medium:</strong> a realistic bypass expands guessing, permits stale authorization, corrupts recoverable state, or meaningfully denies service under the stated ordinary-client boundary. Authorized selection of a recovery policy by a security officer is not itself escalation.</p>
+<p><strong>Low:</strong> bounded metadata disclosure, self-only misuse, or limited hardening gaps without demonstrated added authority. Hardware properties, unqualified remote exposure, and CNI assumptions remain explicit unknowns rather than findings.</p>
+<p>Local acceptance tests provide behavioral evidence for selected controls. They do not replace a repository-wide security audit or physical-product qualification.</p><nav class="pager" aria-label="Page navigation"><a href="api.html"><small>Previous</small><b>API &amp; CLI</b></a><a class="next" href="decisions.html"><small>Next</small><b>Decisions &amp; tradeoffs</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#overview">Overview</a><ul>
+<li><a href="#effective-resources">Effective resources</a></li>
+</ul>
+</li>
+<li><a href="#trust-boundaries-and-assumptions">Trust boundaries and assumptions</a><ul>
+<li><a href="#assets-and-objectives">Assets and objectives</a></li>
+<li><a href="#actors-and-starting-capabilities">Actors and starting capabilities</a></li>
+<li><a href="#enforced-controls-and-explicit-limits">Enforced controls and explicit limits</a></li>
+</ul>
+</li>
+<li><a href="#attack-surface-mitigations-and-attacker-stories">Attack surface, mitigations, and attacker stories</a></li>
+<li><a href="#severity-calibration">Severity calibration</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>
