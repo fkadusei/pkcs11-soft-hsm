@@ -4,11 +4,11 @@ Blurb: Trace an application call across the gateway, policy service, cryptograph
 
 | Component | Job | Source |
 |---|---|---|
-| Client module | Preserve the native PKCS#11 application interface and forward calls | Pinned p11-kit 0.26.2 with the documented wrapping serializers |
+| Client module | Preserve the native PKCS#11 application interface and forward calls | Pinned p11-kit revision b4e0b5ac with wrapping and strict PQC parameter serializers |
 | C gateway | Wrap the legacy function table, enforce templates and active mechanisms, obtain policy/audit decisions | `gateway/gateway.c`, generated `gateway/wrappers.inc` |
 | Go control service | Authorize management workflows; persist policy, retries, identities, and audit | `internal/control`, `cmd/hsm-server` |
 | Management worker | Perform one token/key request in its own module context with transient credentials | `internal/p11/worker.go` |
-| SoftHSM/OpenSSL | Own object storage and perform cryptographic primitives | Checksum-pinned upstream SoftHSM 2.7.0 |
+| SoftHSM/OpenSSL | Own object storage and perform cryptographic primitives | Checksum-pinned upstream PQC revision 9ad87341 with OpenSSL 3.5 |
 | Console and CLI | Present the same versioned management operations | `web/src`, `cmd/hsmctl` |
 
 <img class="diagram" src="assets/architecture.svg" alt="Kubernetes client and HSM containers connected through a private PKCS11 gateway socket">
@@ -19,7 +19,7 @@ The client loads `/opt/p11-kit-client.so` and connects to the shared socket. p11
 
 The service validates its local peer credentials, stores audit intent, and applies current policy. The gateway delegates the accepted function to the private engine. It sends only result metadata for completion and releases the result to the application only after acknowledgement. Failed or lost acknowledgements return a device error and preserve uncertainty in the audit state.
 
-`C_GetFunctionList` returns the gateway table. Newer function/interface entrypoints cannot expose the engine's original function table. Unsupported operations remain unsupported rather than falling back to ungoverned execution.
+`C_GetFunctionList` returns the gateway table. `C_GetInterface` returns gateway-owned tables, including the 3.2 KEM subset. Every supported KEM call obtains the same policy/audit lease and protects result templates. These interfaces cannot expose the engine's original table. Unsupported operations remain unsupported rather than falling back to ungoverned execution.
 
 ## Management operation flow
 
@@ -39,4 +39,4 @@ A maintenance barrier prevents new engine operations, drains active leases, and 
 
 ## Extension boundaries
 
-Kubernetes is a deployment platform here, not an HSM cluster. Quorum, replicated storage, network transport, and PQC require new interfaces or qualification work; the current file store and Unix socket do not establish them implicitly.
+Kubernetes is a deployment platform here, not an HSM cluster. Quorum, replicated storage, and network transport require further qualification; the current file store and Unix socket do not establish them implicitly.

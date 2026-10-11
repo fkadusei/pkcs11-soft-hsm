@@ -275,6 +275,6 @@ if __name__=='__main__':
         check('encrypted restore, corruption rejection, stable key identifiers',backup)
         check('Go, Python, Java, CSR and envelope interoperability',languages)
         check('native PKCS#11 ABI buffers, handles and discovery',abi)
-    report={'passed':passed,'engine':'SoftHSM 2.7.0','transport':'p11-kit Unix socket','architecture':os.uname().machine,'time':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
+    report={'passed':passed,'engine':api('GET','status')['engine'],'transport':'p11-kit Unix socket','architecture':os.uname().machine,'time':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
     Path('/tmp/qualification.json').write_text(json.dumps(report,indent=2)+'\n')
     print(f'{len(passed)} acceptance groups passed',flush=True)

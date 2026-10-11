@@ -26,6 +26,8 @@ monitor:
 	./scripts/monitor-local.sh
 qualify:
 	./scripts/qualify-k8s.sh
+qualify-pqc:
+	./scripts/qualify-pqc-k8s.sh
 foundation:
 	./scripts/qualify-k8s.sh --foundation
 docs:

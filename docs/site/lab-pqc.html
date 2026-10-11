@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>06 · Post-quantum operations · HSM Lab</title><meta name="description" content="Verify ML-DSA signatures outside the gateway, and prove ML-KEM key agreement without extracting the HSM secret."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html" aria-current="page">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Labs</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Labs</span><h1>06 · Post-quantum operations</h1><p>Verify ML-DSA signatures outside the gateway, and prove ML-KEM key agreement without extracting the HSM secret.</p></header><h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
+<p>Complete the <a href="quickstart.html">quickstart</a>, <a href="lab-signing.html">signing lab</a> and <a href="pqc.html">PQC developer guide</a>. Start the lab with <code>make start</code>; check <code>make status</code>. Upgrade both server and client images together and follow <a href="pqc-operations.html">policy enablement</a> on existing installations. Initialize a disposable token named <code>development-signing</code> or select another unique token label.</p>
+<p>The examples run in the Linux client sidecar. Open a shell using the saved Kubernetes context:</p>
+<div class="codehilite"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>cat<span class="w"> </span>.lab/kube-context<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>-n<span class="w"> </span>hsm-lab<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>deployment/hsm-lab<span class="w"> </span>-c<span class="w"> </span>client<span class="w"> </span>--<span class="w"> </span>bash
+</code></pre></div>
+
+<p>Prepare the normal-user PIN without putting it in command arguments or shell history:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-s<span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;Token user PIN: &#39;</span><span class="w"> </span>token_pin
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;\n&#39;</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s&#39;</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$token_pin</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/application.pin
+<span class="nb">unset</span><span class="w"> </span>token_pin
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_PIN_FILE</span><span class="o">=</span>/tmp/application.pin
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_TOKEN_LABEL</span><span class="o">=</span>development-signing
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_PKCS11_MODULE</span><span class="o">=</span>/opt/p11-kit-client.so
+openssl<span class="w"> </span>version
+</code></pre></div>
+
+<p>Expected: OpenSSL 3.5 or later in the pinned client image. Use the token's user PIN; the management credential and SO PIN cannot substitute for it.</p>
+<h2 id="ml-dsa-signing">ML-DSA signing<a class="headerlink" href="#ml-dsa-signing" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>/opt/examples/pqc/demo.py<span class="w"> </span>sign<span class="w"> </span>--parameter-set<span class="w"> </span><span class="m">65</span>
+</code></pre></div>
+
+<p>Expected: <code>PASS ML-DSA-65: gateway signature, OpenSSL verification, message/signature rejection</code>. The script generates a session key pair, signs a message through PKCS#11, exports the public value as SubjectPublicKeyInfo and invokes:</p>
+<div class="codehilite"><pre><span></span><code>openssl<span class="w"> </span>pkeyutl<span class="w"> </span>-verify<span class="w"> </span>-rawin<span class="w"> </span>-pubin<span class="w"> </span>-keyform<span class="w"> </span>DER<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-inkey<span class="w"> </span>public.der<span class="w"> </span>-in<span class="w"> </span>message<span class="w"> </span>-sigfile<span class="w"> </span>signature
+</code></pre></div>
+
+<p>That command illustrates the verifier used inside the script's temporary directory. The example changes the message and signature separately and requires verification failure. Public-key AlgorithmIdentifier parameters are absent; the exported representation is not a private-key backup.</p>
+<h2 id="ml-kem-establishment-and-confirmation">ML-KEM establishment and confirmation<a class="headerlink" href="#ml-kem-establishment-and-confirmation" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>/opt/examples/pqc/demo.py<span class="w"> </span>kem<span class="w"> </span>--parameter-set<span class="w"> </span><span class="m">768</span>
+</code></pre></div>
+
+<p>Expected: <code>PASS ML-KEM-768</code> with protected-secret and tampered-ciphertext confirmation checks. Encapsulation yields 1088 ciphertext bytes and a protected secret handle. Decapsulation produces another handle. HMAC-SHA256 over a fixed challenge must match. The script also performs OpenSSL encapsulation against the token's exported public key:</p>
+<div class="codehilite"><pre><span></span><code>openssl<span class="w"> </span>pkeyutl<span class="w"> </span>-encap<span class="w"> </span>-pubin<span class="w"> </span>-keyform<span class="w"> </span>DER<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-inkey<span class="w"> </span>public.der<span class="w"> </span>-out<span class="w"> </span>ciphertext<span class="w"> </span>-secret<span class="w"> </span>secret
+</code></pre></div>
+
+<p>It decapsulates that public ciphertext through the gateway and compares the HSM HMAC with the HMAC computed from the external test secret. The external secret remains in a private temporary directory and is deleted when the exercise exits. The HSM secret cannot be read using <code>CKA_VALUE</code>.</p>
+<p>A bit-flipped ciphertext of the correct length produces a different confirmation tag. This is ML-KEM implicit rejection; successful decapsulation alone is not proof that the intended key was established.</p>
+<h2 id="all-parameter-sets">All parameter sets<a class="headerlink" href="#all-parameter-sets" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>/opt/examples/pqc/demo.py<span class="w"> </span>all
+</code></pre></div>
+
+<p>Expected: six algorithm PASS lines and a final PASS reporting released session objects. This runs ML-DSA-44/65/87 and ML-KEM-512/768/1024.</p>
+<h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Inspect / action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GetInterface(3.2)</code> fails</td>
+<td>Rebuild and deploy both pinned images; an old client lacks the KEM interface</td>
+</tr>
+<tr>
+<td><code>0x00000070</code> / mechanism invalid</td>
+<td>Check current allowlist and enabled engine mechanisms; use the PQC operator guide</td>
+</tr>
+<tr>
+<td><code>0x000000a0</code> / incorrect PIN</td>
+<td>Stop guessing; check the selected token and its normal-user PIN</td>
+</tr>
+<tr>
+<td><code>0x000000a4</code> / PIN locked</td>
+<td>Follow authorized SO recovery; the persistent counter survives restarts</td>
+</tr>
+<tr>
+<td>Token selector does not match once</td>
+<td>Use one unique label or the binding's serial selector; do not assume slot zero</td>
+</tr>
+<tr>
+<td>External verifier rejects the valid case</td>
+<td>Check OpenSSL version, public-key OID, pure-signature mode and empty context</td>
+</tr>
+<tr>
+<td>Damaged KEM ciphertext returns success</td>
+<td>Check the confirmation mismatch; correct-length implicit rejection is expected</td>
+</tr>
+<tr>
+<td>Service unavailable</td>
+<td>Run <code>make diagnose</code>, inspect audit and resolve the outage before retrying mutations</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cleanup-and-evidence">Cleanup and evidence<a class="headerlink" href="#cleanup-and-evidence" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>rm<span class="w"> </span>-f<span class="w"> </span>/tmp/application.pin
+<span class="nb">unset</span><span class="w"> </span>HSM_PIN_FILE<span class="w"> </span>HSM_TOKEN_LABEL
+<span class="nb">exit</span>
+</code></pre></div>
+
+<p>Session objects disappear on closing the example's session. The separate qualification harness creates persistent disposable keys for backup/restore testing, then destroys them. It retains a labeled qualification token and audit history. Run <code>make qualify-pqc</code> from the host only during a maintenance lab: it briefly changes policy, enables an outage exercise and restores a snapshot of the whole token store. Do not overlap it with application work. See <a href="pqc-verification.html">PQC evidence</a>.</p><nav class="pager" aria-label="Page navigation"><a href="lab-failures.html"><small>Previous</small><b>05 · Failure drills</b></a><a class="next" href="architecture.html"><small>Next</small><b>Architecture</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#prerequisites">Prerequisites</a></li>
+<li><a href="#ml-dsa-signing">ML-DSA signing</a></li>
+<li><a href="#ml-kem-establishment-and-confirmation">ML-KEM establishment and confirmation</a></li>
+<li><a href="#all-parameter-sets">All parameter sets</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#cleanup-and-evidence">Cleanup and evidence</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

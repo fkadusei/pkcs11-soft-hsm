@@ -532,6 +532,9 @@
                   "bits": {
                     "type": "integer"
                   },
+                  "parameter_set": {
+                    "type": "string"
+                  },
                   "extractable": {
                     "type": "boolean"
                   }

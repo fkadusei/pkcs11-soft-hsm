@@ -168,7 +168,7 @@ func (s *Server) Handler() http.Handler {
 			bad(w, 503, "gateway unavailable")
 			return
 		}
-		respond(w, 200, map[string]string{"status": "ready", "engine": "SoftHSM 2.7.0"})
+		respond(w, 200, map[string]string{"status": "ready", "engine": EngineVersion})
 	})
 	mux.HandleFunc("POST /api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Origin") != "http://"+r.Host {
@@ -214,7 +214,7 @@ func (s *Server) Handler() http.Handler {
 		for _, sessions := range s.Store.sessions {
 			n += len(sessions)
 		}
-		respond(w, 200, map[string]any{"engine": "SoftHSM 2.7.0", "pkcs11": "2.40 qualified subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
+		respond(w, 200, map[string]any{"engine": EngineVersion, "pkcs11": "2.40 subset + 3.2 KEM subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
 	})
 	s.route(mux, "GET /api/v1/tokens", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		s.worker(w, p11.Request{Action: "tokens"}, false)
@@ -288,16 +288,17 @@ func (s *Server) Handler() http.Handler {
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/keys", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
-			PIN         string `json:"pin"`
-			Label       string `json:"label"`
-			Algorithm   string `json:"algorithm"`
-			Bits        int    `json:"bits"`
-			Extractable bool   `json:"extractable"`
+			PIN          string `json:"pin"`
+			Label        string `json:"label"`
+			Algorithm    string `json:"algorithm"`
+			Bits         int    `json:"bits"`
+			ParameterSet string `json:"parameter_set"`
+			Extractable  bool   `json:"extractable"`
 		}
 		if !decode(w, r, &b) {
 			return
 		}
-		s.worker(w, p11.Request{Action: "generate", Token: r.PathValue("serial"), PIN: b.PIN, Label: b.Label, Algorithm: b.Algorithm, Bits: b.Bits, Extractable: b.Extractable}, false)
+		s.worker(w, p11.Request{Action: "generate", Token: r.PathValue("serial"), PIN: b.PIN, Label: b.Label, Algorithm: b.Algorithm, Bits: b.Bits, ParameterSet: b.ParameterSet, Extractable: b.Extractable}, false)
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/keys/{id}/destroy", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
@@ -506,7 +507,7 @@ func (s *Server) backupRoutes(mux *http.ServeMux) {
 			bad(w, 422, err.Error())
 			return
 		}
-		respond(w, 200, map[string]string{"archive": base64.StdEncoding.EncodeToString(encrypted), "format": "age", "engine": "SoftHSM 2.7.0"})
+		respond(w, 200, map[string]string{"archive": base64.StdEncoding.EncodeToString(encrypted), "format": "age", "engine": EngineVersion})
 	})
 	s.route(mux, "POST /api/v1/restores", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {

@@ -1,6 +1,6 @@
 # HSM Lab
 
-A PKCS#11 software HSM learning platform for developers and operators. Real cryptography runs in **SoftHSM 2.7.0 / OpenSSL**, behind a native policy/audit gateway. A Go management API and CLI, React console, and offline documentation teach key custody and operations before hardware deployment.
+A PKCS#11 software HSM learning platform for developers and operators. Real cryptography runs in **pinned SoftHSM PQC revision / OpenSSL 3.5**, behind a native policy/audit gateway. A Go management API and CLI, React console, and offline documentation teach key custody and operations before hardware deployment.
 
 **Primary deployment: local Kubernetes**, including the current kind cluster. Applications use a client sidecar; only the HSM container mounts the persistent token store. Host, Docker, and Kubernetes administrators remain trusted.
 
@@ -89,12 +89,16 @@ The image build performs compilation and documentation generation in containers;
 
 ## Explicit limits
 
-This simulator does not provide physical tamper resistance, hardware entropy guarantees, host-admin isolation, certification, forensic zeroization, clustering, or quorum. PQC, quorum, and replication are planned follow-ons.
+This simulator does not provide physical tamper resistance, hardware entropy guarantees, host-admin isolation, certification, forensic zeroization, clustering, or quorum. ML-KEM and ML-DSA are implemented through the gateway; consult the PQC evidence for qualified profiles. Quorum and replication remain planned.
 
-The pinned engine's RSA-OAEP profile accepts **SHA-1/MGF1-SHA1 with an empty label only**. The transport contains a documented two-entry AES wrapping serializer addition to pinned p11-kit 0.26.2. Consult [capability coverage](docs/content/coverage.md), [the software boundary](docs/content/limits.md), and [decisions](docs/content/decisions.md).
+The pinned engine's RSA-OAEP profile accepts **SHA-1/MGF1-SHA1 with an empty label only**. The transport contains a documented AES wrapping and strict PQC parameter serializer patch to pinned p11-kit revision b4e0b5ac. Consult [capability coverage](docs/content/coverage.md), [the software boundary](docs/content/limits.md), and [decisions](docs/content/decisions.md).
 
 ## Project map
 
 `gateway/` owns the native boundary; `internal/control/` owns management/policy/persistence/recovery; `internal/p11/` owns isolated management workers; `cmd/` provides service/CLI; `web/` provides the console; `deploy/` and `scripts/` provide deployment/build/qualification; `examples/` provides application workflows; `docs/content/` is the documentation source and `docs/site/` its generated offline output.
 
 The vendored PKCS#11 header retains its upstream license. Dependency notices and source versions are documented in `THIRD_PARTY.md`.
+
+## Post-quantum learning path
+
+Use [the PQC developer guide](docs/content/pqc.md), [operator runbook](docs/content/pqc-operations.md), and [runnable lab](docs/content/lab-pqc.md). Run `make qualify-pqc` during exclusive lab access. The legacy interface remains available; KEM operations use the enforced PKCS#11 3.2 subset. Existing policies require explicit enablement. Exact source revisions and checksums are in `deploy/versions.env`.

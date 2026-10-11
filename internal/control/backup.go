@@ -16,6 +16,8 @@ import (
 	"time"
 )
 
+const EngineVersion = "SoftHSM 2.7.0+pqc.9ad87341"
+
 const archiveLimit = 64 << 20
 
 type Manifest struct {
@@ -44,7 +46,7 @@ func (s *Store) Backup(tokenDir, recipient string, inventories ...[]p11.Token) (
 			}
 		}
 	}
-	manifest, _ := json.Marshal(Manifest{Format: 1, Engine: "SoftHSM 2.7.0", Created: time.Now().UTC().Format(time.RFC3339), Policy: policy, Tokens: tokens})
+	manifest, _ := json.Marshal(Manifest{Format: 1, Engine: EngineVersion, Created: time.Now().UTC().Format(time.RFC3339), Policy: policy, Tokens: tokens})
 	if err = tw.WriteHeader(&tar.Header{Name: "manifest.json", Mode: 0600, Size: int64(len(manifest))}); err != nil {
 		return nil, err
 	}
@@ -190,7 +192,7 @@ func StageRestore(parent string, encrypted []byte, identity string) (string, Man
 			return "", manifest, errors.New("too many backup entries")
 		}
 	}
-	if !hasManifest || manifest.Format != 1 || manifest.Engine != "SoftHSM 2.7.0" {
+	if !hasManifest || manifest.Format != 1 || (manifest.Engine != EngineVersion && manifest.Engine != "SoftHSM 2.7.0") {
 		return "", manifest, errors.New("backup format or engine version is incompatible")
 	}
 	if err = ValidatePolicy(manifest.Policy); err != nil {

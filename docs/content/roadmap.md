@@ -1,16 +1,14 @@
-Blurb: Complete the classical foundation, then add PQC, quorum, and replicated operations behind separate evidence gates.
+Blurb: Qualify classical and PQC workflows, then add quorum and replicated operations behind separate evidence gates.
 
 ## Classical first release
 
 The release gate covers the enforced gateway, documented algorithms, management roles, persistent retry limits, audit outcomes, encrypted recovery, language bindings, and developer/operator guides. The [verification page](verification.html) records current results and gaps.
 
-## Required follow-on · Post-quantum cryptography
+## Post-quantum slice
 
-<span class="status planned">PLANNED</span>
+<span class="status implemented">IMPLEMENTED</span>
 
-Add ML-DSA and ML-KEM after the classical release. Choose a supported engine build and qualify the native PKCS#11 interface, transport encoding, language bindings, mechanism discovery, key attributes, output sizes, independent verification, and negative cases.
-
-ML-DSA signatures and ML-KEM key establishment have different purposes. Supporting one does not qualify the other. PQC claims require real end-to-end operations; UI switches and header constants are insufficient.
+ML-DSA-44/65/87 and ML-KEM-512/768/1024 now have gateway, management and runnable example paths. See [PQC verification](pqc-verification.html) for executed results. Remaining work includes HashML-DSA/context profiles, Go/Java application PQC bindings, hybrid protocols and PQC certificate workflows. These stay unqualified until end-to-end evidence exists.
 
 ## Quorum ceremonies
 

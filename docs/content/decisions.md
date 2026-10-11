@@ -2,7 +2,7 @@ Blurb: The important choices, the alternatives they leave open, and the costs ea
 
 ## ADR 001 · Reuse the engine
 
-Use checksum-pinned SoftHSM 2.7.0 and OpenSSL rather than implementing cryptographic primitives. This gives the lab real PKCS#11 object semantics and cryptographic results. It also inherits engine parameter limits, including the OAEP profile documented in the mechanism matrix.
+Use checksum-pinned SoftHSM and OpenSSL rather than implementing cryptographic primitives. This gives the lab real PKCS#11 object semantics and cryptographic results. It also inherits engine parameter limits, including the OAEP profile documented in the mechanism matrix.
 
 The project adds policy and training behavior around the engine. It does not present upstream engine support as complete hardware-HSM parity.
 
@@ -20,7 +20,7 @@ Kubernetes does not turn the single file store into replicated HSM storage. Shar
 
 ## ADR 004 · Patch only the transport gap
 
-Upstream p11-kit 0.26.2's RPC serializer table omits the two AES wrapping mechanisms, so the ordinary transport filters them out. The build adds exactly those mechanisms to its existing byte-array parameter serializer on both sides. It preserves optional parameters and leaves cryptography in SoftHSM/OpenSSL.
+The pinned p11-kit RPC serializer table omits the two AES wrapping mechanisms, so the ordinary transport filters them out. The build adds those mechanisms to its existing byte-array parameter serializer on both sides. It preserves optional parameters and leaves cryptography in SoftHSM/OpenSSL.
 
 The patch script refuses unexpected source layout or a duplicate addition. The source archive is checksum-pinned. Actual wrap/unwrap and protected-key rejection checks are required before calling the feature qualified. This compatibility patch must be reevaluated on a transport upgrade.
 
@@ -35,3 +35,9 @@ The service quiesces the gateway and validates authenticated contents in staging
 The documentation is generated from Markdown into offline HTML with its search index and local assets. Build checks catch link and output drift. Developer and operator guides share the same architecture, limits, and evidence pages.
 
 Progress acknowledgements are distinct from qualification results. A user clicking “completed” is not evidence that a feature or control passed.
+
+## PQC requires a pinned development engine
+
+The 2.7.0 release tag lacks ML-KEM/ML-DSA. Pin upstream engine revision 9ad87341 and p11-kit revision b4e0b5ac, including its pkcs11-json build submodule, with archive checksums. Explicit configure flags prevent silently compiling without PQC. Retain legacy clients and expose a gateway-owned 3.2 subset for KEM. Preserve stored policy decisions; availability is not automatic authorization. Qualify recovery of new keys and forward restore of old archives before activating the new build. The KEM profile preserves 32-byte generic secrets; application protocols supply the appropriate KDF.
+
+The transport patch also preserves unexpected KEM/key-generation parameter bytes. Upstream classified these as parameterless and dropped supplied parameters; preserving them lets the enforced gateway reject malformed requests instead of executing a normalized request. Both endpoints use the same patch.

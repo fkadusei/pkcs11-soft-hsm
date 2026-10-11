@@ -82,3 +82,7 @@ Archive encryption authenticates ciphertext, not the author's identity: anyone k
 **Low:** bounded metadata disclosure, self-only misuse, or limited hardening gaps without demonstrated added authority. Hardware properties, unqualified remote exposure, and CNI assumptions remain explicit unknowns rather than findings.
 
 Local acceptance tests provide behavioral evidence for selected controls. They do not replace a repository-wide security audit or physical-product qualification.
+
+## PQC interface extension
+
+The 3.2 KEM table is owned by the gateway. New encapsulation and decapsulation calls acquire policy/audit leases and enforce private, sensitive, non-extractable result templates. Unexpected mechanism parameters survive transport and are rejected. Length queries and short buffers create no secret object. Private ML key values and seeds must remain unreadable under restrictive policy. External examples export public keys only. ML-KEM supplies no peer authentication: implicit rejection and HMAC confirmation tests must not be confused with a complete authenticated key-establishment protocol. New engine revisions and transport patches require classical regression and old-archive recovery checks as well as PQC tests.

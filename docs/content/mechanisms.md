@@ -22,6 +22,8 @@ The response reflects the engine, gateway allowlist, and transport. The project 
 | AES-GCM | AES-128/256; unique 96-bit nonce, authenticated context, 128-bit tag in the examples |
 | AES wrapping | RFC 3394 / RFC 5649 with the default wrapping IV |
 | Digest and HMAC | SHA-256 or SHA-384 |
+| ML-DSA | 44/65/87; pure signatures, empty additional context |
+| ML-KEM | 512/768/1024; 3.2 encapsulation/decapsulation into protected 32-byte generic-secret objects |
 
 Read [verification](verification.html) for the combinations actually exercised. An implementation row above is not a substitute for an independent result check.
 
@@ -36,3 +38,7 @@ GCM authenticates additional data but does not encrypt it. The decrypting applic
 ## Policy changes during an operation
 
 The gateway remembers the mechanism selected by each successful operation initialization. Later updates and final calls are checked against the current allowlist. An application cannot initialize an operation, wait for that mechanism to be revoked, then finish it without another policy decision.
+
+## Post-quantum interface and policy
+
+See [the PQC developer guide](pqc.html) for numerical mechanism IDs, parameter-set attributes, ciphertext buffers and key-confirmation behavior. Existing policy lists are preserved across upgrade. [Operators explicitly enable](pqc-operations.html) the four new mechanisms. HashML-DSA and protocol integrations remain unqualified.

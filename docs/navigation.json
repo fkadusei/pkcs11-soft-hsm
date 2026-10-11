@@ -44,6 +44,10 @@
         "Cryptographic mechanisms"
       ],
       [
+        "pqc",
+        "ML-KEM & ML-DSA"
+      ],
+      [
         "integration",
         "Python, Go & Java"
       ],
@@ -71,6 +75,10 @@
       [
         "policies",
         "Policy & key lifecycle"
+      ],
+      [
+        "pqc-operations",
+        "Operating PQC keys"
       ],
       [
         "recovery",
@@ -108,6 +116,10 @@
       [
         "lab-failures",
         "05 \u00b7 Failure drills"
+      ],
+      [
+        "lab-pqc",
+        "06 \u00b7 Post-quantum operations"
       ]
     ]
   },
@@ -142,6 +154,10 @@
       [
         "verification",
         "What we tested"
+      ],
+      [
+        "pqc-verification",
+        "PQC verification"
       ],
       [
         "roadmap",

@@ -34,7 +34,7 @@ These require a recognized management identity, including an auditor. Token-obje
 | `POST /tokens/{serial}/keys` | `pin`, `label`, `algorithm`, `bits`, optional `extractable`; returns stable ID |
 | `POST /tokens/{serial}/keys/{id}/destroy` | `pin`, `confirm` equal to ID; returns destroyed-object count |
 
-Generation accepts `RSA` with 2048/3072/4096 bits, `EC` with 256/384, `AES` with 128/256, and `HMAC` with 256/384. Extractability defaults false and still requires the appropriate lab policy when requested.
+Generation accepts `RSA` with 2048/3072/4096 bits, `EC` with 256/384, `AES` with 128/256, and `HMAC` with 256/384. ML-KEM accepts `parameter_set` 512/768/1024 and ML-DSA accepts 44/65/87 as strings; defaults are 768 and 65. Omit `bits` for PQC. Inventory includes `parameter_set` for PQC objects. Extractability defaults false and still requires the appropriate lab policy when requested.
 
 ## Administration and recovery
 

@@ -1,7 +1,7 @@
 FROM golang:1.27.1-trixie AS transport
 RUN apt-get update && apt-get install -y --no-install-recommends xz-utils meson ninja-build pkg-config libffi-dev curl ca-certificates python3 && rm -rf /var/lib/apt/lists/*
 COPY scripts/patch_p11_transport.py /patch.py
-RUN curl --fail --location https://github.com/p11-glue/p11-kit/releases/download/0.26.2/p11-kit-0.26.2.tar.xz -o /tmp/p11.tar.gz && echo '09fd9f44da4813a3141e73d5e7cf7008e5660d0405f13d56c15e1da9dcecf828  /tmp/p11.tar.gz' | sha256sum --check && mkdir /tmp/p11 && tar -xJf /tmp/p11.tar.gz -C /tmp/p11 --strip-components=1 && python3 /patch.py /tmp/p11 && meson setup /tmp/p11-build /tmp/p11 --prefix=/opt/p11 --libdir=lib -Dtrust_module=disabled -Dsystemd=disabled -Dtest=false -Dnls=false && ninja -C /tmp/p11-build && ninja -C /tmp/p11-build install
+RUN curl --fail --location https://codeload.github.com/p11-glue/p11-kit/tar.gz/b4e0b5ac1c3f47932ce5c00bd7f55b6d5c3eb4e2 -o /tmp/p11.tar.gz && echo 'b9e989ae675fad1883e14eb471fd2d981db0d8c5206487392f0e0af5981a3ae5  /tmp/p11.tar.gz' | sha256sum --check && mkdir /tmp/p11 && tar -xzf /tmp/p11.tar.gz -C /tmp/p11 --strip-components=1 && curl --fail --location https://codeload.github.com/p11-glue/pkcs11-json/tar.gz/f93d87225f63336f6aff6f27ad7e56cdbbe99eb6 -o /tmp/json.tar.gz && echo '467307074ab18fcda77f9f7cde02d468544d8edb5636df623921c91d192c5ad4  /tmp/json.tar.gz' | sha256sum --check && tar -xzf /tmp/json.tar.gz -C /tmp/p11/subprojects/pkcs11-json --strip-components=1 && python3 /patch.py /tmp/p11 && meson setup /tmp/p11-build /tmp/p11 --prefix=/opt/p11 --libdir=lib -Dtrust_module=disabled -Dsystemd=disabled -Dtest=false -Dnls=false && ninja -C /tmp/p11-build && ninja -C /tmp/p11-build install
 
 FROM golang:1.27.1-trixie AS build
 RUN apt-get update && apt-get install -y --no-install-recommends autoconf automake libtool pkg-config libssl-dev libcjson-dev ca-certificates curl python3 && rm -rf /var/lib/apt/lists/*
@@ -9,11 +9,11 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 ARG SOFTHSM_SHA256
-RUN test -n "$SOFTHSM_SHA256" && curl --fail --location https://codeload.github.com/softhsm/SoftHSMv2/tar.gz/refs/tags/2.7.0 -o /tmp/softhsm.tar.gz && echo "$SOFTHSM_SHA256  /tmp/softhsm.tar.gz" | sha256sum --check && mkdir /tmp/softhsm && tar -xzf /tmp/softhsm.tar.gz -C /tmp/softhsm --strip-components=1 && cd /tmp/softhsm && sh autogen.sh && ./configure --prefix=/opt/softhsm --with-crypto-backend=openssl --disable-gost --disable-p11-kit --disable-openssl-engines && make -j2 && make install
+RUN test -n "$SOFTHSM_SHA256" && curl --fail --location https://codeload.github.com/softhsm/SoftHSMv2/tar.gz/9ad87341c94ffdf1364ecf27b715475e0d80b0dd -o /tmp/softhsm.tar.gz && echo "$SOFTHSM_SHA256  /tmp/softhsm.tar.gz" | sha256sum --check && mkdir /tmp/softhsm && tar -xzf /tmp/softhsm.tar.gz -C /tmp/softhsm --strip-components=1 && cd /tmp/softhsm && sh autogen.sh && ./configure --prefix=/opt/softhsm --with-crypto-backend=openssl --disable-gost --disable-p11-kit --disable-openssl-engines --enable-mldsa --enable-mlkem && make -j2 && make install
 COPY . .
 COPY tests/abi.c /src/tests/abi.c
 RUN python3 scripts/generate_gateway.py --check && cc -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -fPIC -shared -Igateway gateway/gateway.c -o /libhsm-gateway.so -lcjson -ldl -lpthread && cc -std=c11 -O2 -Igateway tests/abi.c -ldl -o /abi-check
-RUN go build -trimpath -o /hsm-server ./cmd/hsm-server && go build -trimpath -o /hsmctl ./cmd/hsmctl && go build -trimpath -o /go-sign ./examples/go
+RUN --mount=type=cache,target=/root/.cache/go-build go build -trimpath -o /hsm-server ./cmd/hsm-server && go build -trimpath -o /hsmctl ./cmd/hsmctl && go build -trimpath -o /go-sign ./examples/go
 
 FROM node:24.19.0-bookworm-slim AS web
 WORKDIR /web

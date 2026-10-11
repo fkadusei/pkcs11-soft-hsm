@@ -12,16 +12,17 @@ import (
 )
 
 type Request struct {
-	Action      string `json:"action"`
-	Token       string `json:"token"`
-	Label       string `json:"label"`
-	PIN         string `json:"pin"`
-	SOPIN       string `json:"so_pin"`
-	NewPIN      string `json:"new_pin"`
-	Algorithm   string `json:"algorithm"`
-	Bits        int    `json:"bits"`
-	ID          string `json:"id"`
-	Extractable bool   `json:"extractable"`
+	Action       string `json:"action"`
+	Token        string `json:"token"`
+	Label        string `json:"label"`
+	PIN          string `json:"pin"`
+	SOPIN        string `json:"so_pin"`
+	NewPIN       string `json:"new_pin"`
+	Algorithm    string `json:"algorithm"`
+	Bits         int    `json:"bits"`
+	ParameterSet string `json:"parameter_set,omitempty"`
+	ID           string `json:"id"`
+	Extractable  bool   `json:"extractable"`
 }
 type Token struct {
 	Serial      string `json:"serial"`
@@ -30,13 +31,14 @@ type Token struct {
 	Flags       uint   `json:"flags"`
 }
 type Key struct {
-	ID          string `json:"id"`
-	Label       string `json:"label"`
-	Class       string `json:"class"`
-	Type        uint   `json:"type"`
-	Sensitive   bool   `json:"sensitive"`
-	Extractable bool   `json:"extractable"`
-	Token       bool   `json:"token"`
+	ID           string `json:"id"`
+	Label        string `json:"label"`
+	Class        string `json:"class"`
+	Type         uint   `json:"type"`
+	Sensitive    bool   `json:"sensitive"`
+	Extractable  bool   `json:"extractable"`
+	Token        bool   `json:"token"`
+	ParameterSet string `json:"parameter_set,omitempty"`
 }
 
 func Number(b []byte) uint {
@@ -144,6 +146,9 @@ func Run(r Request) (any, error) {
 		}
 		return map[string]bool{"changed": true}, p.SetPIN(h, r.PIN, r.NewPIN)
 	case "generate":
+		if r.ParameterSet != "" && r.Algorithm != "ML-KEM" && r.Algorithm != "ML-DSA" {
+			return nil, errors.New("parameter_set is only valid for PQC algorithms")
+		}
 		id := make([]byte, 16)
 		if _, err = rand.Read(id); err != nil {
 			return nil, err
@@ -154,6 +159,19 @@ func Run(r Request) (any, error) {
 		common := []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_TOKEN, true), pkcs11.NewAttribute(pkcs11.CKA_LABEL, r.Label), pkcs11.NewAttribute(pkcs11.CKA_ID, id)}
 		private := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_PRIVATE, true), pkcs11.NewAttribute(pkcs11.CKA_SENSITIVE, true), pkcs11.NewAttribute(pkcs11.CKA_EXTRACTABLE, r.Extractable))
 		switch r.Algorithm {
+		case "ML-KEM", "ML-DSA":
+			set, e := PQCParameter(r.Algorithm, r.ParameterSet, r.Bits)
+			if e != nil {
+				return nil, e
+			}
+			mechanism, keyType, usage := uint(0x0f), uint(0x49), uint(0x633)
+			privateUsage := uint(0x634)
+			if r.Algorithm == "ML-DSA" {
+				mechanism, keyType, usage, privateUsage = 0x1c, 0x4a, pkcs11.CKA_VERIFY, pkcs11.CKA_SIGN
+			}
+			pub := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, keyType), pkcs11.NewAttribute(0x61d, set), pkcs11.NewAttribute(usage, true))
+			private = append(private, pkcs11.NewAttribute(privateUsage, true))
+			_, _, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(mechanism, nil)}, pub, private)
 		case "RSA":
 			if r.Bits != 2048 && r.Bits != 3072 && r.Bits != 4096 {
 				return nil, errors.New("RSA bits must be 2048, 3072 or 4096")
@@ -184,7 +202,7 @@ func Run(r Request) (any, error) {
 			private = append(private, pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, pkcs11.CKK_GENERIC_SECRET), pkcs11.NewAttribute(pkcs11.CKA_VALUE_LEN, r.Bits/8), pkcs11.NewAttribute(pkcs11.CKA_SIGN, true), pkcs11.NewAttribute(pkcs11.CKA_VERIFY, true))
 			_, err = p.GenerateKey(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(pkcs11.CKM_GENERIC_SECRET_KEY_GEN, nil)}, private)
 		default:
-			return nil, errors.New("algorithm must be RSA, EC, AES or HMAC")
+			return nil, errors.New("algorithm must be RSA, EC, AES, HMAC, ML-KEM or ML-DSA")
 		}
 		if err != nil {
 			return nil, err
@@ -240,6 +258,20 @@ func Run(r Request) (any, error) {
 				typ, e := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, nil)})
 				if e == nil {
 					k.Type = Number(typ[0].Value)
+					if k.Type == 0x49 || k.Type == 0x4a {
+						params, pe := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(0x61d, nil)})
+						if pe != nil {
+							return nil, pe
+						}
+						names := []string{"", "512", "768", "1024"}
+						if k.Type == 0x4a {
+							names = []string{"", "44", "65", "87"}
+						}
+						index := Number(params[0].Value)
+						if index < uint(len(names)) {
+							k.ParameterSet = names[index]
+						}
+					}
 				}
 			}
 			if klass == pkcs11.CKO_PRIVATE_KEY || klass == pkcs11.CKO_SECRET_KEY {
@@ -259,4 +291,26 @@ func Run(r Request) (any, error) {
 	default:
 		return nil, fmt.Errorf("unsupported worker action")
 	}
+}
+
+// Parameter sets are algorithm names, not modulus sizes or security-bit counts.
+func PQCParameter(algorithm, name string, bits int) (uint, error) {
+	if bits != 0 {
+		return 0, errors.New("PQC uses parameter_set; omit bits")
+	}
+	names := []string{"512", "768", "1024"}
+	if algorithm == "ML-DSA" {
+		names = []string{"44", "65", "87"}
+	} else if algorithm != "ML-KEM" {
+		return 0, errors.New("unknown PQC algorithm")
+	}
+	if name == "" {
+		name = names[1]
+	}
+	for i, n := range names {
+		if name == n {
+			return uint(i + 1), nil
+		}
+	}
+	return 0, fmt.Errorf("unsupported %s parameter_set %q", algorithm, name)
 }

@@ -13,6 +13,7 @@
 #include <sys/time.h>
 
 static CK_FUNCTION_LIST_PTR backend;
+static CK_FUNCTION_LIST_3_2_PTR backend32;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static void *engine;
 static int initialized;
@@ -60,6 +61,12 @@ static int load_engine(void) {
   if (!engine) return 0;
   CK_C_GetFunctionList get = (CK_C_GetFunctionList)dlsym(engine, "C_GetFunctionList");
   if (!get || get(&backend) != CKR_OK) { backend = NULL; return 0; }
+  CK_C_GetInterface get_interface = (CK_C_GetInterface)dlsym(engine, "C_GetInterface");
+  CK_VERSION version = {3, 2}; CK_INTERFACE_PTR interface = NULL;
+  if (!get_interface || get_interface(NULL, &version, &interface, 0) != CKR_OK || !interface) {
+    backend = NULL; return 0;
+  }
+  backend32 = interface->pFunctionList;
   return 1;
 }
 
@@ -190,6 +197,8 @@ static CK_RV protect_template(CK_ATTRIBUTE_PTR input, CK_ULONG count, CK_OBJECT_
 
 static CK_RV validate_generation(CK_MECHANISM_PTR mechanism, CK_ATTRIBUTE_PTR templ, CK_ULONG count) {
   if(!mechanism || count>1024 || (count&&!templ)) return CKR_ARGUMENTS_BAD;
+  if ((mechanism->mechanism == CKM_ML_KEM_KEY_PAIR_GEN || mechanism->mechanism == CKM_ML_DSA_KEY_PAIR_GEN) &&
+      (mechanism->pParameter || mechanism->ulParameterLen)) return CKR_MECHANISM_PARAM_INVALID;
   for(CK_ULONG i=0;i<count;i++) {
     if(templ[i].type==CKA_MODULUS_BITS) {
       CK_ULONG bits=0;
@@ -209,6 +218,42 @@ static CK_RV validate_generation(CK_MECHANISM_PTR mechanism, CK_ATTRIBUTE_PTR te
     }
   }
   return CKR_OK;
+}
+
+/* Reject malformed KEM templates before older upstream implementations dereference
+ * their values. Preserve the complete 32-byte KEM secret; this is key establishment,
+ * not an application KDF or an AES key selection API. */
+static CK_RV validate_kem(CK_MECHANISM_PTR m, CK_ATTRIBUTE_PTR t, CK_ULONG n) {
+  if (!m || n > 1024 || (n && !t)) return CKR_ARGUMENTS_BAD;
+  if (m->mechanism != CKM_ML_KEM) return CKR_MECHANISM_INVALID;
+  if (m->pParameter || m->ulParameterLen) return CKR_MECHANISM_PARAM_INVALID;
+  for (CK_ULONG i=0;i<n;i++) {
+    if (t[i].type == CKA_VALUE) return CKR_ATTRIBUTE_READ_ONLY;
+    if (t[i].type == CKA_KEY_TYPE || t[i].type == CKA_VALUE_LEN) {
+      CK_ULONG v;
+      if (!t[i].pValue || t[i].ulValueLen != sizeof(v)) return CKR_ATTRIBUTE_VALUE_INVALID;
+      memcpy(&v,t[i].pValue,sizeof(v));
+      if ((t[i].type == CKA_KEY_TYPE && v != CKK_GENERIC_SECRET) ||
+          (t[i].type == CKA_VALUE_LEN && v != 32)) return CKR_TEMPLATE_INCONSISTENT;
+    }
+  }
+  return CKR_OK;
+}
+
+static CK_RV encapsulate(CK_SESSION_HANDLE s, CK_MECHANISM_PTR m, CK_OBJECT_HANDLE pub,
+                        CK_ATTRIBUTE_PTR t, CK_ULONG n, CK_BYTE_PTR ct,
+                        CK_ULONG_PTR len, CK_OBJECT_HANDLE_PTR key) {
+  if (!len || !key) return CKR_ARGUMENTS_BAD;
+  *key = CK_INVALID_HANDLE;
+  /* Upstream's small-buffer path does not report required size. Query before
+   * execution so retries neither create an object nor consume encapsulation. */
+  CK_ULONG required = 0;
+  CK_RV rv = backend32->C_EncapsulateKey(s,m,pub,t,n,NULL,&required,key);
+  if (rv != CKR_OK) return rv;
+  if (!ct || *len < required) {
+    *len = required; return ct ? CKR_BUFFER_TOO_SMALL : CKR_OK;
+  }
+  return backend32->C_EncapsulateKey(s,m,pub,t,n,ct,len,key);
 }
 
 static CK_OBJECT_CLASS object_class(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object) {

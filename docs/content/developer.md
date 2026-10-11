@@ -41,3 +41,7 @@ For encryption, verify the authenticated plaintext independently and test reject
 Follow [the integration guide](integration.html) for PIN-file preparation and the exact container commands. Then complete [signing](lab-signing.html), [PKI](lab-pki.html), and [encryption](lab-encryption.html).
 
 The hardware migration exercise changes module configuration and requalifies mechanisms. It does not copy a non-extractable private key out of the simulator.
+
+## Add post-quantum workflows
+
+Read [ML-KEM and ML-DSA](pqc.html), then run [lab 06](lab-pqc.html). Use ML-DSA for signatures and ML-KEM for key establishment. Verify signature failures and key-confirmation mismatches as well as successful results. The Python native 3.2 example is the qualified application path; Go management generation does not imply that the existing Go or Java application examples support PQC.

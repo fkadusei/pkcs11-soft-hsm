@@ -53,5 +53,77 @@
     "No hardware tamper resistance, certification or host-admin isolation",
     "PQC, quorum and replicated failover planned",
     "Pinned RSA-OAEP supports SHA-1/MGF1-SHA1 with empty label only"
+  ],
+  "pqc_qualification": {
+    "passed": [
+      "six PQC parameter sets and independent OpenSSL verification",
+      "KEM buffers, malformed input, protected secrets and mechanism policy",
+      "PQC audit evidence and fail-closed audit outage",
+      "management generation, encrypted recovery and restart of all six parameter sets"
+    ],
+    "engine": "SoftHSM 2.7.0+pqc.9ad87341",
+    "transport_revision": "b4e0b5ac1c3f47932ce5c00bd7f55b6d5c3eb4e2",
+    "openssl": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
+    "architecture": "aarch64",
+    "time": "2026-10-11T00:07:19Z"
+  },
+  "pqc_classical_regression": {
+    "passed": [
+      "gateway foundation, non-extractability, OpenSC, client isolation",
+      "independent process login/session isolation",
+      "RSA/EC signing, PSS/OAEP, digest, RNG, mechanism restrictions",
+      "AES-GCM, wrapping and independent HMAC",
+      "ECDH independent proof and active-operation policy revocation",
+      "persistent lockout, gateway restart and SO recovery",
+      "operator/auditor separation and multiple tokens",
+      "fail-closed outage, session-limit and latency exercises",
+      "encrypted restore, corruption rejection, stable key identifiers",
+      "Go, Python, Java, CSR and envelope interoperability",
+      "native PKCS#11 ABI buffers, handles and discovery"
+    ],
+    "engine": "SoftHSM 2.7.0+pqc.9ad87341",
+    "transport": "p11-kit Unix socket",
+    "architecture": "aarch64",
+    "time": "2026-10-11T00:04:36Z"
+  },
+  "pqc_qualification_namespace": "hsm-pqc-qualification",
+  "pqc_source_checks": [
+    "35-page generated output, links, anchors and search index",
+    "Go race tests and vet, including parameter-set validation",
+    "TypeScript and Vite production build",
+    "13 lifecycle supervisor tests",
+    "native ctypes function-table order matches vendored 3.2 header"
+  ],
+  "pqc_additional_checks": [
+    "documented sign, kem and all commands executed against disposable state",
+    "private seed and key value reads rejected",
+    "restored public values and pre-backup KEM confirmation preserved"
+  ],
+  "pqc_live_upgrade": {
+    "context": "kind-agent-platform",
+    "namespace": "hsm-lab",
+    "engine": "SoftHSM 2.7.0+pqc.9ad87341",
+    "pvc_preserved": true,
+    "classical_key_preserved": true,
+    "original_backup_forward_restore": true,
+    "pqc_mechanisms_enabled": [
+      15,
+      23,
+      28,
+      29
+    ],
+    "allow_import": false,
+    "allow_extractable": false,
+    "pin_limit": 5,
+    "live_six_parameter_sets": true
+  },
+  "pqc_browser_checks": [
+    "deployed developer, operator and lab pages rendered",
+    "mechanism search snippets and ArrowDown/Enter navigation",
+    "light/dark reload persistence and responsive mobile layout",
+    "ML-DSA-65 and ML-KEM-768 console generation through scoped disposable-token adapter to real API",
+    "all parameter-set selector choices and form reset",
+    "PQC inventory types, parameter sets and sensitive/non-extractable private attributes",
+    "PIN inputs empty after submission"
   ]
 }

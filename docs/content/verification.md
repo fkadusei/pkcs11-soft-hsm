@@ -18,7 +18,7 @@ Go race checks on both host and Linux exercised management roles, cookie-origin 
 
 Desktop and mobile documentation layouts, light/dark themes, search, keyboard navigation, mobile navigation, and scrollable reference tables were inspected. The actual console rejected an invalid credential and cleared its input. Authenticated auditor views displayed real service data without exposing mutation controls; a temporary loopback-only read adapter supplied that test identity, then its identity was revoked.
 
-Operator/security mutations were tested through the real management API. This is distinct from claiming automated browser execution of every PIN-changing or destructive operator form. Qualification of physical protections, CNI enforcement, AMD64 runtime, and future PQC/quorum/replication remains outside this result.
+Operator/security mutations were tested through the real management API. This is distinct from claiming automated browser execution of every PIN-changing or destructive operator form. Qualification of physical protections, CNI enforcement, AMD64 runtime, and future quorum/replication remains outside this result.
 
 ## Release qualification groups
 
@@ -36,8 +36,12 @@ A group is **tested** only when it appears in the saved successful report or a s
 
 ## Scope of the result
 
-Local qualification establishes the tested software behavior. It does not establish hardware tamper resistance, host-admin isolation, external audit immutability, certified operation, CNI NetworkPolicy enforcement, AMD64 runtime qualification, quorum, clustering, or PQC.
+Local qualification establishes the tested software behavior. It does not establish hardware tamper resistance, host-admin isolation, external audit immutability, certified operation, CNI NetworkPolicy enforcement, AMD64 runtime qualification, quorum or clustering. See [PQC verification](pqc-verification.html) for separate algorithm evidence.
 
 ## Repeating checks
 
 Retain the exact output and image IDs after a successful run. Repeat relevant checks when code, policy, engine, transport, storage, or client bindings change. Investigate failures before widening or repeating unrelated tests.
+
+## PQC engine regression
+
+The pinned PQC engine and transport passed all 11 classical acceptance groups on Linux ARM64 in the isolated qualification namespace. This includes OpenSC, Python, Go and Java signing, independently verified RSA/EC results, AES-GCM rejection, wrapping, PIN lockout, policy enforcement, encrypted recovery and native ABI checks. See [PQC verification](pqc-verification.html) for the four additional groups and remaining profiles. The older classical evidence above is retained as historical evidence; current PQC and regression runs appear separately in the register.

@@ -3,7 +3,7 @@ Blurb: Primary references, pinned dependencies, and the difference between a sta
 ## Standards and provider sources
 
 - [OASIS PKCS#11 specification](https://docs.oasis-open.org/pkcs11/pkcs11-spec/v3.1/os/pkcs11-spec-v3.1-os.html): the native token interface, functions, attributes, and mechanisms.
-- [SoftHSM source](https://github.com/softhsm/SoftHSMv2/tree/2.7.0): engine semantics and the actual algorithm/parameter implementation.
+- [SoftHSM source](https://github.com/softhsm/SoftHSMv2/tree/9ad87341c94ffdf1364ecf27b715475e0d80b0dd): engine semantics and the actual algorithm/parameter implementation.
 - [p11-kit RPC source](https://github.com/p11-glue/p11-kit/tree/0.26.2): forwarding, serialization, and client/server module contexts.
 - [p11-kit remoting manual](https://p11-glue.github.io/p11-glue/p11-kit/manual/remoting.html): the forwarding model and client module.
 - [OpenSC examples](https://github.com/OpenSC/OpenSC/wiki/Using-pkcs11-tool-and-OpenSSL): independent command-line PKCS#11 integration.
@@ -13,10 +13,17 @@ Vendor roles, certificates, backup domains, quorum, and certified operating mode
 
 ## Pinning and reproducibility
 
-SoftHSM 2.7.0 and p11-kit 0.26.2 source archives are checksum-verified during image builds. The transport carries the narrow wrapping serializer patch described in the decisions page. Go dependencies use `go.mod`/`go.sum`; the console uses exact package versions and `package-lock.json`; documentation dependencies are pinned in `requirements-docs.txt`.
+SoftHSM revision 9ad87341, p11-kit revision b4e0b5ac and pkcs11-json submodule f93d8722 source archives are checksum-verified during image builds. The transport carries the narrow wrapping serializer patch described in the decisions page. Go dependencies use `go.mod`/`go.sum`; the console uses exact package versions and `package-lock.json`; documentation dependencies are pinned in `requirements-docs.txt`.
 
 The container package manager supplies operating-system dependencies. Capture image IDs and runtime package versions with each qualification report rather than assuming a later package-manager build is byte-identical.
 
 ## Evidence is version-bound
 
 A successful check describes the recorded engine, transport, client bindings, architecture, and deployment. Requalify after changing any component that owns protocol encoding, key policy, persistence, authentication, or recovery behavior.
+
+## PQC primary sources
+
+- [OpenSSL ML-KEM](https://docs.openssl.org/3.5/man7/EVP_KEM-ML-KEM/): supported parameter sets and encapsulation behavior.
+- [OpenSSL ML-DSA](https://docs.openssl.org/3.5/man7/EVP_SIGNATURE-ML-DSA/): pure signatures and context parameters.
+- [PKCS#11 3.2 specification](https://docs.oasis-open.org/pkcs11/pkcs11-spec/v3.2/pkcs11-spec-v3.2.html): native KEM functions and parameter-set attributes.
+- [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final): standardized ML-KEM and ML-DSA algorithms. Using them does not certify the simulator.

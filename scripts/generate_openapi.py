@@ -12,7 +12,7 @@ shapes={
  '/api/v1/tokens/{serial}/pin':{'pin':'string','new_pin':'string'},
  '/api/v1/tokens/{serial}/recover':{'so_pin':'string','new_pin':'string'},
  '/api/v1/tokens/{serial}/keys/inventory':{'pin':'string'},
- '/api/v1/tokens/{serial}/keys':{'pin':'string','label':'string','algorithm':'string','bits':'integer','extractable':'boolean'},
+ '/api/v1/tokens/{serial}/keys':{'pin':'string','label':'string','algorithm':'string','bits':'integer','parameter_set':'string','extractable':'boolean'},
  '/api/v1/tokens/{serial}/keys/{id}/destroy':{'pin':'string','confirm':'string'},
  '/api/v1/policy':{'pin_limit':'integer','allow_import':'boolean','allow_extractable':'boolean','mechanisms':'array'},
  '/api/v1/exercises':{'latency_ms':'integer','unavailable':'boolean','session_limit':'integer','audit_unavailable':'boolean'},

@@ -43,7 +43,7 @@ Do not leave fault controls enabled unintentionally. A session cap of zero disab
 5. Verify pod/PVC readiness, token discovery, and the relevant application acceptance checks.
 6. Reconnect applications, confirm key IDs and attributes, and retain rollback evidence.
 
-Never run old and new engine instances against the same file store to approximate an upgrade. The versioned restore format requires SoftHSM 2.7.0 for this release.
+Never run old and new engine instances against the same file store to approximate an upgrade. The versioned restore format identifies an exact supported profile. The PQC build accepts its own profile and original 2.7.0 archives for forward recovery; it rejects unknown profiles. Old images cannot restore new PQC archives. Follow [PQC operations](pqc-operations.html).
 
 ## When a pod is pending or restarting
 

@@ -88,7 +88,7 @@ def health(port):
     try:
         with urllib.request.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=2) as r:
             body = json.load(r)
-            return r.status == 200 and body.get('engine') == 'SoftHSM 2.7.0' and body.get('status') == 'ready'
+            return r.status == 200 and body.get('engine') in ('SoftHSM 2.7.0', 'SoftHSM 2.7.0+pqc.9ad87341') and body.get('status') == 'ready'
     except (OSError, ValueError, urllib.error.URLError):
         return False
 

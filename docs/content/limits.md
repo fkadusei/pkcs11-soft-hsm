@@ -22,7 +22,7 @@ Audit records are durable local evidence. They are not immutable to the database
 
 The pinned engine limits RSA-OAEP to SHA-1/MGF1-SHA1 and an empty label. The lab documents this compatibility profile; it does not advertise SHA-256 OAEP support. Raw RSA and ECDSA mechanisms require the application to supply the correct encoding or digest. Mechanism allowlists cannot infer the meaning of arbitrary bytes.
 
-The first deployment is single-instance and uses a private Unix socket within a pod. Multiple replicas sharing token files would not create a qualified cluster. Native macOS library loading, Windows installation, shared network access, quorum, and PQC remain future work.
+The first deployment is single-instance and uses a private Unix socket within a pod. Multiple replicas sharing token files would not create a qualified cluster. Native macOS library loading, Windows installation, shared network access and quorum remain future work. PQC uses the bounded profiles described in [the PQC guide](pqc.html).
 
 ## Kubernetes-specific limits
 

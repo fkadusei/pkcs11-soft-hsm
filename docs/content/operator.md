@@ -32,3 +32,7 @@ Application audit actors identify a server-side application process, not an indi
 ## Kubernetes responsibilities
 
 Monitor the pod and PVC, qualify the storage class, retain externally recoverable backups, and use the Recreate update strategy. Do not scale this store to multiple replicas to simulate clustering. Quorum and replication have their own future qualification gates.
+
+## Operate post-quantum keys
+
+Follow [PQC operations](pqc-operations.html) to upgrade the pinned engine and transport, explicitly enable mechanisms on an existing store, generate keys with named parameter sets, and prove encrypted recovery. Preserve the current PVC, roles and restrictive attributes. Use [PQC verification](pqc-verification.html) before activating a persistent application key.

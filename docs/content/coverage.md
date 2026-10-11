@@ -2,7 +2,7 @@ Blurb: A capability matrix that separates working cryptography, operator simulat
 
 ## The first-release contract
 
-Applications use the legacy PKCS#11 function table. All 68 entries have typed gateway handlers. Twelve legacy operations are intentionally unsupported: saved operation state, sign/verify recovery, combined dual-operation updates, random seeding, and blocking slot-event waiting. Newer entrypoints return `CKR_FUNCTION_NOT_SUPPORTED` and do not return a backend function table.
+Applications use the legacy PKCS#11 function table. All 68 entries have typed gateway handlers. Twelve legacy operations are intentionally unsupported: saved operation state, sign/verify recovery, combined dual-operation updates, random seeding, and blocking slot-event waiting. Interface discovery returns gateway-owned 2.40, 3.0 and 3.2 tables. The 3.2 table adds enforced `C_EncapsulateKey` and `C_DecapsulateKey`; other newer cryptographic entrypoints return `CKR_FUNCTION_NOT_SUPPORTED`. No table exposes the backend.
 
 This is a qualified subset for the documented workflows, not a claim of complete PKCS#11 3.x conformance. [Verification](verification.html) records which behaviors have actually passed.
 
@@ -21,7 +21,7 @@ This is a qualified subset for the documented workflows, not a claim of complete
 | age-encrypted backup and restore | Implemented | Quiesced store copy, authenticated staging, version validation |
 | Latency, unavailability, session limits, audit outage | Simulated | Controlled failure drills, not physical failure reproduction |
 | Quorum, clustering, replicated failover | Planned | Later qualification milestones |
-| ML-KEM and ML-DSA | Planned | Required follow-on after the classical release |
+| ML-KEM-512/768/1024 and ML-DSA-44/65/87 | Implemented and tested on Linux ARM64 | Native 3.2 KEM and legacy pure signatures; see [PQC evidence](pqc-verification.html) |
 | Physical tamper resistance, hardware entropy, certification | Outside software scope | Requires a qualified physical product and operational process |
 
 ## Mechanism discovery is authoritative
