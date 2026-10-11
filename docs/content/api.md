@@ -70,3 +70,7 @@ After a mutation's uncertain failure, inspect audit and durable state before ret
 ## Algorithm probe API
 
 `GET /api/v1/probe` permits read roles, including auditors. `POST /api/v1/probe` requires an operating role and `{ "token": "SERIAL", "pin": "USER_PIN" }`; it authenticates that token for safe key metadata. Both return named live capabilities, scoped key-type counts and full-history algorithm-use aggregates. See [the probe guide](probe.html) and the OpenAPI schema. `hsmctl probe` emits the public report.
+
+## Standalone API consumer
+
+The independent `clients/hsm-probe` module consumes `/api/v1/probe` over authenticated HTTP(S), validates version-1 report scopes and evidence counts, and exports a client-versioned envelope. It performs no administration. See [the external-client guide](external-probe.html). Existing read roles support GET; authenticated POST still requires an operating role and token user PIN.

@@ -191,5 +191,31 @@
       "generated gateway/OpenAPI/docs consistency",
       "TypeScript production build"
     ]
+  },
+  "external_probe_client": {
+    "client_version": "0.1.0",
+    "api_report_version": 1,
+    "target": "http://127.0.0.1:8084/api/v1/probe",
+    "client_platform": "Darwin/arm64",
+    "binary_sha256": "baee1ce925bf0a73d7f192a22f6a2274242e0488ef8799af74418bff84b100fe",
+    "api_snapshot": "2026-10-11T03:02:31.570866887Z",
+    "initialized_tokens": 10,
+    "supported_mechanisms": 26,
+    "named_pqc": [
+      "CKM_ML_KEM_KEY_PAIR_GEN",
+      "CKM_ML_KEM",
+      "CKM_ML_DSA_KEY_PAIR_GEN",
+      "CKM_ML_DSA"
+    ],
+    "retained_audit_records": 11621,
+    "authenticated_inventory_tested": true,
+    "checks": [
+      "build outside the project from standalone source; CGO disabled and standard library only",
+      "host binary consumes authenticated HTTP API with named classical/PQC mechanisms and explicit public scope",
+      "external report matches direct live API capability IDs and retains full-history evidence",
+      "invalid management credential fails with HTTP 401 and no report or credential disclosure",
+      "readable output preserves named PQC, inventory scopes and historical ambiguity",
+      "external POST reads selected-token private metadata using existing credential/PIN files without exposing inputs"
+    ]
   }
 }

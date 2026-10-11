@@ -1,4 +1,4 @@
-.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc foundation docs check test build cli
+.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc foundation docs check test build cli external-probe
 
 images:
 	./scripts/build-images.sh
@@ -38,16 +38,23 @@ docs:
 test:
 	python3 -m unittest discover -s tests -p 'test_*.py'
 	go test -race ./...
+	cd clients/hsm-probe && go test -race ./...
 check:
 	python3 -m unittest discover -s tests -p 'test_*.py'
 	python3 scripts/generate_gateway.py --check
 	python3 scripts/generate_openapi.py --check
 	.lab/docs-venv/bin/python scripts/build_docs.py --check
 	go test -race ./...
+	cd clients/hsm-probe && go test -race ./...
 	go vet ./...
+	cd clients/hsm-probe && go vet ./...
 	cd web && npm run build
 cli:
 	mkdir -p bin
 	go build -trimpath -o bin/hsmctl ./cmd/hsmctl
 build: cli
 	go build -trimpath -o bin/hsm-server ./cmd/hsm-server
+
+external-probe:
+	mkdir -p bin
+	cd clients/hsm-probe && CGO_ENABLED=0 go build -trimpath -o ../../bin/hsm-probe .

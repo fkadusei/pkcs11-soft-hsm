@@ -40,3 +40,7 @@ Follow [PQC operations](pqc-operations.html) to upgrade the pinned engine and tr
 ## Inspect algorithm inventory and use
 
 Run `make probe` or open **Algorithm probe** in the console. [The probe guide](probe.html) covers private PIN input, public versus authenticated inventory, named PQC mechanisms, full-history usage and uncertain outcomes. Use it alongside qualification and key-rotation evidence.
+
+## Run the standalone external client
+
+Use an existing read-role credential with `bin/hsm-probe --credential-file PRIVATE_FILE`; add an operating-role credential, token selector and private PIN file for authenticated key metadata. [External probe operations](external-probe.html) covers loopback/HTTPS access, CA trust, permissions, output custody, failures and live verification. The client creates no identities, keys or policy changes and never retries a failed PIN automatically.

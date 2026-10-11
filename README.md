@@ -106,3 +106,7 @@ Use [the PQC developer guide](docs/content/pqc.md), [operator runbook](docs/cont
 ## Probe algorithms
 
 Run `make probe` for live capabilities, visible key types and retained usage with readable classical/PQC names. Use `./scripts/probe-local.sh --json` for JSON, or `--token SERIAL` for an explicit private/secret metadata read with a hidden PIN prompt. The console has an **Algorithm probe** view. See [the guide](docs/content/probe.md) for inventory scope, buffer queries, legacy evidence and qualification.
+
+## Standalone external probe
+
+`make external-probe` builds `bin/hsm-probe`, an independent, standard-library-only HTTP(S) client. Run with `--credential-file PRIVATE_FILE` or `--credential-stdin`; use `--json` for metadata exports. It needs no Kubernetes, PKCS#11 module, database or server code at runtime. See [the external-client guide](docs/content/external-probe.md) for examples and evidence boundaries.

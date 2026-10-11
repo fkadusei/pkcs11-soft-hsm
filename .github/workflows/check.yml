@@ -17,6 +17,8 @@ jobs:
       - run: python scripts/generate_gateway.py --check && python scripts/generate_openapi.py --check && python scripts/build_docs.py --check
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
       - run: go test -race ./... && go vet ./...
+      - run: go test -race ./... && go vet ./... && mkdir -p ../../bin && CGO_ENABLED=0 go build -trimpath -o ../../bin/hsm-probe .
+        working-directory: clients/hsm-probe
       - run: npm ci && npm run build
         working-directory: web
       - run: docker build --build-arg SOFTHSM_SHA256=5ddc618a1cc4fd956eea4464fecc046514eda7e6c48630a36da26ae35c785d90 --target hsm -t hsm-lab/server:local .
@@ -24,6 +26,9 @@ jobs:
       - run: kind create cluster --name hsm-ci
       - run: HSM_KUBE_CONTEXT=kind-hsm-ci make deploy
       - run: make qualify && make qualify-pqc && ./scripts/qualify-probe-k8s.sh && python3 tests/policy-outage.py
+      - run: make start && python3 tests/qualify_external_probe.py --url http://127.0.0.1:8084
+      - run: make stop
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: qualification, path: outputs/}

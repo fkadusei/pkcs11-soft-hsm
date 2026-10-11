@@ -54,6 +54,10 @@
       [
         "errors",
         "Errors & concurrency"
+      ],
+      [
+        "external-probe",
+        "Standalone external probe"
       ]
     ]
   },

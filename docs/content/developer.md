@@ -49,3 +49,7 @@ Read [ML-KEM and ML-DSA](pqc.html), then run [lab 06](lab-pqc.html). Use ML-DSA 
 ## Discover algorithms and inspect evidence
 
 Use [the algorithm probe](probe.html) to inspect the live gateway capability list, key types and successful operation evidence. Keep mechanism availability, existing key metadata and observed execution separate. Read the query/legacy evidence boundaries before using usage counts as application assurance.
+
+## Integrate an external API probe
+
+Build `make external-probe` or copy the independent `clients/hsm-probe` Go module outside this checkout. The standalone binary uses only authenticated HTTP(S), with no module, engine or Kubernetes runtime dependency. [The external-client guide](external-probe.html) includes JSON integration examples, report validation, readable PQC names and verification steps. Keep API evidence scope and historical ambiguity in your downstream tool.

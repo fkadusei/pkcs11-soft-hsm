@@ -110,3 +110,7 @@ make check
 ```
 
 The live test requires exclusive lab access while it briefly changes policy and resets its changes. It creates and retires disposable test key objects; it does not perform backup activation or reset existing tokens. Read [verification](verification.html) for executed results and limitations.
+
+## Independent external API client
+
+`make external-probe` builds a separate standard-library-only host binary. It consumes this API directly, without Kubernetes, PKCS#11, SQLite or server-module dependencies. See [Standalone external probe](external-probe.html) for private credential input, JSON exports, TLS trust, authenticated inventory and verification. This complements the in-cluster `make probe` wrapper; both preserve the same evidence boundaries.
