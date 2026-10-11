@@ -11,7 +11,7 @@ CK_RV C_Initialize(void *init_args) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_Initialize(init_args);
   if (rv == CKR_OK) initialized = 1;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Finalize(void *reserved) {
@@ -23,7 +23,7 @@ CK_RV C_Finalize(void *reserved) {
   if (rv == CKR_OK) rv = backend->C_Finalize(reserved);
   if (rv == CKR_OK) initialized = 0;
   if (rv == CKR_OK) forget_session(0,1);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetInfo(struct _CK_INFO *info) {
@@ -34,7 +34,7 @@ CK_RV C_GetInfo(struct _CK_INFO *info) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetInfo(info);
   if (rv == CKR_OK) { info->cryptokiVersion.major = 3; info->cryptokiVersion.minor = 2; memset(info->libraryDescription, ' ', 32); memcpy(info->libraryDescription, "HSM Lab Policy Gateway", 22); }
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetFunctionList(struct _CK_FUNCTION_LIST **function_list) { if (!function_list) return CKR_ARGUMENTS_BAD; *function_list = &functions; return CKR_OK; }
@@ -45,7 +45,7 @@ CK_RV C_GetSlotList(unsigned char token_present, CK_SLOT_ID *slot_list, unsigned
   CK_RV rv = begin_call("C_GetSlotList", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetSlotList(token_present, slot_list, count);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetSlotInfo(CK_SLOT_ID slot_id, struct _CK_SLOT_INFO *info) {
@@ -56,7 +56,7 @@ CK_RV C_GetSlotInfo(CK_SLOT_ID slot_id, struct _CK_SLOT_INFO *info) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetSlotInfo(slot_id, info);
   if (rv == CKR_OK) info->flags &= ~CKF_HW_SLOT;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetTokenInfo(CK_SLOT_ID slot_id, struct _CK_TOKEN_INFO *info) {
@@ -67,7 +67,7 @@ CK_RV C_GetTokenInfo(CK_SLOT_ID slot_id, struct _CK_TOKEN_INFO *info) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetTokenInfo(slot_id, info);
   if (rv == CKR_OK) { info->flags &= ~CKF_PROTECTED_AUTHENTICATION_PATH; if (lease.locked) info->flags |= CKF_USER_PIN_LOCKED; }
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_WaitForSlotEvent(CK_FLAGS flags, CK_SLOT_ID *slot, void *reserved) {
@@ -77,7 +77,7 @@ CK_RV C_WaitForSlotEvent(CK_FLAGS flags, CK_SLOT_ID *slot, void *reserved) {
   CK_RV rv = begin_call("C_WaitForSlotEvent", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetMechanismList(CK_SLOT_ID slot_id, CK_MECHANISM_TYPE *mechanism_list, unsigned long *count) {
@@ -87,7 +87,7 @@ CK_RV C_GetMechanismList(CK_SLOT_ID slot_id, CK_MECHANISM_TYPE *mechanism_list, 
   CK_RV rv = begin_call("C_GetMechanismList", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = list_mechanisms(slot_id, mechanism_list, count, &lease);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetMechanismInfo(CK_SLOT_ID slot_id, CK_MECHANISM_TYPE type, struct _CK_MECHANISM_INFO *info) {
@@ -97,7 +97,7 @@ CK_RV C_GetMechanismInfo(CK_SLOT_ID slot_id, CK_MECHANISM_TYPE type, struct _CK_
   CK_RV rv = begin_call("C_GetMechanismInfo", slot_id, 0, type, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetMechanismInfo(slot_id, type, info);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_InitToken(CK_SLOT_ID slot_id, unsigned char *pin, unsigned long pin_len, unsigned char *label) {
@@ -107,7 +107,7 @@ CK_RV C_InitToken(CK_SLOT_ID slot_id, unsigned char *pin, unsigned long pin_len,
   CK_RV rv = begin_call("C_InitToken", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_InitToken(slot_id, pin, pin_len, label);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_InitPIN(CK_SESSION_HANDLE session, unsigned char *pin, unsigned long pin_len) {
@@ -117,7 +117,7 @@ CK_RV C_InitPIN(CK_SESSION_HANDLE session, unsigned char *pin, unsigned long pin
   CK_RV rv = begin_call("C_InitPIN", session_slot(session), session, operation_mechanism("C_InitPIN", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_InitPIN(session, pin, pin_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SetPIN(CK_SESSION_HANDLE session, unsigned char *old_pin, unsigned long old_len, unsigned char *new_pin, unsigned long new_len) {
@@ -128,7 +128,7 @@ CK_RV C_SetPIN(CK_SESSION_HANDLE session, unsigned char *old_pin, unsigned long 
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK && new_len < 8) rv = CKR_PIN_LEN_RANGE;
   if (rv == CKR_OK) rv = backend->C_SetPIN(session, old_pin, old_len, new_pin, new_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_OpenSession(CK_SLOT_ID slot_id, CK_FLAGS flags, void *application, CK_NOTIFY notify, CK_SESSION_HANDLE *session) {
@@ -138,7 +138,7 @@ CK_RV C_OpenSession(CK_SLOT_ID slot_id, CK_FLAGS flags, void *application, CK_NO
   CK_RV rv = begin_call("C_OpenSession", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_OpenSession(slot_id, flags, application, notify, session);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? *session : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? *session : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_CloseSession(CK_SESSION_HANDLE session) {
@@ -149,7 +149,7 @@ CK_RV C_CloseSession(CK_SESSION_HANDLE session) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_CloseSession(session);
   if (rv == CKR_OK) forget_session(session,0);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_CloseAllSessions(CK_SLOT_ID slot_id) {
@@ -160,7 +160,7 @@ CK_RV C_CloseAllSessions(CK_SLOT_ID slot_id) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_CloseAllSessions(slot_id);
   if (rv == CKR_OK) forget_closed_sessions();
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetSessionInfo(CK_SESSION_HANDLE session, struct _CK_SESSION_INFO *info) {
@@ -170,7 +170,7 @@ CK_RV C_GetSessionInfo(CK_SESSION_HANDLE session, struct _CK_SESSION_INFO *info)
   CK_RV rv = begin_call("C_GetSessionInfo", session_slot(session), session, operation_mechanism("C_GetSessionInfo", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetSessionInfo(session, info);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetOperationState(CK_SESSION_HANDLE session, unsigned char *operation_state, unsigned long *operation_state_len) {
@@ -180,7 +180,7 @@ CK_RV C_GetOperationState(CK_SESSION_HANDLE session, unsigned char *operation_st
   CK_RV rv = begin_call("C_GetOperationState", session_slot(session), session, operation_mechanism("C_GetOperationState", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SetOperationState(CK_SESSION_HANDLE session, unsigned char *operation_state, unsigned long operation_state_len, CK_OBJECT_HANDLE encryption_key, CK_OBJECT_HANDLE authentication_key) {
@@ -190,7 +190,7 @@ CK_RV C_SetOperationState(CK_SESSION_HANDLE session, unsigned char *operation_st
   CK_RV rv = begin_call("C_SetOperationState", session_slot(session), session, operation_mechanism("C_SetOperationState", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Login(CK_SESSION_HANDLE session, CK_USER_TYPE user_type, unsigned char *pin, unsigned long pin_len) {
@@ -200,7 +200,7 @@ CK_RV C_Login(CK_SESSION_HANDLE session, CK_USER_TYPE user_type, unsigned char *
   CK_RV rv = begin_call("C_Login", session_slot(session), session, operation_mechanism("C_Login", session), user_type, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_Login(session, user_type, pin, pin_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Logout(CK_SESSION_HANDLE session) {
@@ -210,7 +210,7 @@ CK_RV C_Logout(CK_SESSION_HANDLE session) {
   CK_RV rv = begin_call("C_Logout", session_slot(session), session, operation_mechanism("C_Logout", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_Logout(session);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_CreateObject(CK_SESSION_HANDLE session, struct _CK_ATTRIBUTE *templ, unsigned long count, CK_OBJECT_HANDLE *object) {
@@ -223,7 +223,7 @@ CK_RV C_CreateObject(CK_SESSION_HANDLE session, struct _CK_ATTRIBUTE *templ, uns
   rv = protect_template(templ, count, CKO_VENDOR_DEFINED, lease.extractable, 1, lease.imports, &protected, &protected_count);
   if (rv == CKR_OK) rv = backend->C_CreateObject(session, protected ? protected : templ, protected_count, object);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_CopyObject(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, struct _CK_ATTRIBUTE *templ, unsigned long count, CK_OBJECT_HANDLE *new_object) {
@@ -236,7 +236,7 @@ CK_RV C_CopyObject(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, struct _C
   rv = protect_template(templ, count, object_class(session, object), lease.extractable, 0, lease.imports, &protected, &protected_count);
   if (rv == CKR_OK) rv = backend->C_CopyObject(session, object, protected ? protected : templ, protected_count, new_object);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DestroyObject(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object) {
@@ -246,7 +246,7 @@ CK_RV C_DestroyObject(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object) {
   CK_RV rv = begin_call("C_DestroyObject", session_slot(session), session, operation_mechanism("C_DestroyObject", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_DestroyObject(session, object);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetObjectSize(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, unsigned long *size) {
@@ -256,7 +256,7 @@ CK_RV C_GetObjectSize(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, unsign
   CK_RV rv = begin_call("C_GetObjectSize", session_slot(session), session, operation_mechanism("C_GetObjectSize", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetObjectSize(session, object, size);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetAttributeValue(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, struct _CK_ATTRIBUTE *templ, unsigned long count) {
@@ -266,7 +266,7 @@ CK_RV C_GetAttributeValue(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, st
   CK_RV rv = begin_call("C_GetAttributeValue", session_slot(session), session, operation_mechanism("C_GetAttributeValue", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetAttributeValue(session, object, templ, count);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SetAttributeValue(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, struct _CK_ATTRIBUTE *templ, unsigned long count) {
@@ -280,7 +280,7 @@ CK_RV C_SetAttributeValue(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, st
   free(protected); protected = NULL; protected_count = count;
   if (rv == CKR_OK) rv = backend->C_SetAttributeValue(session, object, protected ? protected : templ, protected_count);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_FindObjectsInit(CK_SESSION_HANDLE session, struct _CK_ATTRIBUTE *templ, unsigned long count) {
@@ -290,7 +290,7 @@ CK_RV C_FindObjectsInit(CK_SESSION_HANDLE session, struct _CK_ATTRIBUTE *templ, 
   CK_RV rv = begin_call("C_FindObjectsInit", session_slot(session), session, operation_mechanism("C_FindObjectsInit", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_FindObjectsInit(session, templ, count);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_FindObjects(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE *object, unsigned long max_object_count, unsigned long *object_count) {
@@ -300,7 +300,7 @@ CK_RV C_FindObjects(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE *object, unsigne
   CK_RV rv = begin_call("C_FindObjects", session_slot(session), session, operation_mechanism("C_FindObjects", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_FindObjects(session, object, max_object_count, object_count);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_FindObjectsFinal(CK_SESSION_HANDLE session) {
@@ -310,7 +310,7 @@ CK_RV C_FindObjectsFinal(CK_SESSION_HANDLE session) {
   CK_RV rv = begin_call("C_FindObjectsFinal", session_slot(session), session, operation_mechanism("C_FindObjectsFinal", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_FindObjectsFinal(session);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_EncryptInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE key) {
@@ -321,7 +321,7 @@ CK_RV C_EncryptInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, 
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_EncryptInit(session, mechanism, key);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_EncryptInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Encrypt(CK_SESSION_HANDLE session, unsigned char *data, unsigned long data_len, unsigned char *encrypted_data, unsigned long *encrypted_data_len) {
@@ -332,7 +332,7 @@ CK_RV C_Encrypt(CK_SESSION_HANDLE session, unsigned char *data, unsigned long da
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Encrypt",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Encrypt(session, data, data_len, encrypted_data, encrypted_data_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, encrypted_data != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_EncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long part_len, unsigned char *encrypted_part, unsigned long *encrypted_part_len) {
@@ -343,7 +343,7 @@ CK_RV C_EncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned l
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_EncryptUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_EncryptUpdate(session, part, part_len, encrypted_part, encrypted_part_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_EncryptFinal(CK_SESSION_HANDLE session, unsigned char *last_encrypted_part, unsigned long *last_encrypted_part_len) {
@@ -354,7 +354,7 @@ CK_RV C_EncryptFinal(CK_SESSION_HANDLE session, unsigned char *last_encrypted_pa
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_EncryptFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_EncryptFinal(session, last_encrypted_part, last_encrypted_part_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, last_encrypted_part != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DecryptInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE key) {
@@ -365,7 +365,7 @@ CK_RV C_DecryptInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, 
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_DecryptInit(session, mechanism, key);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_DecryptInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Decrypt(CK_SESSION_HANDLE session, unsigned char *encrypted_data, unsigned long encrypted_data_len, unsigned char *data, unsigned long *data_len) {
@@ -376,7 +376,7 @@ CK_RV C_Decrypt(CK_SESSION_HANDLE session, unsigned char *encrypted_data, unsign
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Decrypt",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Decrypt(session, encrypted_data, encrypted_data_len, data, data_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, data != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DecryptUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_part, unsigned long encrypted_part_len, unsigned char *part, unsigned long *part_len) {
@@ -387,7 +387,7 @@ CK_RV C_DecryptUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_part, 
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DecryptUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DecryptUpdate(session, encrypted_part, encrypted_part_len, part, part_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DecryptFinal(CK_SESSION_HANDLE session, unsigned char *last_part, unsigned long *last_part_len) {
@@ -398,7 +398,7 @@ CK_RV C_DecryptFinal(CK_SESSION_HANDLE session, unsigned char *last_part, unsign
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DecryptFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DecryptFinal(session, last_part, last_part_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, last_part != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DigestInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism) {
@@ -409,7 +409,7 @@ CK_RV C_DigestInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_DigestInit(session, mechanism);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_DigestInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Digest(CK_SESSION_HANDLE session, unsigned char *data, unsigned long data_len, unsigned char *digest, unsigned long *digest_len) {
@@ -420,7 +420,7 @@ CK_RV C_Digest(CK_SESSION_HANDLE session, unsigned char *data, unsigned long dat
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Digest",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Digest(session, data, data_len, digest, digest_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, digest != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DigestUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long part_len) {
@@ -431,7 +431,7 @@ CK_RV C_DigestUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned lo
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DigestUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DigestUpdate(session, part, part_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DigestKey(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE key) {
@@ -442,7 +442,7 @@ CK_RV C_DigestKey(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE key) {
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DigestKey",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DigestKey(session, key);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DigestFinal(CK_SESSION_HANDLE session, unsigned char *digest, unsigned long *digest_len) {
@@ -453,7 +453,7 @@ CK_RV C_DigestFinal(CK_SESSION_HANDLE session, unsigned char *digest, unsigned l
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DigestFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DigestFinal(session, digest, digest_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, digest != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SignInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE key) {
@@ -465,7 +465,7 @@ CK_RV C_SignInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_
   if (rv == CKR_OK && mechanism && mechanism->mechanism == CKM_RSA_PKCS_PSS) { if (!mechanism->pParameter || mechanism->ulParameterLen != sizeof(CK_RSA_PKCS_PSS_PARAMS)) rv = CKR_MECHANISM_PARAM_INVALID; else { CK_RSA_PKCS_PSS_PARAMS_PTR p = mechanism->pParameter; if (!((p->hashAlg==CKM_SHA256 && p->mgf==CKG_MGF1_SHA256) || (p->hashAlg==CKM_SHA384 && p->mgf==CKG_MGF1_SHA384))) rv = CKR_MECHANISM_PARAM_INVALID; } }
   if (rv == CKR_OK) rv = backend->C_SignInit(session, mechanism, key);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_SignInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Sign(CK_SESSION_HANDLE session, unsigned char *data, unsigned long data_len, unsigned char *signature, unsigned long *signature_len) {
@@ -476,7 +476,7 @@ CK_RV C_Sign(CK_SESSION_HANDLE session, unsigned char *data, unsigned long data_
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Sign",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Sign(session, data, data_len, signature, signature_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, signature != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SignUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long part_len) {
@@ -487,7 +487,7 @@ CK_RV C_SignUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_SignUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_SignUpdate(session, part, part_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SignFinal(CK_SESSION_HANDLE session, unsigned char *signature, unsigned long *signature_len) {
@@ -498,7 +498,7 @@ CK_RV C_SignFinal(CK_SESSION_HANDLE session, unsigned char *signature, unsigned 
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_SignFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_SignFinal(session, signature, signature_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, signature != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SignRecoverInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE key) {
@@ -508,7 +508,7 @@ CK_RV C_SignRecoverInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechani
   CK_RV rv = begin_call("C_SignRecoverInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SignRecover(CK_SESSION_HANDLE session, unsigned char *data, unsigned long data_len, unsigned char *signature, unsigned long *signature_len) {
@@ -518,7 +518,7 @@ CK_RV C_SignRecover(CK_SESSION_HANDLE session, unsigned char *data, unsigned lon
   CK_RV rv = begin_call("C_SignRecover", session_slot(session), session, operation_mechanism("C_SignRecover", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_VerifyInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE key) {
@@ -530,7 +530,7 @@ CK_RV C_VerifyInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, C
   if (rv == CKR_OK && mechanism && mechanism->mechanism == CKM_RSA_PKCS_PSS) { if (!mechanism->pParameter || mechanism->ulParameterLen != sizeof(CK_RSA_PKCS_PSS_PARAMS)) rv = CKR_MECHANISM_PARAM_INVALID; else { CK_RSA_PKCS_PSS_PARAMS_PTR p = mechanism->pParameter; if (!((p->hashAlg==CKM_SHA256 && p->mgf==CKG_MGF1_SHA256) || (p->hashAlg==CKM_SHA384 && p->mgf==CKG_MGF1_SHA384))) rv = CKR_MECHANISM_PARAM_INVALID; } }
   if (rv == CKR_OK) rv = backend->C_VerifyInit(session, mechanism, key);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_VerifyInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_Verify(CK_SESSION_HANDLE session, unsigned char *data, unsigned long data_len, unsigned char *signature, unsigned long signature_len) {
@@ -541,7 +541,7 @@ CK_RV C_Verify(CK_SESSION_HANDLE session, unsigned char *data, unsigned long dat
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Verify",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Verify(session, data, data_len, signature, signature_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, 1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_VerifyUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long part_len) {
@@ -552,7 +552,7 @@ CK_RV C_VerifyUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned lo
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_VerifyUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_VerifyUpdate(session, part, part_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_VerifyFinal(CK_SESSION_HANDLE session, unsigned char *signature, unsigned long signature_len) {
@@ -563,7 +563,7 @@ CK_RV C_VerifyFinal(CK_SESSION_HANDLE session, unsigned char *signature, unsigne
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_VerifyFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_VerifyFinal(session, signature, signature_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, 1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_VerifyRecoverInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE key) {
@@ -573,7 +573,7 @@ CK_RV C_VerifyRecoverInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mecha
   CK_RV rv = begin_call("C_VerifyRecoverInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_VerifyRecover(CK_SESSION_HANDLE session, unsigned char *signature, unsigned long signature_len, unsigned char *data, unsigned long *data_len) {
@@ -583,7 +583,7 @@ CK_RV C_VerifyRecover(CK_SESSION_HANDLE session, unsigned char *signature, unsig
   CK_RV rv = begin_call("C_VerifyRecover", session_slot(session), session, operation_mechanism("C_VerifyRecover", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DigestEncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long part_len, unsigned char *encrypted_part, unsigned long *encrypted_part_len) {
@@ -593,7 +593,7 @@ CK_RV C_DigestEncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsi
   CK_RV rv = begin_call("C_DigestEncryptUpdate", session_slot(session), session, operation_mechanism("C_DigestEncryptUpdate", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DecryptDigestUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_part, unsigned long encrypted_part_len, unsigned char *part, unsigned long *part_len) {
@@ -603,7 +603,7 @@ CK_RV C_DecryptDigestUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_
   CK_RV rv = begin_call("C_DecryptDigestUpdate", session_slot(session), session, operation_mechanism("C_DecryptDigestUpdate", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SignEncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long part_len, unsigned char *encrypted_part, unsigned long *encrypted_part_len) {
@@ -613,7 +613,7 @@ CK_RV C_SignEncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsign
   CK_RV rv = begin_call("C_SignEncryptUpdate", session_slot(session), session, operation_mechanism("C_SignEncryptUpdate", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DecryptVerifyUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_part, unsigned long encrypted_part_len, unsigned char *part, unsigned long *part_len) {
@@ -623,7 +623,7 @@ CK_RV C_DecryptVerifyUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_
   CK_RV rv = begin_call("C_DecryptVerifyUpdate", session_slot(session), session, operation_mechanism("C_DecryptVerifyUpdate", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GenerateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, struct _CK_ATTRIBUTE *templ, unsigned long count, CK_OBJECT_HANDLE *key) {
@@ -637,7 +637,7 @@ CK_RV C_GenerateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, 
   if (rv == CKR_OK) rv = validate_generation(mechanism, templ, count);
   if (rv == CKR_OK) rv = backend->C_GenerateKey(session, mechanism, protected ? protected : templ, protected_count, key);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, 1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GenerateKeyPair(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, struct _CK_ATTRIBUTE *public_templ, unsigned long public_count, struct _CK_ATTRIBUTE *private_templ, unsigned long private_count, CK_OBJECT_HANDLE *public_key, CK_OBJECT_HANDLE *private_key) {
@@ -651,7 +651,7 @@ CK_RV C_GenerateKeyPair(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechani
   if (rv == CKR_OK) rv = validate_generation(mechanism, public_templ, public_count);
   if (rv == CKR_OK) rv = backend->C_GenerateKeyPair(session, mechanism, public_templ, public_count, protected ? protected : private_templ, protected_count, public_key, private_key);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, 1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_WrapKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE wrapping_key, CK_OBJECT_HANDLE key, unsigned char *wrapped_key, unsigned long *wrapped_key_len) {
@@ -661,7 +661,7 @@ CK_RV C_WrapKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_O
   CK_RV rv = begin_call("C_WrapKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_WrapKey(session, mechanism, wrapping_key, key, wrapped_key, wrapped_key_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, wrapped_key != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_UnwrapKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE unwrapping_key, unsigned char *wrapped_key, unsigned long wrapped_key_len, struct _CK_ATTRIBUTE *templ, unsigned long count, CK_OBJECT_HANDLE *key) {
@@ -674,7 +674,7 @@ CK_RV C_UnwrapKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK
   rv = protect_template(templ, count, CKO_SECRET_KEY, lease.extractable, 1, lease.imports, &protected, &protected_count);
   if (rv == CKR_OK) rv = backend->C_UnwrapKey(session, mechanism, unwrapping_key, wrapped_key, wrapped_key_len, protected ? protected : templ, protected_count, key);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, 1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DeriveKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE base_key, struct _CK_ATTRIBUTE *templ, unsigned long count, CK_OBJECT_HANDLE *key) {
@@ -687,7 +687,7 @@ CK_RV C_DeriveKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK
   rv = protect_template(templ, count, CKO_SECRET_KEY, lease.extractable, 0, lease.imports, &protected, &protected_count);
   if (rv == CKR_OK) rv = backend->C_DeriveKey(session, mechanism, base_key, protected ? protected : templ, protected_count, key);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, 1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_SeedRandom(CK_SESSION_HANDLE session, unsigned char *seed, unsigned long seed_len) {
@@ -697,7 +697,7 @@ CK_RV C_SeedRandom(CK_SESSION_HANDLE session, unsigned char *seed, unsigned long
   CK_RV rv = begin_call("C_SeedRandom", session_slot(session), session, operation_mechanism("C_SeedRandom", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GenerateRandom(CK_SESSION_HANDLE session, unsigned char *random_data, unsigned long random_len) {
@@ -707,7 +707,7 @@ CK_RV C_GenerateRandom(CK_SESSION_HANDLE session, unsigned char *random_data, un
   CK_RV rv = begin_call("C_GenerateRandom", session_slot(session), session, operation_mechanism("C_GenerateRandom", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GenerateRandom(session, random_data, random_len);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetFunctionStatus(CK_SESSION_HANDLE session) {
@@ -717,7 +717,7 @@ CK_RV C_GetFunctionStatus(CK_SESSION_HANDLE session) {
   CK_RV rv = begin_call("C_GetFunctionStatus", session_slot(session), session, operation_mechanism("C_GetFunctionStatus", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetFunctionStatus(session);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_CancelFunction(CK_SESSION_HANDLE session) {
@@ -727,7 +727,7 @@ CK_RV C_CancelFunction(CK_SESSION_HANDLE session) {
   CK_RV rv = begin_call("C_CancelFunction", session_slot(session), session, operation_mechanism("C_CancelFunction", session), -1, &lease);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_CancelFunction(session);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_GetInterfaceList(struct CK_INTERFACE *interfaces_list, unsigned long *count) { if (!count) return CKR_ARGUMENTS_BAD; CK_ULONG capacity=*count; *count=3; if (!interfaces_list) return CKR_OK; if (capacity<3) return CKR_BUFFER_TOO_SMALL; memcpy(interfaces_list,interfaces,sizeof(interfaces)); return CKR_OK; }
@@ -765,7 +765,7 @@ CK_RV C_EncapsulateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanis
   if (rv == CKR_OK) rv = validate_kem(mechanism, templ, count);
   if (rv == CKR_OK) rv = encapsulate(session, mechanism, public_key, protected ? protected : templ, protected_count, ciphertext, ciphertext_len, key_ptr);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, ciphertext != NULL);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_DecapsulateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE private_key, struct _CK_ATTRIBUTE *templ, unsigned long count, unsigned char *ciphertext, unsigned long ciphertext_len, CK_OBJECT_HANDLE *key_ptr) {
@@ -779,7 +779,7 @@ CK_RV C_DecapsulateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanis
   if (rv == CKR_OK) rv = validate_kem(mechanism, templ, count);
   if (rv == CKR_OK) rv = backend32->C_DecapsulateKey(session, mechanism, private_key, protected ? protected : templ, protected_count, ciphertext, ciphertext_len, key_ptr);
   free(protected);
-  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0);
+  rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, 1);
   pthread_mutex_unlock(&lock); return rv;
 }
 CK_RV C_VerifySignatureInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_OBJECT_HANDLE key, unsigned char *signature, unsigned long signature_len) { return CKR_FUNCTION_NOT_SUPPORTED; }

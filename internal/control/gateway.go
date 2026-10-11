@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"example.com/soft-hsm/internal/p11"
@@ -85,12 +86,24 @@ func (g *Gateway) Ready() bool {
 func RunWorker(r p11.Request) (json.RawMessage, error) {
 	return runWorkerConfig(r, "")
 }
+func RunProbeWorker(r p11.Request) (json.RawMessage, error) {
+	return runWorkerTimeout(r, "", 45*time.Second)
+}
 func runWorkerConfig(r p11.Request, config string) (json.RawMessage, error) {
+	return runWorkerTimeout(r, config, 0)
+}
+func runWorkerTimeout(r p11.Request, config string, timeout time.Duration) (json.RawMessage, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(self, "worker")
+	ctx := context.Background()
+	if timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
+	cmd := exec.CommandContext(ctx, self, "worker")
 	cmd.Env = append(os.Environ(), "HSM_CALLER=management")
 	if config != "" {
 		cmd.Env = append(cmd.Env, "SOFTHSM2_CONF="+config)
@@ -102,6 +115,9 @@ func runWorkerConfig(r p11.Request, config string) (json.RawMessage, error) {
 	go func() { defer in.Close(); _ = json.NewEncoder(in).Encode(r) }()
 	output, err := cmd.Output()
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, errors.New("probe worker timed out; inspect audit before retrying")
+		}
 		return nil, fmt.Errorf("PKCS#11 worker unavailable")
 	}
 	var result struct {

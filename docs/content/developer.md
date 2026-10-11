@@ -45,3 +45,7 @@ The hardware migration exercise changes module configuration and requalifies mec
 ## Add post-quantum workflows
 
 Read [ML-KEM and ML-DSA](pqc.html), then run [lab 06](lab-pqc.html). Use ML-DSA for signatures and ML-KEM for key establishment. Verify signature failures and key-confirmation mismatches as well as successful results. The Python native 3.2 example is the qualified application path; Go management generation does not imply that the existing Go or Java application examples support PQC.
+
+## Discover algorithms and inspect evidence
+
+Use [the algorithm probe](probe.html) to inspect the live gateway capability list, key types and successful operation evidence. Keep mechanism availability, existing key metadata and observed execution separate. Read the query/legacy evidence boundaries before using usage counts as application assurance.

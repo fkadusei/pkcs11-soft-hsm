@@ -146,11 +146,12 @@ static CK_RV begin_call(const char *fn, CK_SLOT_ID slot, CK_SESSION_HANDLE sessi
   cJSON_Delete(reply); return result;
 }
 
-static CK_RV finish_call(Lease *lease, CK_RV result, unsigned long extra) {
+static CK_RV finish_call(Lease *lease, CK_RV result, unsigned long extra, int executed) {
   if (lease->fd < 0) return CKR_DEVICE_ERROR;
   cJSON *msg = cJSON_CreateObject();
   cJSON_AddNumberToObject(msg, "rv", result);
   cJSON_AddNumberToObject(msg, "extra", extra);
+  if (result == CKR_OK && executed >= 0) cJSON_AddBoolToObject(msg,"executed",executed);
   int sent = send_json(lease->fd, msg); cJSON_Delete(msg);
   cJSON *reply = sent ? receive_json(lease->fd) : NULL;
   cJSON *rv = reply ? cJSON_GetObjectItem(reply, "rv") : NULL;

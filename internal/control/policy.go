@@ -30,8 +30,9 @@ type Reply struct {
 	Locked           bool     `json:"locked"`
 }
 type Result struct {
-	RV    uint64 `json:"rv"`
-	Extra uint64 `json:"extra"`
+	RV       uint64 `json:"rv"`
+	Extra    uint64 `json:"extra"`
+	Executed *bool  `json:"executed,omitempty"`
 }
 
 func (s *Store) ServePolicy(path string) (net.Listener, error) {
@@ -221,7 +222,7 @@ func (s *Store) policyConnection(conn net.Conn) {
 		}
 	}
 	if err == nil {
-		err = s.Complete(id, "completed", result.RV, "")
+		err = s.CompleteExecution(id, "completed", result.RV, "", result.Executed)
 	}
 	if err != nil {
 		_ = json.NewEncoder(conn).Encode(Reply{RV: pkcs11.CKR_DEVICE_ERROR})

@@ -35,6 +35,9 @@ type Key struct {
 	Label        string `json:"label"`
 	Class        string `json:"class"`
 	Type         uint   `json:"type"`
+	Algorithm    string `json:"algorithm,omitempty"`
+	Bits         uint   `json:"bits,omitempty"`
+	Curve        string `json:"curve,omitempty"`
 	Sensitive    bool   `json:"sensitive"`
 	Extractable  bool   `json:"extractable"`
 	Token        bool   `json:"token"`
@@ -88,6 +91,9 @@ func Run(r Request) (any, error) {
 			chosen = slot
 			found = true
 		}
+	}
+	if r.Action == "probe" {
+		return discover(p, slots, tokens)
 	}
 	if r.Action == "tokens" {
 		return tokens, nil
@@ -217,77 +223,20 @@ func Run(r Request) (any, error) {
 			}
 			attrs = append(attrs, pkcs11.NewAttribute(pkcs11.CKA_ID, id))
 		}
-		if err = p.FindObjectsInit(h, attrs); err != nil {
-			return nil, err
+		objects, e := findObjects(p, h, attrs)
+		if e != nil {
+			return nil, e
 		}
-		objects := []pkcs11.ObjectHandle{}
-		for {
-			batch, _, e := p.FindObjects(h, 64)
-			if e != nil {
-				_ = p.FindObjectsFinal(h)
-				return nil, e
-			}
-			objects = append(objects, batch...)
-			if len(batch) == 0 {
-				break
-			}
-			if len(objects) > 10000 {
-				_ = p.FindObjectsFinal(h)
-				return nil, errors.New("inventory limit exceeded")
-			}
-		}
-		if err = p.FindObjectsFinal(h); err != nil {
-			return nil, err
-		}
-		keys := []Key{}
-		for _, obj := range objects {
-			if r.Action == "destroy" {
+		if r.Action == "destroy" {
+			for _, obj := range objects {
 				if err = p.DestroyObject(h, obj); err != nil {
 					return nil, err
 				}
-				continue
 			}
-			val, e := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_CLASS, nil), pkcs11.NewAttribute(pkcs11.CKA_ID, nil), pkcs11.NewAttribute(pkcs11.CKA_LABEL, nil)})
-			if e != nil {
-				return nil, e
-			}
-			klass := Number(val[0].Value)
-			name := map[uint]string{pkcs11.CKO_PUBLIC_KEY: "public", pkcs11.CKO_PRIVATE_KEY: "private", pkcs11.CKO_SECRET_KEY: "secret", pkcs11.CKO_CERTIFICATE: "certificate", pkcs11.CKO_DATA: "data"}[klass]
-			k := Key{Class: name, ID: hex.EncodeToString(val[1].Value), Label: string(val[2].Value), Token: true}
-			if klass == pkcs11.CKO_PRIVATE_KEY || klass == pkcs11.CKO_SECRET_KEY || klass == pkcs11.CKO_PUBLIC_KEY {
-				typ, e := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, nil)})
-				if e == nil {
-					k.Type = Number(typ[0].Value)
-					if k.Type == 0x49 || k.Type == 0x4a {
-						params, pe := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(0x61d, nil)})
-						if pe != nil {
-							return nil, pe
-						}
-						names := []string{"", "512", "768", "1024"}
-						if k.Type == 0x4a {
-							names = []string{"", "44", "65", "87"}
-						}
-						index := Number(params[0].Value)
-						if index < uint(len(names)) {
-							k.ParameterSet = names[index]
-						}
-					}
-				}
-			}
-			if klass == pkcs11.CKO_PRIVATE_KEY || klass == pkcs11.CKO_SECRET_KEY {
-				v, e := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_SENSITIVE, nil), pkcs11.NewAttribute(pkcs11.CKA_EXTRACTABLE, nil)})
-				if e != nil {
-					return nil, e
-				}
-				k.Sensitive = len(v[0].Value) > 0 && v[0].Value[0] != 0
-				k.Extractable = len(v[1].Value) > 0 && v[1].Value[0] != 0
-			}
-			keys = append(keys, k)
-		}
-		if r.Action == "destroy" {
 			return map[string]int{"destroyed": len(objects)}, nil
 		}
-		return keys, nil
+		return readKeys(p, h, objects)
+
 	default:
 		return nil, fmt.Errorf("unsupported worker action")
 	}

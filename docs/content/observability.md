@@ -62,3 +62,7 @@ This samples availability for roughly one minute. Omit `--count` to keep observi
 ## Diagnose without erasing evidence
 
 If Docker is unavailable, start it. If the original cluster is missing, preserve and investigate its storage before recreating anything. If the PVC is not Bound or `tokens.previous` remains after interrupted recovery, use the storage/recovery runbooks. An unavailable website never authorizes deleting its namespace, claim, or keys.
+
+## Algorithm discovery and usage evidence
+
+`make probe` reads live mechanisms, visible key types and usage across retained audit history. `./scripts/probe-local.sh --json` produces a named report for automation. See [Algorithm probe](probe.html) for authenticated inventory, query exclusion and failure behavior.

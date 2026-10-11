@@ -45,3 +45,9 @@ Retain the exact output and image IDs after a successful run. Repeat relevant ch
 ## PQC engine regression
 
 The pinned PQC engine and transport passed all 11 classical acceptance groups on Linux ARM64 in the isolated qualification namespace. This includes OpenSC, Python, Go and Java signing, independently verified RSA/EC results, AES-GCM rejection, wrapping, PIN lockout, policy enforcement, encrypted recovery and native ABI checks. See [PQC verification](pqc-verification.html) for the four additional groups and remaining profiles. The older classical evidence above is retained as historical evidence; current PQC and regression runs appear separately in the register.
+
+## Algorithm probe qualification
+
+The live probe checks passed on Linux ARM64 in a disposable namespace: named classical/PQC discovery, public versus authenticated inventory, key sizes/curves/parameter sets, real signing/KEM execution versus length queries, aggregation beyond 250 records, policy filtering, auditor read/denial and outage errors. All 11 classical and four PQC acceptance groups passed after the audit/inventory changes.
+
+Browser checks passed for names, token filtering, authenticated metadata, PIN clearing, JSON download, no-login scope on refresh, explicit stale-snapshot errors, 390-pixel layout and persistent themes. The scoped browser adapter forwarded only probe reads for disposable test keys. Source checks cover additive migration, historical ambiguity, unknown identifiers and stdin-only PIN handling. The [probe guide](probe.html) documents boundaries and commands; the [evidence register](assets/qualification.json) records the run metadata.

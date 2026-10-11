@@ -69,3 +69,7 @@ python3 tests/lifecycle_smoke.py
 ```
 
 The smoke test briefly stops this lab, restarts it in a finally block, and checks the same PVC and token identities. It also terminates only the verified owned port-forward child to prove reconnection. Run it when temporary downtime is acceptable.
+
+## Probe the resumed lab
+
+After `make start` and `make status`, run `make probe` to inspect live mechanisms and retained algorithm evidence. The script uses the saved context and in-cluster API, so it works even when only the laptop-side website connection is unavailable. See [Algorithm probe](probe.html).

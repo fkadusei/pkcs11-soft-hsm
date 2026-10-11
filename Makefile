@@ -1,4 +1,4 @@
-.PHONY: images deploy serve start stop status diagnose logs events resources audit monitor qualify foundation docs check test build cli
+.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc foundation docs check test build cli
 
 images:
 	./scripts/build-images.sh
@@ -22,6 +22,8 @@ resources:
 	./scripts/resources-local.sh
 audit:
 	./scripts/audit-local.sh
+probe:
+	./scripts/probe-local.sh
 monitor:
 	./scripts/monitor-local.sh
 qualify:
@@ -34,10 +36,10 @@ docs:
 	python3 scripts/generate_openapi.py
 	.lab/docs-venv/bin/python scripts/build_docs.py
 test:
-	python3 -m unittest discover -s tests -p 'test_labctl.py'
+	python3 -m unittest discover -s tests -p 'test_*.py'
 	go test -race ./...
 check:
-	python3 -m unittest discover -s tests -p 'test_labctl.py'
+	python3 -m unittest discover -s tests -p 'test_*.py'
 	python3 scripts/generate_gateway.py --check
 	python3 scripts/generate_openapi.py --check
 	.lab/docs-venv/bin/python scripts/build_docs.py --check

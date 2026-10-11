@@ -66,3 +66,7 @@ For transient secret-bearing bodies, use a private file or stdin (`-`). Never pl
 401 means authentication is missing or invalid. 403 means authority or browser-origin policy denied the operation. 400/415 indicate request shape or content type problems. 409 indicates a conflict, including active calls during a policy update. 422 contains a bounded engine or recovery error. 503 indicates an unavailable dependency or incomplete acknowledgement.
 
 After a mutation's uncertain failure, inspect audit and durable state before retrying. An HTTP error is not proof that a cryptographic side effect did not occur.
+
+## Algorithm probe API
+
+`GET /api/v1/probe` permits read roles, including auditors. `POST /api/v1/probe` requires an operating role and `{ "token": "SERIAL", "pin": "USER_PIN" }`; it authenticates that token for safe key metadata. Both return named live capabilities, scoped key-type counts and full-history algorithm-use aggregates. See [the probe guide](probe.html) and the OpenAPI schema. `hsmctl probe` emits the public report.

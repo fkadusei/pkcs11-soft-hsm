@@ -36,3 +36,7 @@ Monitor the pod and PVC, qualify the storage class, retain externally recoverabl
 ## Operate post-quantum keys
 
 Follow [PQC operations](pqc-operations.html) to upgrade the pinned engine and transport, explicitly enable mechanisms on an existing store, generate keys with named parameter sets, and prove encrypted recovery. Preserve the current PVC, roles and restrictive attributes. Use [PQC verification](pqc-verification.html) before activating a persistent application key.
+
+## Inspect algorithm inventory and use
+
+Run `make probe` or open **Algorithm probe** in the console. [The probe guide](probe.html) covers private PIN input, public versus authenticated inventory, named PQC mechanisms, full-history usage and uncertain outcomes. Use it alongside qualification and key-rotation evidence.

@@ -40,3 +40,7 @@ A maintenance barrier prevents new engine operations, drains active leases, and 
 ## Extension boundaries
 
 Kubernetes is a deployment platform here, not an HSM cluster. Quorum, replicated storage, and network transport require further qualification; the current file store and Unix socket do not establish them implicitly.
+
+## Probe observations and execution evidence
+
+The shared probe API performs discovery and object-metadata reads through isolated policy-gateway workers. Optional private/secret inventory requires an operating role and a transient user PIN. A named catalog describes identifiers without establishing their availability. Usage aggregates all retained audit history using final/single-part operation functions. New completion metadata distinguishes successful execution from output-length queries; an additive SQLite migration preserves older ambiguity rather than fabricating it. See [Algorithm probe](probe.html).

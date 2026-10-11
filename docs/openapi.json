@@ -26,6 +26,390 @@
         "in": "cookie",
         "name": "hsm_session"
       }
+    },
+    "schemas": {
+      "ProbeMechanism": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hex": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pkcs11": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hex",
+          "name",
+          "pkcs11",
+          "family",
+          "profile"
+        ],
+        "additionalProperties": false
+      },
+      "ProbeCapability": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hex": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pkcs11": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "engine_min_key_size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "engine_max_key_size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "hex",
+          "name",
+          "pkcs11",
+          "family",
+          "profile",
+          "engine_min_key_size",
+          "engine_max_key_size",
+          "operations"
+        ],
+        "additionalProperties": false
+      },
+      "ProbeKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "type": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "bits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "curve": {
+            "type": "string"
+          },
+          "parameter_set": {
+            "type": "string"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "extractable": {
+            "type": "boolean"
+          },
+          "token": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "class",
+          "type",
+          "sensitive",
+          "extractable",
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "ProbeKeyCount": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "type": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "bits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "curve": {
+            "type": "string"
+          },
+          "parameter_set": {
+            "type": "string"
+          },
+          "objects": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "token",
+          "type",
+          "algorithm",
+          "class",
+          "objects"
+        ],
+        "additionalProperties": false
+      },
+      "ProbeUsageEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hex": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pkcs11": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "function": {
+            "type": "string"
+          },
+          "confirmed_executions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "legacy_inferred_executions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "historical_unclassified_calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "buffer_queries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "denied_calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed_calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unresolved_calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_successful_call": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hex",
+          "name",
+          "pkcs11",
+          "family",
+          "profile",
+          "token",
+          "function",
+          "confirmed_executions",
+          "legacy_inferred_executions",
+          "historical_unclassified_calls",
+          "buffer_queries",
+          "denied_calls",
+          "failed_calls",
+          "unresolved_calls",
+          "last_successful_call"
+        ],
+        "additionalProperties": false
+      },
+      "ProbeToken": {
+        "type": "object",
+        "properties": {
+          "serial": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "initialized": {
+            "type": "boolean"
+          },
+          "flags": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mechanisms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProbeCapability"
+            }
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProbeKey"
+            }
+          },
+          "inventory_scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "serial",
+          "label",
+          "initialized",
+          "flags",
+          "mechanisms",
+          "keys",
+          "inventory_scope"
+        ],
+        "additionalProperties": false
+      },
+      "ProbeUsage": {
+        "type": "object",
+        "properties": {
+          "through_audit_id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "retained_records": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "first_record_at": {
+            "type": "string"
+          },
+          "last_record_at": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProbeUsageEntry"
+            }
+          }
+        },
+        "required": [
+          "through_audit_id",
+          "retained_records",
+          "first_record_at",
+          "last_record_at",
+          "entries"
+        ],
+        "additionalProperties": false
+      },
+      "ProbeReport": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProbeToken"
+            }
+          },
+          "policy_mechanisms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProbeMechanism"
+            }
+          },
+          "key_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProbeKeyCount"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/ProbeUsage"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "generated_at",
+          "engine",
+          "tokens",
+          "policy_mechanisms",
+          "key_types",
+          "usage",
+          "notes"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "paths": {
@@ -786,6 +1170,100 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/probe": {
+      "get": {
+        "summary": "GET probe",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Named live capabilities, scoped key metadata and all-retained-history use; execution/query/historical ambiguity counts are separate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProbeReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST probe",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Named live capabilities, scoped key metadata and all-retained-history use; execution/query/historical ambiguity counts are separate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProbeReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "token",
+                  "pin"
+                ]
               }
             }
           }

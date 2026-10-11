@@ -42,3 +42,7 @@ The gateway remembers the mechanism selected by each successful operation initia
 ## Post-quantum interface and policy
 
 See [the PQC developer guide](pqc.html) for numerical mechanism IDs, parameter-set attributes, ciphertext buffers and key-confirmation behavior. Existing policy lists are preserved across upgrade. [Operators explicitly enable](pqc-operations.html) the four new mechanisms. HashML-DSA and protocol integrations remain unqualified.
+
+## Named probe reports
+
+Use `make probe` or **Algorithm probe** in the console to read classical/PQC mechanism names, key types and retained use. Engine ranges do not override the qualified gateway profile. [The probe guide](probe.html) explains buffer-query exclusion and historical ambiguity.

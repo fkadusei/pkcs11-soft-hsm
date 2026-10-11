@@ -45,3 +45,7 @@ ML-DSA examples use pure ML-DSA with an empty additional context. HashML-DSA, no
 Require changed-message and changed-signature ML-DSA verification to fail. For ML-KEM, a changed ciphertext of the correct length can be accepted through **implicit rejection**, producing a different secret. Confirm that its HMAC challenge differs; do not expect every damaged ciphertext to return an error. Invalid lengths, wrong key handles and weakened secret templates must fail. In a real protocol, authentication and key confirmation determine whether the peer and established key are acceptable.
 
 See [PQC evidence](pqc-verification.html) for the executed tests and remaining qualification boundaries.
+
+## Probe PQC availability and use
+
+`make probe` decodes ML-KEM/ML-DSA names even when bundled OpenSC displays hexadecimal identifiers. The console probe also shows existing key parameter sets. Audit mechanism IDs alone cannot identify those sets. See [Algorithm probe](probe.html) for exact evidence boundaries.

@@ -91,6 +91,10 @@
       [
         "observability",
         "Diagnosis & observability"
+      ],
+      [
+        "probe",
+        "Algorithm probe"
       ]
     ]
   },

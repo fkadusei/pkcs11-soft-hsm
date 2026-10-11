@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 source=(root/'internal/control/http.go').read_text()
 routes=re.findall(r's\.route\(mux,\s*"(GET|POST|PUT|DELETE) ([^"]+)",\s*"([^"]+)"',source)
 shapes={
+ '/api/v1/probe':{'token':'string','pin':'string'},
  '/api/v1/tokens':{'label':'string','pin':'string','so_pin':'string'},
  '/api/v1/tokens/{serial}/reset':{'label':'string','pin':'string','so_pin':'string','confirm':'string'},
  '/api/v1/tokens/{serial}/pin':{'pin':'string','new_pin':'string'},
@@ -32,6 +33,30 @@ for method,path,permission in routes:
   op['requestBody']={'required':True,'content':{'application/json':{'schema':{'type':'object','additionalProperties':False,'properties':props}}}}
  if method=='POST' and path=='/api/v1/identities':op['responses']['201']={'description':'Created identity and one-time management credential'};op['responses'].pop('200')
  spec['paths'].setdefault(path,{})[method.lower()]=op
+# Explicit probe response schemas describe evidence boundaries, not just routes.
+def obj(properties,required=()):
+ return {'type':'object','properties':properties,'required':list(required),'additionalProperties':False}
+def arr(items):return {'type':'array','items':items}
+def ref(name):return {'$ref':'#/components/schemas/'+name}
+string={'type':'string'};integer={'type':'integer','minimum':0};boolean={'type':'boolean'}
+mechanism={name:(integer if name=='id' else string) for name in ('id','hex','name','pkcs11','family','profile')}
+capability={**mechanism,'engine_min_key_size':integer,'engine_max_key_size':integer,'operations':arr(string)}
+key={'id':string,'label':string,'class':string,'type':integer,'algorithm':string,'bits':integer,'curve':string,'parameter_set':string,'sensitive':boolean,'extractable':boolean,'token':boolean}
+key_count={name:(integer if name in ('type','bits','objects') else string) for name in ('token','type','algorithm','class','bits','curve','parameter_set','objects')}
+usage={**mechanism,**{name:(string if name in ('token','function','last_successful_call') else integer) for name in ('token','function','confirmed_executions','legacy_inferred_executions','historical_unclassified_calls','buffer_queries','denied_calls','failed_calls','unresolved_calls','last_successful_call')}}
+spec['components']['schemas']={
+ 'ProbeMechanism':obj(mechanism,mechanism.keys()),
+ 'ProbeCapability':obj(capability,capability.keys()),
+ 'ProbeKey':obj(key,('id','label','class','type','sensitive','extractable','token')),
+ 'ProbeKeyCount':obj(key_count,('token','type','algorithm','class','objects')),
+ 'ProbeUsageEntry':obj(usage,usage.keys()),
+ 'ProbeToken':obj({'serial':string,'label':string,'initialized':boolean,'flags':integer,'mechanisms':arr(ref('ProbeCapability')),'keys':arr(ref('ProbeKey')),'inventory_scope':string},('serial','label','initialized','flags','mechanisms','keys','inventory_scope')),
+ 'ProbeUsage':obj({'through_audit_id':integer,'retained_records':integer,'first_record_at':string,'last_record_at':string,'entries':arr(ref('ProbeUsageEntry'))},('through_audit_id','retained_records','first_record_at','last_record_at','entries')),
+ 'ProbeReport':obj({'version':integer,'generated_at':string,'engine':string,'tokens':arr(ref('ProbeToken')),'policy_mechanisms':arr(ref('ProbeMechanism')),'key_types':arr(ref('ProbeKeyCount')),'usage':ref('ProbeUsage'),'notes':arr(string)},('version','generated_at','engine','tokens','policy_mechanisms','key_types','usage','notes')),
+}
+for method in ('get','post'):
+ spec['paths']['/api/v1/probe'][method]['responses']['200']={'description':'Named live capabilities, scoped key metadata and all-retained-history use; execution/query/historical ambiguity counts are separate.','content':{'application/json':{'schema':ref('ProbeReport')}}}
+spec['paths']['/api/v1/probe']['post']['requestBody']['content']['application/json']['schema']['required']=['token','pin']
 spec['paths']['/api/v1/session']['post']={'summary':'Open a 30-minute browser session','security':[],'description':'Requires same-origin Origin header and management credential. Returns principal and sets HttpOnly SameSite=Strict cookie. Local HTTP port forwarding is the first-release deployment.','requestBody':{'required':True,'content':{'application/json':{'schema':{'type':'object','required':['token'],'properties':{'token':{'type':'string','writeOnly':True}},'additionalProperties':False}}}},'responses':{'200':{'description':'Principal and session cookie'},'401':{'description':'Invalid credential'},'403':{'description':'Origin rejected'}}}
 text=json.dumps(spec,indent=2)+'\n';target=root/'docs/openapi.json'
 if '--check' in __import__('sys').argv:

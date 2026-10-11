@@ -102,3 +102,7 @@ The vendored PKCS#11 header retains its upstream license. Dependency notices and
 ## Post-quantum learning path
 
 Use [the PQC developer guide](docs/content/pqc.md), [operator runbook](docs/content/pqc-operations.md), and [runnable lab](docs/content/lab-pqc.md). Run `make qualify-pqc` during exclusive lab access. The legacy interface remains available; KEM operations use the enforced PKCS#11 3.2 subset. Existing policies require explicit enablement. Exact source revisions and checksums are in `deploy/versions.env`.
+
+## Probe algorithms
+
+Run `make probe` for live capabilities, visible key types and retained usage with readable classical/PQC names. Use `./scripts/probe-local.sh --json` for JSON, or `--token SERIAL` for an explicit private/secret metadata read with a hidden PIN prompt. The console has an **Algorithm probe** view. See [the guide](docs/content/probe.md) for inventory scope, buffer queries, legacy evidence and qualification.

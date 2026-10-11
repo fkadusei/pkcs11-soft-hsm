@@ -25,7 +25,7 @@ def cleanup():
     except Exception:pass
 atexit.register(cleanup)
 for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *_:sys.exit(0))
-allowed={'/api/v1/me','/api/v1/status','/api/v1/tokens','/api/v1/audit','/api/v1/policy','/api/v1/identities','/api/v1/labs'}
+allowed={'/api/v1/me','/api/v1/status','/api/v1/tokens','/api/v1/audit','/api/v1/policy','/api/v1/identities','/api/v1/labs','/api/v1/probe'}
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_GET(self):

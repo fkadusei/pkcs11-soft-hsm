@@ -368,6 +368,8 @@ func (s *Server) Handler() http.Handler {
 		}
 		respond(w, 200, map[string]bool{"restarted": true})
 	})
+	s.route(mux, "GET /api/v1/probe", "read", s.probe)
+	s.route(mux, "POST /api/v1/probe", "operate", s.probe)
 	s.route(mux, "GET /api/v1/audit", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		events, err := s.Store.Events(250)
 		if err != nil {

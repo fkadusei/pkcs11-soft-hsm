@@ -38,13 +38,13 @@ func main() {
 		return
 	}
 	if len(args) < 1 {
-		fmt.Fprintln(os.Stderr, "usage: hsmctl [--url URL --token-file FILE] status|tokens|audit|policy|identities|labs|request METHOD /api/v1/PATH [JSON-FILE|-]\n       hsmctl recovery-key PRIVATE-FILE\nBodies come from files or stdin; credentials and PINs never belong in command arguments.")
+		fmt.Fprintln(os.Stderr, "usage: hsmctl [--url URL --token-file FILE] status|tokens|probe|audit|policy|identities|labs|request METHOD /api/v1/PATH [JSON-FILE|-]\n       hsmctl recovery-key PRIVATE-FILE\nBodies come from files or stdin; credentials and PINs never belong in command arguments.")
 		os.Exit(2)
 	}
 	method, path := "GET", "/api/v1/"+args[0]
 	var body []byte
 	switch args[0] {
-	case "status", "tokens", "audit", "policy", "identities", "labs":
+	case "status", "tokens", "probe", "audit", "policy", "identities", "labs":
 	case "request":
 		if len(args) < 3 || len(args) > 4 {
 			fatal(fmt.Errorf("request requires METHOD PATH and optional JSON file"))

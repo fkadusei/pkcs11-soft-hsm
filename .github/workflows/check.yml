@@ -15,7 +15,7 @@ jobs:
         with: {python-version: '3.13'}
       - run: python -m pip install -r requirements-docs.txt
       - run: python scripts/generate_gateway.py --check && python scripts/generate_openapi.py --check && python scripts/build_docs.py --check
-      - run: python3 -m unittest discover -s tests -p 'test_labctl.py'
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
       - run: go test -race ./... && go vet ./...
       - run: npm ci && npm run build
         working-directory: web
@@ -23,7 +23,7 @@ jobs:
       - run: docker build --build-arg SOFTHSM_SHA256=5ddc618a1cc4fd956eea4464fecc046514eda7e6c48630a36da26ae35c785d90 --target client -t hsm-lab/client:local .
       - run: kind create cluster --name hsm-ci
       - run: HSM_KUBE_CONTEXT=kind-hsm-ci make deploy
-      - run: make qualify && make qualify-pqc && python3 tests/policy-outage.py
+      - run: make qualify && make qualify-pqc && ./scripts/qualify-probe-k8s.sh && python3 tests/policy-outage.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: qualification, path: outputs/}

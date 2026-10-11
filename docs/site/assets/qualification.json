@@ -125,5 +125,71 @@
     "all parameter-set selector choices and form reset",
     "PQC inventory types, parameter sets and sensitive/non-extractable private attributes",
     "PIN inputs empty after submission"
-  ]
+  ],
+  "algorithm_probe": {
+    "qualification": {
+      "engine": "SoftHSM 2.7.0+pqc.9ad87341",
+      "architecture": "aarch64",
+      "time": "2026-10-11T02:24:01Z",
+      "checks": [
+        "classical/PQC live discovery names",
+        "public/authenticated inventory scopes",
+        "key metadata parameters",
+        "query/execution counters",
+        "all-retained-history aggregation",
+        "policy filtering",
+        "auditor read/denial",
+        "no PIN or credential in reports",
+        "fail-closed discovery outage"
+      ]
+    },
+    "classical_regression": {
+      "passed": [
+        "gateway foundation, non-extractability, OpenSC, client isolation",
+        "independent process login/session isolation",
+        "RSA/EC signing, PSS/OAEP, digest, RNG, mechanism restrictions",
+        "AES-GCM, wrapping and independent HMAC",
+        "ECDH independent proof and active-operation policy revocation",
+        "persistent lockout, gateway restart and SO recovery",
+        "operator/auditor separation and multiple tokens",
+        "fail-closed outage, session-limit and latency exercises",
+        "encrypted restore, corruption rejection, stable key identifiers",
+        "Go, Python, Java, CSR and envelope interoperability",
+        "native PKCS#11 ABI buffers, handles and discovery"
+      ],
+      "engine": "SoftHSM 2.7.0+pqc.9ad87341",
+      "transport": "p11-kit Unix socket",
+      "architecture": "aarch64",
+      "time": "2026-10-11T02:25:07Z"
+    },
+    "pqc_regression": {
+      "passed": [
+        "six PQC parameter sets and independent OpenSSL verification",
+        "KEM buffers, malformed input, protected secrets and mechanism policy",
+        "PQC audit evidence and fail-closed audit outage",
+        "management generation, encrypted recovery and restart of all six parameter sets"
+      ],
+      "engine": "SoftHSM 2.7.0+pqc.9ad87341",
+      "transport_revision": "b4e0b5ac1c3f47932ce5c00bd7f55b6d5c3eb4e2",
+      "openssl": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
+      "architecture": "aarch64",
+      "time": "2026-10-11T02:25:11Z"
+    },
+    "browser_checks": [
+      "named mechanisms and token filtering",
+      "authenticated RSA/AES/ML-KEM/ML-DSA metadata",
+      "PIN cleared after submission",
+      "JSON download parsed with scope and retained-history metadata",
+      "refresh returns inventory to public scope",
+      "outage explicitly labels previous snapshot",
+      "390-pixel layout without page overflow",
+      "light/dark reload persistence"
+    ],
+    "source_checks": [
+      "17 lifecycle/probe Python checks",
+      "Go race/vet, migration/idempotence and history beyond 250 records",
+      "generated gateway/OpenAPI/docs consistency",
+      "TypeScript production build"
+    ]
+  }
 }

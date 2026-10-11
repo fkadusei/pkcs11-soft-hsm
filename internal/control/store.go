@@ -40,6 +40,7 @@ type Event struct {
 	Status    string `json:"status"`
 	RV        uint64 `json:"rv"`
 	Reason    string `json:"reason"`
+	Executed  *bool  `json:"executed"`
 }
 type Store struct {
 	DB          *sql.DB
@@ -69,12 +70,42 @@ func Open(dir string) (*Store, error) {
 	schema := `CREATE TABLE IF NOT EXISTS identities(name TEXT PRIMARY KEY,role TEXT NOT NULL,hash TEXT UNIQUE NOT NULL);
  CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY,value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS lockouts(token TEXT NOT NULL,user_type INTEGER NOT NULL,failures INTEGER NOT NULL,PRIMARY KEY(token,user_type));
- CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT NOT NULL,actor TEXT NOT NULL,function TEXT NOT NULL,token TEXT NOT NULL,mechanism INTEGER NOT NULL,status TEXT NOT NULL,rv INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '');
+ CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT NOT NULL,actor TEXT NOT NULL,function TEXT NOT NULL,token TEXT NOT NULL,mechanism INTEGER NOT NULL,status TEXT NOT NULL,rv INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '',executed INTEGER CHECK(executed IN (0,1) OR executed IS NULL));
  CREATE TABLE IF NOT EXISTS cookies(hash TEXT PRIMARY KEY,name TEXT NOT NULL REFERENCES identities(name),expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS progress(name TEXT NOT NULL,lab TEXT NOT NULL,PRIMARY KEY(name,lab));`
 	if _, err = db.Exec(schema); err != nil {
 		db.Close()
 		return nil, err
+	}
+	// Additive migration: historical calls stay NULL, never fabricated as execution.
+	columns, e := db.Query("PRAGMA table_info(audit)")
+	if e != nil {
+		db.Close()
+		return nil, e
+	}
+	hasExecution := false
+	for columns.Next() {
+		var cid, notnull, pk int
+		var name, kind string
+		var defaultValue any
+		if e = columns.Scan(&cid, &name, &kind, &notnull, &defaultValue, &pk); e != nil {
+			columns.Close()
+			db.Close()
+			return nil, e
+		}
+		hasExecution = hasExecution || name == "executed"
+	}
+	e = columns.Err()
+	columns.Close()
+	if e != nil {
+		db.Close()
+		return nil, e
+	}
+	if !hasExecution {
+		if _, e = db.Exec("ALTER TABLE audit ADD COLUMN executed INTEGER CHECK(executed IN (0,1) OR executed IS NULL)"); e != nil {
+			db.Close()
+			return nil, e
+		}
 	}
 	s := &Store{DB: db, Dir: dir, Policy: DefaultPolicy(), sessions: map[int]map[uint64]string{}}
 	for name, dest := range map[string]any{"policy": &s.Policy, "faults": &s.Faults} {
@@ -150,7 +181,10 @@ func (s *Store) Intent(actor, fn, token string, mech uint64) (int64, error) {
 	return res.LastInsertId()
 }
 func (s *Store) Complete(id int64, status string, rv uint64, reason string) error {
-	_, err := s.DB.Exec("UPDATE audit SET status=?,rv=?,reason=? WHERE id=?", status, rv, reason, id)
+	return s.CompleteExecution(id, status, rv, reason, nil)
+}
+func (s *Store) CompleteExecution(id int64, status string, rv uint64, reason string, executed *bool) error {
+	_, err := s.DB.Exec("UPDATE audit SET status=?,rv=?,reason=?,executed=? WHERE id=?", status, rv, reason, executed, id)
 	return err
 }
 func ValidatePolicy(p Policy) error {
@@ -171,7 +205,7 @@ func ValidatePolicy(p Policy) error {
 	return nil
 }
 func (s *Store) Events(limit int) ([]Event, error) {
-	rows, err := s.DB.Query("SELECT id,at,actor,function,token,mechanism,status,rv,reason FROM audit ORDER BY id DESC LIMIT ?", limit)
+	rows, err := s.DB.Query("SELECT id,at,actor,function,token,mechanism,status,rv,reason,executed FROM audit ORDER BY id DESC LIMIT ?", limit)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +213,7 @@ func (s *Store) Events(limit int) ([]Event, error) {
 	events := []Event{}
 	for rows.Next() {
 		var e Event
-		if err = rows.Scan(&e.ID, &e.At, &e.Actor, &e.Function, &e.Token, &e.Mechanism, &e.Status, &e.RV, &e.Reason); err != nil {
+		if err = rows.Scan(&e.ID, &e.At, &e.Actor, &e.Function, &e.Token, &e.Mechanism, &e.Status, &e.RV, &e.Reason, &e.Executed); err != nil {
 			return nil, err
 		}
 		events = append(events, e)

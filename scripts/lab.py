@@ -3,6 +3,8 @@
 import argparse
 import datetime as dt
 import fcntl
+import getpass
+import stat
 import json
 import os
 from pathlib import Path
@@ -406,12 +408,81 @@ def observe(args):
         return 0
     return subprocess.call(command)
 
+def probe(args):
+    ctx = context(args.context)
+    command = ns(ctx, 'exec', '-i', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key')
+    payload = None
+    if args.token:
+        if args.pin_file:
+            path = Path(args.pin_file)
+            try:
+                info = path.stat()
+                if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+                    raise LabError('PIN file must be a regular file with no group/other permissions (chmod 600).')
+                pin = path.read_text().rstrip('\r\n')
+            except OSError:
+                raise LabError('Cannot read the private PIN file.') from None
+        else:
+            pin = getpass.getpass('Token normal-user PIN: ')
+        if not pin:
+            raise LabError('A nonempty user PIN is required for private inventory.')
+        payload = json.dumps({'token': args.token, 'pin': pin})
+        command += ['request', 'POST', '/api/v1/probe', '-']
+        pin = None
+    else:
+        if args.pin_file:
+            raise LabError('--pin-file requires --token SERIAL.')
+        command += ['probe']
+    # stdin is the sole transport for PINs; never print request bodies or argv secrets.
+    try:
+        result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=100)
+    except subprocess.TimeoutExpired:
+        raise LabError('Probe timed out; inspect audit and gateway health before retrying.') from None
+    except FileNotFoundError:
+        raise LabError('kubectl is not installed.') from None
+    finally:
+        payload = None
+    if result.returncode:
+        raise LabError('Probe failed. ' + redact(result.stdout or result.stderr).strip())
+    try:
+        report = json.loads(result.stdout)
+    except ValueError:
+        raise LabError('Invalid probe response.') from None
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f'Algorithm probe · {ctx}/{NAMESPACE} · {report["generated_at"]}')
+        print('Engine: ' + report['engine'])
+        print('Supported mechanisms (live gateway, filtered by policy):')
+        for token in report['tokens']:
+            print(f'  {token["label"]} [{token["serial"]}]')
+            for m in token['mechanisms']:
+                print(f'    {m["name"]} · {m["pkcs11"] or m["hex"]} · {", ".join(m["operations"])}')
+            print('  Inventory: ' + token['inventory_scope'])
+        print('Existing key objects:')
+        for key in report['key_types']:
+            detail = '-' + key['parameter_set'] if key.get('parameter_set') else ' ' + key['curve'] if key.get('curve') else f' {key["bits"]} bits' if key.get('bits') else ''
+            print(f'  {key["token"]} · {key["algorithm"]}{detail} · {key["class"]} · {key["objects"]} object(s)')
+        if not report['key_types']:
+            print('  No key objects visible within the reported inventory scopes.')
+        usage = report['usage']
+        print(f'Usage across {usage["retained_records"]} retained audit records, through ID {usage["through_audit_id"]}:')
+        for entry in usage['entries']:
+            print(f'  {entry["token"]} · {entry["name"]} · {entry["function"]}: {entry["confirmed_executions"]} executions ({entry["legacy_inferred_executions"]} legacy inferred), {entry["historical_unclassified_calls"]} historical unclassified, {entry["buffer_queries"]} queries, {entry["denied_calls"]} denied, {entry["failed_calls"]} failed, {entry["unresolved_calls"]} unresolved')
+        if not usage['entries']:
+            print('  No matching operation evidence in retained history.')
+        for note in report['notes']:
+            print('Note: ' + note)
+    return 0
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', choices=['start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'monitor', '_supervise'], metavar='{start,stop,status,diagnose,logs,events,resources,audit,monitor}')
+    p.add_argument('command', choices=['start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor', '_supervise'], metavar='{start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
     p.add_argument('--context')
     p.add_argument('--port', type=int)
     p.add_argument('--json', action='store_true')
+    p.add_argument('--token', help='token serial for authenticated key metadata in a probe')
+    p.add_argument('--pin-file', help='private user PIN file; requires --token')
     p.add_argument('--website-only', action='store_true', help='stop only the owned website connection')
     p.add_argument('--container', choices=['hsm', 'client'], default='hsm')
     p.add_argument('--tail', type=int, default=100)
@@ -434,6 +505,8 @@ def main(argv=None):
             start(args)
         elif args.command == 'stop':
             stop(args)
+        elif args.command == 'probe':
+            return probe(args)
         elif args.command == 'diagnose':
             diagnose(args)
         elif args.command in ('status', 'monitor'):

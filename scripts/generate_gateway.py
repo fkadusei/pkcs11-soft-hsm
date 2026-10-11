@@ -83,7 +83,9 @@ for fn, signature in decls:
     if fn == 'C_GetSlotInfo': lines.append('  if (rv == CKR_OK) info->flags &= ~CKF_HW_SLOT;')
     extra = '*session' if fn == 'C_OpenSession' else '0'
     lines += [f'  free({allocation});' for allocation in allocations]
-    lines += [f'  rv = finish_call(&lease, rv, rv == CKR_OK ? {extra} : 0);', '  pthread_mutex_unlock(&lock); return rv;', '}']
+    output_arguments = {'C_Sign':'signature', 'C_SignFinal':'signature', 'C_Encrypt':'encrypted_data', 'C_EncryptFinal':'last_encrypted_part', 'C_Decrypt':'data', 'C_DecryptFinal':'last_part', 'C_Digest':'digest', 'C_DigestFinal':'digest', 'C_WrapKey':'wrapped_key', 'C_EncapsulateKey':'ciphertext'}
+    executed = f'{output_arguments[fn]} != NULL' if fn in output_arguments else '1' if fn in ('C_GenerateKeyPair','C_GenerateKey','C_DeriveKey','C_UnwrapKey','C_DecapsulateKey','C_Verify','C_VerifyFinal') else '-1'
+    lines += [f'  rv = finish_call(&lease, rv, rv == CKR_OK ? {extra} : 0, {executed});', '  pthread_mutex_unlock(&lock); return rv;', '}']
     out.extend(lines)
 out.append('static CK_FUNCTION_LIST functions = { .version = {2,40}, ' + ', '.join(f'.{f} = {f}' for f in fields) + ' };')
 out.append('static CK_FUNCTION_LIST_3_0 functions30 = { .version = {3,0}, ' + ', '.join(f'.{f} = {f}' for f in fields + fields30) + ' };')
