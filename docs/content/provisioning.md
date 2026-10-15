@@ -1,5 +1,7 @@
 Blurb: Initialize a token and allocate management and token authority without sharing the administrator's credential.
 
+Already have an administrator running the service? Follow [Join an existing lab](join-existing-lab.html) for access approval, roles, credential delivery, connection setup and your first verified operation.
+
 ## Establish management identities
 
 Use [guided onboarding](onboarding.html) to establish individual administrators and create operators and auditors with `hsmctl credential onboard`. The CLI writes verified private files before activating credentials. The console's **Access & onboarding** page shows roles, expiry and generation without displaying one-time credentials.

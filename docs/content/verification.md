@@ -61,3 +61,14 @@ Client tests cover verified TLS/custom CA trust, remote HTTP and secret URL reje
 ## Credential lifecycle qualification
 
 [Credential verification](credential-verification.html) records the current milestone: private saving before activation, explicit expiry, rotation, stale-cookie rejection, role-preserving recovery, bootstrap retirement in isolated storage and stopped-service recovery with protected-key/PVC continuity. Nine working-lab checks passed with a disposable auditor, while the original administrator, token PINs and key inventory remained intact. Classical, PQC, probe and external-client regressions passed; see the separate credential entry in the [evidence register](assets/qualification.json).
+
+## Join an existing lab
+
+The [joining guide](join-existing-lab.html) has marked command blocks exercised by `tests/qualify_join.py`. The verifier uses disposable storage and identities, simulates a private local handoff, checks role/expiry/session behavior, and runs public discovery and independently verified signing. It leaves working-lab identities, token PINs and keys untouched. Network access approvals and real secret-delivery systems are operator prerequisites, not features proven by this local test.
+
+```sh
+make cli external-probe
+python3 tests/qualify_join.py --context "$(cat .lab/kube-context)"
+```
+
+Eight joining checks passed on the local Kubernetes platform. Both operator and auditor handoffs were rotated, their original credentials rejected, their console-session API logins accepted, and their final access revoked with session rejection. The operator signed and independently verified twice, rejected modified messages and a mismatched token selector, and left no session keys or PIN files. Browser checks passed for the new navigation entry, command search, exact rendered signing text and a 390px layout. The namespace and temporary identities were removed; the working lab was not modified by qualification.

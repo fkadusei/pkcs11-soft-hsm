@@ -15,6 +15,10 @@
         "Your first working lab"
       ],
       [
+        "join-existing-lab",
+        "Join an existing lab"
+      ],
+      [
         "onboarding",
         "Guided onboarding"
       ],

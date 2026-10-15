@@ -1,5 +1,7 @@
 Blurb: Save access privately, establish individual administrators, verify recovery, and finish setup without losing keys.
 
+Already have an administrator running the service? Follow [Join an existing lab](join-existing-lab.html) for access approval, roles, credential delivery, connection setup and your first verified operation.
+
 ## Before you start
 
 **Implemented:** guided console status and a CLI that saves a credential before activating it. This walkthrough uses the lab at `http://127.0.0.1:8084`, a running deployment, and access to its selected Kubernetes context. Follow [start, stop and status](lifecycle.html) first. The host CLI requires the Go version pinned in `go.mod`; lifecycle and recovery helpers require Python 3. Build the host CLI from the checkout:

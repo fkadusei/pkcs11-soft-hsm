@@ -1,5 +1,7 @@
 Blurb: Connect through PKCS#11, keep private keys behind the boundary, and verify application behavior independently.
 
+Already have an administrator running the service? Follow [Join an existing lab](join-existing-lab.html) for access approval, roles, credential delivery, connection setup and your first verified operation.
+
 ## Your learning path
 
 Start with [the local lab](quickstart.html), then work through these stages. Each one adds a responsibility your application must handle.

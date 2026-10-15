@@ -4,6 +4,8 @@ A PKCS#11 software HSM learning platform for developers and operators. Real cryp
 
 **Primary deployment: local Kubernetes**, including the current kind cluster. Applications use a client sidecar; only the HSM container mounts the persistent token store. Host, Docker, and Kubernetes administrators remain trusted.
 
+Already joining someone else’s deployment? Read [Join an existing lab](docs/content/join-existing-lab.md) before deploying or requesting credentials.
+
 ## Start the lab
 
 Prerequisites: Docker, Kubernetes, `kubectl`, `make`, and `kind` for kind clusters. Confirm your selected cluster before first deployment.

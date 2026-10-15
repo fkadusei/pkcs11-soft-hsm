@@ -28,6 +28,7 @@ jobs:
       - run: make qualify && make qualify-pqc && ./scripts/qualify-probe-k8s.sh && python3 tests/policy-outage.py
       - run: make start && python3 tests/qualify_external_probe.py --url http://127.0.0.1:8084
       - run: make cli && python3 tests/qualify_credential_recovery.py --context kind-hsm-ci
+      - run: python3 tests/qualify_join.py --context kind-hsm-ci
       - run: make stop
         if: always()
       - uses: actions/upload-artifact@v4

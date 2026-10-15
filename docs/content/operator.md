@@ -1,5 +1,7 @@
 Blurb: Provision custody, separate authority, inspect evidence, and rehearse the recovery procedures you will need with hardware.
 
+Already have an administrator running the service? Follow [Join an existing lab](join-existing-lab.html) for access approval, roles, credential delivery, connection setup and your first verified operation.
+
 ## Your learning path
 
 | Stage | Practice | Completion evidence |

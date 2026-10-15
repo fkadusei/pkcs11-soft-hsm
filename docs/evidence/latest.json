@@ -336,5 +336,51 @@
       "Cluster-operator recovery briefly interrupts the service and needs cluster/PVC access.",
       "This workflow does not create an off-device backup or automatic renewal/notifications."
     ]
+  },
+  "join_existing_lab": {
+    "time": "2026-10-15T02:29:19.836950+00:00",
+    "context": "kind-agent-platform",
+    "namespace": "hsm-join-qualification-74465155",
+    "platform": "Linux container clients; native host CLI",
+    "guide_sha256": "65b38ab9f41f616aa951d07cbbd6f8a83fa7576b0d859e7ab1b10879a1520d63",
+    "marked_commands": [
+      "admin-issue",
+      "connection",
+      "delivered-status",
+      "first-probe",
+      "old-handoff-rejected",
+      "recipient-rotate",
+      "signing"
+    ],
+    "passed": [
+      "documented Kubernetes connection binds loopback and reaches the isolated service",
+      "operator: private handoff, recipient rotation, old credential rejection, session login, discovery and administrator denial",
+      "operator: selector mismatch stops before signing; two independent signature/rejection runs succeed",
+      "operator: temporary PIN files and RSA session objects removed after each signing run",
+      "operator: administrator revocation rejects bearer and session; temporary identity removed",
+      "auditor: private handoff, recipient rotation, old credential rejection, session login, discovery and administrator denial",
+      "auditor private API inventory denied; no PIN or client-shell access granted",
+      "auditor: administrator revocation rejects bearer and session; temporary identity removed"
+    ],
+    "delivery_scope": "private local file-transfer simulation; no real delivery system or remote machine qualified",
+    "image_ids": {
+      "client": "sha256:e728367832d0703b0a8c8a1e24bc9a83638e9765e67a73950474c3c2fb112cef",
+      "hsm": "docker.io/library/import-2026-10-15@sha256:51b2d5789d8250c93f660a702579e0743f8fb48692e0fe3d8f60469d712fd50f"
+    },
+    "working_lab_mutations": false,
+    "browser_checks": [
+      "desktop guide and Start Here navigation",
+      "search by JOIN_HANDOFF_DIR with keyboard navigation",
+      "390px layout without page overflow; scrollable reference tables",
+      "rendered signing command matches the executed Markdown fixture exactly"
+    ],
+    "source_checks": [
+      "42-page generated output, links, anchors and search index"
+    ],
+    "limits": [
+      "File delivery simulated between private local directories; no real third-party delivery or remote machine qualified.",
+      "First login exercised through the actual console session API.",
+      "Kubernetes permissions, client sessions and token PINs remain separate from management roles."
+    ]
   }
 }

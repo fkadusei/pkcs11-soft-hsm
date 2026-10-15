@@ -1,5 +1,7 @@
 Blurb: Build the images, deploy to local Kubernetes, and open the console without changing other namespaces.
 
+Already have an administrator running the service? Follow [Join an existing lab](join-existing-lab.html) for access approval, roles, credential delivery, connection setup and your first verified operation.
+
 ## Prerequisites
 
 Use a ready local Kubernetes cluster, Docker, `kubectl`, and `kind` when the cluster is kind-based. The project supports automatic local image loading for `kind-*` and `docker-desktop` contexts. The images build for the host architecture; ARM64 is the current local qualification target.

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join an existing lab · HSM Lab</title><meta name="description" content="Request access, receive your own credential, connect safely, and prove your first operation without redeploying the shared lab."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html" aria-current="page">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="probe.html">Algorithm probe</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Start Here</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Start Here</span><h1>Join an existing lab</h1><p>Request access, receive your own credential, connect safely, and prove your first operation without redeploying the shared lab.</p></header><h2 id="before-you-join">Before you join<a class="headerlink" href="#before-you-join" title="Permanent link">&para;</a></h2>
+<p>Use this guide when an administrator already runs the lab. You do not need to initialize the lab or retrieve its bootstrap credential. For your own new installation, follow the <a href="quickstart.html">quickstart</a> and <a href="onboarding.html">administrator onboarding</a> instead.</p>
+<p>There is no self-service registration or built-in credential-delivery service. An administrator approves access and provisions your identity. The management console/API, PKCS#11 application socket, and Kubernetes permissions are separate access paths.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What you need</th>
+<th>First success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Console / management API</td>
+<td>Individual management credential and approved connection</td>
+<td>Your identity and role are correct</td>
+</tr>
+<tr>
+<td>Auditor</td>
+<td>Auditor credential; no token PIN or client shell</td>
+<td>Authenticated public algorithm report</td>
+</tr>
+<tr>
+<td>Developer / operator</td>
+<td>Operator credential for management work; assigned token user PIN and approved client session for PKCS#11</td>
+<td>Independently verified signature and rejected modified message</td>
+</tr>
+<tr>
+<td>Cluster operator</td>
+<td>Separately approved Kubernetes authority</td>
+<td>Approved port-forward or client session</td>
+</tr>
+</tbody>
+</table></div>
+<p>The current lab is a trusted training environment. Management roles apply across the lab, not through per-token user ACLs. PKCS#11 calls use the gateway socket, policy and token PIN; they do not present a management bearer credential. An auditor given a client socket and a user PIN could therefore perform native crypto operations. Keep auditor access to the console/API, and use separate lab instances when participants require stronger isolation.</p>
+<h2 id="1-request-access">1. Request access<a class="headerlink" href="#1-request-access" title="Permanent link">&para;</a></h2>
+<p>Send a request through your team's normal approval channel. This checklist contains no secrets:</p>
+<div class="codehilite"><pre><span></span><code>Preferred identity name:
+Purpose / exercise:
+Requested management role: operator or auditor
+Requested access period and review/end date:
+Token label/serial needed, or request a disposable training token:
+Connection needed: console/API only, or an approved PKCS#11 client session:
+Whether Kubernetes access is already approved:
+Approved secret-delivery channel:
+</code></pre></div>
+
+<p>Ask the administrator to return the lab URL, connection method, identity name/role, credential expiry, token label and serial where applicable, and a recovery/contact procedure. Ask the repository maintainer for read access if you need the source; the repository is private. An administrator can also supply trusted built CLI tools. Build them from a checkout with <code>make cli external-probe</code>; host requirements are described in <a href="onboarding.html">onboarding</a> and <a href="external-probe.html">the external-client guide</a>.</p>
+<h3 id="choose-the-least-authority-needed">Choose the least authority needed<a class="headerlink" href="#choose-the-least-authority-needed" title="Permanent link">&para;</a></h3>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Management role</th>
+<th>Intended use</th>
+<th>Important limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auditor</td>
+<td>Read status, public inventory, policies and audit evidence</td>
+<td>No private/secret API inventory or key operations</td>
+</tr>
+<tr>
+<td>Operator</td>
+<td>Normal-user key workflows and own credential rotation</td>
+<td>Token provisioning, policy and people administration are unavailable</td>
+</tr>
+<tr>
+<td>Security officer</td>
+<td>Token provisioning, policy and authorized token backup/recovery</td>
+<td>Does not manage people or grant identities</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>People, recovery and all management actions</td>
+<td>Reserve for administering the service</td>
+</tr>
+</tbody>
+</table></div>
+<p>A management credential is not an SO PIN or a token user PIN. Normal key operations still need the assigned user PIN. Do not request another person's administrator credential, the retired bootstrap file, a shared kubeconfig, or the engine/token-store files.</p>
+<h2 id="2-administrator-provision-and-deliver-access">2. Administrator: provision and deliver access<a class="headerlink" href="#2-administrator-provision-and-deliver-access" title="Permanent link">&para;</a></h2>
+<p>The following example assumes an approved <strong>operator</strong> request. Use <code>--role auditor</code> for read-only participants. Provisioning requires your own active administrator credential, including after bootstrap retirement. Define these non-secret variables in your administrator terminal, replacing the paths and name:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">HSM_URL</span><span class="o">=</span>http://127.0.0.1:8084
+<span class="nv">ADMIN_CREDENTIAL_FILE</span><span class="o">=</span>/private/path/your-admin.key
+<span class="nv">JOIN_NAME</span><span class="o">=</span>developer-one
+<span class="nv">JOIN_HANDOFF_DIR</span><span class="o">=</span>/private/path/approved-handoff
+</code></pre></div>
+
+<p>Choose a new private handoff directory outside the checkout, preferably on an encrypted disk:</p>
+<!-- verify: admin-issue -->
+
+<div class="codehilite"><pre><span></span><code><span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
+mkdir<span class="w"> </span>-m<span class="w"> </span><span class="m">700</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_HANDOFF_DIR</span><span class="s2">&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ADMIN_CREDENTIAL_FILE</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>credential<span class="w"> </span>onboard<span class="w"> </span>--name<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_NAME</span><span class="s2">&quot;</span><span class="w"> </span>--role<span class="w"> </span>operator<span class="w"> </span>--ttl<span class="w"> </span>24h<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_HANDOFF_DIR</span><span class="s2">/initial.key&quot;</span>
+</code></pre></div>
+
+<p><strong>Expected:</strong> the CLI saves an owner-only file before activation, verifies the new identity, and prints its name and file location rather than the credential. This handoff credential is already active and expires in 24 hours. Its <code>.pending.json</code> ticket is retained for interrupted activation; after verified activation, the recipient needs the credential file, not the ticket. If issuance was interrupted, the administrator follows <a href="credentials.html#resume-an-interrupted-activation">activation recovery</a> before delivery.</p>
+<p>Deliver <code>initial.key</code> through the approved secret manager or encrypted file-transfer channel, with verified recipient identity. The product does not send it for you. Do not paste it into chat, email, tickets, URLs or shell arguments. Deliver the token PIN separately, only to participants approved to use that token. Retain the SO PIN with the responsible custodian. The recipient rotates the delivered credential immediately so retained handoff copies stop authenticating. Administrators still have recovery authority.</p>
+<p>A security officer or administrator provisions a uniquely labelled disposable training token when needed, records its serial, and supplies its normal-user PIN separately. Initializing a token refreshes the gateway and can invalidate sessions, so coordinate it with existing users. Never reset an existing shared token to prepare a new participant.</p>
+<h2 id="3-establish-the-approved-connection">3. Establish the approved connection<a class="headerlink" href="#3-establish-the-approved-connection" title="Permanent link">&para;</a></h2>
+<p><code>localhost</code> always means the computer running your browser or CLI. A link to the administrator's <code>localhost:8084</code> does not connect your laptop to theirs.</p>
+<h3 id="on-the-host-running-the-lab">On the host running the lab<a class="headerlink" href="#on-the-host-running-the-lab" title="Permanent link">&para;</a></h3>
+<p>Use the already running <code>http://127.0.0.1:8084/</code> console and <code>/docs/</code>. The owner manages <code>make start</code> and lifecycle operations. Joining does not require <code>make deploy</code>, <code>make stop</code>, <code>make qualify</code>, bootstrap onboarding or a new cluster.</p>
+<h3 id="from-another-computer-with-approved-kubernetes-access">From another computer with approved Kubernetes access<a class="headerlink" href="#from-another-computer-with-approved-kubernetes-access" title="Permanent link">&para;</a></h3>
+<p>The administrator must first arrange reachable cluster access, separate authorization and the correct context. That context must reach the API server from your computer; copying the administrator’s local configuration is not a connection setup procedure. Do not grant broad cluster access just to obtain an HSM operator role. With an approved context, set the supplied values:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">HSM_CONTEXT</span><span class="o">=</span>administrator-supplied-context
+<span class="nv">HSM_NAMESPACE</span><span class="o">=</span>hsm-lab
+</code></pre></div>
+
+<p>In a dedicated terminal, keep this loopback-only connection running:</p>
+<!-- verify: connection -->
+
+<div class="codehilite"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>port-forward<span class="w"> </span>--address<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>service/hsm-lab<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">JOIN_PORT</span><span class="k">:-</span><span class="nv">18084</span><span class="si">}</span><span class="s2">:8080&quot;</span>
+</code></pre></div>
+
+<p><strong>Expected:</strong> <code>Forwarding from 127.0.0.1:18084 -&gt; 8080</code>. Open <code>http://127.0.0.1:18084/</code> and set the endpoint in your working terminal:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">HSM_URL</span><span class="o">=</span>http://127.0.0.1:18084
+</code></pre></div>
+
+<p>If that port is occupied, set <code>JOIN_PORT</code> to another free local port before forwarding and update the URL accordingly. Stop only your own foreground forward with Ctrl-C. Pod replacement can end it; reconnect to the service. Do not bind it to <code>0.0.0.0</code> or change the Service to publish the lab.</p>
+<p>If you have no approved Kubernetes access, ask the administrator for an approved local session or managed access arrangement. Do not copy their kubeconfig. An existing verified HTTPS management API can be used with the <a href="external-probe.html#endpoint-and-trust-configuration">external client</a>; configuring remote HTTPS, SSH, identity federation or network exposure is outside this walkthrough. The current console login flow is qualified through local HTTP forwarding. There is no remote PKCS#11 TCP endpoint: native examples run in an approved Linux client environment using the private gateway socket.</p>
+<h2 id="4-save-rotate-and-verify-your-identity">4. Save, rotate, and verify your identity<a class="headerlink" href="#4-save-rotate-and-verify-your-identity" title="Permanent link">&para;</a></h2>
+<p>Create your own private directory outside the checkout. The examples use <code>JOIN_DIR</code>; choose a per-lab location:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
+<span class="nv">JOIN_DIR</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$HOME</span><span class="s2">/.config/hsm-lab/joined&quot;</span>
+mkdir<span class="w"> </span>-m<span class="w"> </span><span class="m">700</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Save the delivered file there as <code>delivered.key</code> using the approved transfer tool, apply <code>chmod 600 "$JOIN_DIR/delivered.key"</code>, and avoid symlinks. Check its permissions without displaying its contents. Owner-only files are plaintext to authorized processes while the laptop is unlocked; use host disk encryption and approved secret storage.</p>
+<!-- verify: delivered-status -->
+
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/delivered.key&quot;</span><span class="w"> </span>credential<span class="w"> </span>status
+</code></pre></div>
+
+<p><strong>Expected:</strong> your approved name and role, <code>active</code> state and the handoff expiry. Stop if the identity/role is wrong. Rotate into a new file using the approved normal credential lifetime; this example uses 90 days:</p>
+<!-- verify: recipient-rotate -->
+
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/delivered.key&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>credential<span class="w"> </span>rotate<span class="w"> </span>--ttl<span class="w"> </span>2160h<span class="w"> </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/member.key&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/member.key&quot;</span><span class="w"> </span>credential<span class="w"> </span>status<span class="w"> </span><span class="o">&amp;&amp;</span>
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/member.key&quot;</span><span class="w"> </span>request<span class="w"> </span>GET<span class="w"> </span>/api/v1/me
+</code></pre></div>
+
+<p><strong>Expected:</strong> activation verified, your role unchanged, generation increased and a new expiry. The CLI never overwrites an existing file. Verify the old handoff is rejected:</p>
+<!-- verify: old-handoff-rejected -->
+
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/delivered.key&quot;</span><span class="w"> </span>credential<span class="w"> </span>status
+</code></pre></div>
+
+<p><strong>Expected:</strong> nonzero exit with HTTP 401. Only after that check, remove obsolete delivery copies from both ends and the delivery system under its retention procedure. Deleting a file alone does not revoke it, and filesystem removal does not promise forensic erasure. Expiry is not a fixed access-approval end date: self-rotation can extend a credential's lifetime. The administrator must revoke access at the approved end date.</p>
+<p>Open the supplied console URL, enter the credential from <code>member.key</code> using your own private file/secret manager, and select <strong>Enter the lab</strong>. Confirm your name/role, and inspect <strong>Access &amp; onboarding</strong> for expiry. Console sessions last up to 30 minutes and never beyond credential expiry. Do not run administrator <strong>setup-complete</strong> or retire any bootstrap account as a joining user.</p>
+<p>Owner-managed lifecycle tools can use a persistent <a href="credentials.html#persist-the-management-credential-selection">management profile</a>. A joiner with a standalone forward can use the explicit <code>--url</code> and credential file throughout; they do not need to take over the owner's supervisor or save a lifecycle profile.</p>
+<h2 id="5-verify-a-first-operation">5. Verify a first operation<a class="headerlink" href="#5-verify-a-first-operation" title="Permanent link">&para;</a></h2>
+<h3 id="everyone-authenticated-public-discovery">Everyone: authenticated public discovery<a class="headerlink" href="#everyone-authenticated-public-discovery" title="Permanent link">&para;</a></h3>
+<p>This read-only operation works for auditors as well as operators:</p>
+<!-- verify: first-probe -->
+
+<div class="codehilite"><pre><span></span><code>bin/hsm-probe<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--credential-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/member.key&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--json<span class="w"> </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/first-probe.json&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">/first-probe.json&quot;</span><span class="w"> </span><span class="s">&lt;&lt;&#39;PY&#39;</span>
+<span class="s">import json,sys</span>
+<span class="s">r=json.load(open(sys.argv[1]))</span>
+<span class="s">assert r[&#39;inventory_request&#39;]==&#39;public token key objects&#39;</span>
+<span class="s">assert r[&#39;report&#39;][&#39;version&#39;]==1 and r[&#39;report&#39;][&#39;generated_at&#39;]</span>
+<span class="s">assert isinstance(r[&#39;report&#39;][&#39;tokens&#39;],list)</span>
+<span class="s">print(&#39;PASS authenticated public algorithm discovery&#39;)</span>
+<span class="s">PY</span>
+</code></pre></div>
+
+<p><strong>Expected:</strong> a private report file and the PASS line. Read named mechanisms, inventory scopes and usage boundaries in <a href="probe.html">the probe guide</a>. A successful report proves authenticated discovery, not successful cryptography or absence of hidden private/secret keys. Use a new report filename when repeating the command.</p>
+<h3 id="developers-sign-and-verify-independently">Developers: sign and verify independently<a class="headerlink" href="#developers-sign-and-verify-independently" title="Permanent link">&para;</a></h3>
+<p>This branch additionally requires an assigned training token/PIN and an approved client shell. An HSM management role does not grant Kubernetes <code>exec</code> permission. Kubernetes/container access is trusted authority and must be approved separately; do not assume pod-exec access is constrained to the client container or by the HSM role. Alternatively, have the responsible cluster operator provide a supervised client session.</p>
+<p>Where that authority is already approved:</p>
+<div class="codehilite"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>deployment/hsm-lab<span class="w"> </span>-c<span class="w"> </span>client<span class="w"> </span>--<span class="w"> </span>bash
+</code></pre></div>
+
+<p>Inside the approved client shell, enter only the assigned user PIN at the silent prompt. Set the administrator-supplied unique label and serial:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">HSM_TOKEN_LABEL</span><span class="o">=</span>assigned-unique-training-label
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_TOKEN_SERIAL</span><span class="o">=</span>assigned-token-serial
+</code></pre></div>
+
+<!-- verify: signing -->
+
+<div class="codehilite"><pre><span></span><code><span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
+<span class="nv">join_tmp</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="w"> </span>/tmp/hsm-join.XXXXXX<span class="k">)</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">&#39;rm -f &quot;$join_tmp/user.pin&quot;; rmdir &quot;$join_tmp&quot;&#39;</span><span class="w"> </span>EXIT
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-s<span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;Assigned token user PIN: &#39;</span><span class="w"> </span>join_pin
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;\n&#39;</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s&#39;</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$join_pin</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$join_tmp</span><span class="s2">/user.pin&quot;</span>
+<span class="nb">unset</span><span class="w"> </span>join_pin
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_PIN_FILE</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$join_tmp</span><span class="s2">/user.pin&quot;</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">HSM_PKCS11_MODULE</span><span class="o">=</span>/opt/p11-kit-client.so
+<span class="nb">export</span><span class="w"> </span><span class="nv">P11_KIT_SERVER_ADDRESS</span><span class="o">=</span>unix:path<span class="o">=</span>/run/gateway/pkcs11.sock
+python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;&#39;PY&#39; &amp;&amp; python3 /opt/examples/python/sign.py</span>
+<span class="s">import os,PyKCS11 as P</span>
+<span class="s">p=P.PyKCS11Lib();p.load(os.environ[&#39;HSM_PKCS11_MODULE&#39;])</span>
+<span class="s">try:</span>
+<span class="s">    matches=[s for s in p.getSlotList(True) if p.getTokenInfo(s).label.strip()==os.environ[&#39;HSM_TOKEN_LABEL&#39;]]</span>
+<span class="s">    assert len(matches)==1, &#39;Training token label missing or ambiguous; ask the administrator&#39;</span>
+<span class="s">    assert p.getTokenInfo(matches[0]).serialNumber.strip()==os.environ[&#39;HSM_TOKEN_SERIAL&#39;], &#39;Token serial mismatch&#39;</span>
+<span class="s">    print(&#39;PASS assigned token identity and gateway discovery&#39;)</span>
+<span class="s">finally:p.unload()</span>
+<span class="s">PY</span>
+</code></pre></div>
+
+<p><strong>Expected:</strong> <code>PASS Python PKCS#11 signing; independent verification and modified-message rejection</code>. The example creates temporary RSA-2048 session objects, signs through the gateway, verifies outside the module with Python cryptography, and rejects a modified message. It does not export a private key or create a persistent application key. Inspect the audit metadata with the responsible operator; native-call actors identify server-side application processes, not individually authenticated humans.</p>
+<p>Exit the shell to remove its private temporary PIN file. Do not leave a PIN in a shared client container. File permissions do not isolate people who share its Unix UID; dedicated instances are appropriate when participants must be isolated. Continue with <a href="developer.html">the developer path</a>, <a href="lab-pki.html">PKI</a>, then <a href="lab-encryption.html">encryption and wrapping</a>. Auditors stop at discovery and evidence inspection.</p>
+<h2 id="troubleshooting-and-cleanup">Troubleshooting and cleanup<a class="headerlink" href="#troubleshooting-and-cleanup" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cannot reach the URL</td>
+<td>Check which computer owns localhost, the approved endpoint and your foreground forward; contact the owner rather than redeploying</td>
+</tr>
+<tr>
+<td>HTTP 401</td>
+<td>Check endpoint, credential path, expiry or revocation; ask an active administrator for <a href="credential-recovery.html">recovery</a></td>
+</tr>
+<tr>
+<td>HTTP 403</td>
+<td>Confirm the approved role; an auditor cannot perform private API inventory or key operations</td>
+</tr>
+<tr>
+<td>Output file already exists</td>
+<td>Choose a new filename; do not overwrite a credential or earlier evidence</td>
+</tr>
+<tr>
+<td>Token missing, ambiguous or serial mismatch</td>
+<td>Stop and confirm the assigned unique label/serial before attempting a PIN</td>
+</tr>
+<tr>
+<td>Incorrect PIN</td>
+<td>Stop; do not loop or guess. Failures count toward the persistent retry limit</td>
+</tr>
+<tr>
+<td>No client-shell authorization</td>
+<td>Complete public discovery, then request an approved client environment; do not borrow cluster credentials</td>
+</tr>
+</tbody>
+</table></div>
+<p>At the end of access, the administrator uses <a href="credentials.html#expiry-and-revocation-exercise">credential revocation</a> and verifies rejection. Native PKCS#11 access must also be removed separately: revoke client/cluster access, coordinate termination of existing client sessions with the owner, and have the token custodian rotate or recover the assigned user PIN where appropriate. Revoking a management credential alone does not invalidate an already known token PIN. Participants remove obsolete local credential/PIN files, their own reports under the agreed evidence policy, and their own connection. Do not stop the shared workload or delete its namespace/PVC. Token cleanup belongs to the responsible custodian; do not destroy other users' keys.</p>
+<h2 id="verification-evidence">Verification evidence<a class="headerlink" href="#verification-evidence" title="Permanent link">&para;</a></h2>
+<p>The guide's marked command blocks are executable fixtures for <code>tests/qualify_join.py</code>. The verifier uses its own disposable namespace, local loopback forwarding and temporary private directories. It simulates approved file delivery locally; it does not send secrets to an external service, configure remote access, or alter an existing user's identity/token. It checks operator and auditor access, handoff rejection after rotation, the real console session API, authenticated discovery, token-selector rejection, signing with independent positive/negative verification, PIN-file cleanup, and removal of session objects. See <a href="verification.html#join-an-existing-lab">qualification evidence</a>.</p><nav class="pager" aria-label="Page navigation"><a href="quickstart.html"><small>Previous</small><b>Your first working lab</b></a><a class="next" href="onboarding.html"><small>Next</small><b>Guided onboarding</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#before-you-join">Before you join</a></li>
+<li><a href="#1-request-access">1. Request access</a><ul>
+<li><a href="#choose-the-least-authority-needed">Choose the least authority needed</a></li>
+</ul>
+</li>
+<li><a href="#2-administrator-provision-and-deliver-access">2. Administrator: provision and deliver access</a></li>
+<li><a href="#3-establish-the-approved-connection">3. Establish the approved connection</a><ul>
+<li><a href="#on-the-host-running-the-lab">On the host running the lab</a></li>
+<li><a href="#from-another-computer-with-approved-kubernetes-access">From another computer with approved Kubernetes access</a></li>
+</ul>
+</li>
+<li><a href="#4-save-rotate-and-verify-your-identity">4. Save, rotate, and verify your identity</a></li>
+<li><a href="#5-verify-a-first-operation">5. Verify a first operation</a><ul>
+<li><a href="#everyone-authenticated-public-discovery">Everyone: authenticated public discovery</a></li>
+<li><a href="#developers-sign-and-verify-independently">Developers: sign and verify independently</a></li>
+</ul>
+</li>
+<li><a href="#troubleshooting-and-cleanup">Troubleshooting and cleanup</a></li>
+<li><a href="#verification-evidence">Verification evidence</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

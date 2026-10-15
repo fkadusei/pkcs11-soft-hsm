@@ -18,6 +18,7 @@ The primary deployment is your local **Kubernetes** cluster. A pod contains an H
 
 | Your goal | Start here | Success looks like |
 |---|---|---|
+| Join a lab someone already runs | [Join an existing lab](join-existing-lab.html) | Individual access and a verified first operation |
 | Run the lab | [Quickstart](quickstart.html) | A ready Kubernetes pod and a reachable console |
 | Write application code | [Developer guide](developer.html) | An independently verified signature |
 | Operate key custody | [Operator guide](operator.html) | A recoverable token with traceable operations |
