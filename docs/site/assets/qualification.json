@@ -338,17 +338,18 @@
     ]
   },
   "join_existing_lab": {
-    "time": "2026-10-15T02:29:19.836950+00:00",
+    "time": "2026-10-15T02:38:37.499186+00:00",
     "context": "kind-agent-platform",
-    "namespace": "hsm-join-qualification-74465155",
+    "namespace": "hsm-join-qualification-5f389797",
     "platform": "Linux container clients; native host CLI",
-    "guide_sha256": "65b38ab9f41f616aa951d07cbbd6f8a83fa7576b0d859e7ab1b10879a1520d63",
+    "guide_sha256": "37c158a4e8a9201c91e4db25caa6e1a5ee0e2f4ca28e8b129b09688b8501921f",
     "marked_commands": [
       "admin-issue",
       "connection",
       "delivered-status",
       "first-probe",
       "old-handoff-rejected",
+      "recipient-directory",
       "recipient-rotate",
       "signing"
     ],
@@ -365,7 +366,7 @@
     "delivery_scope": "private local file-transfer simulation; no real delivery system or remote machine qualified",
     "image_ids": {
       "client": "sha256:e728367832d0703b0a8c8a1e24bc9a83638e9765e67a73950474c3c2fb112cef",
-      "hsm": "docker.io/library/import-2026-10-15@sha256:51b2d5789d8250c93f660a702579e0743f8fb48692e0fe3d8f60469d712fd50f"
+      "hsm": "docker.io/library/import-2026-10-15@sha256:6ec57aa3593a7cc1971814db87f5e8a7c7a01c313405381e6e4cb5742746ac9b"
     },
     "working_lab_mutations": false,
     "browser_checks": [
@@ -381,6 +382,7 @@
       "File delivery simulated between private local directories; no real third-party delivery or remote machine qualified.",
       "First login exercised through the actual console session API.",
       "Kubernetes permissions, client sessions and token PINs remain separate from management roles."
-    ]
+    ],
+    "fresh_recipient_directory": "The exact guide block was executed with absent nested parent directories for both operator and auditor; resulting directory mode 0700 verified."
   }
 }

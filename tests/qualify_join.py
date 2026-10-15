@@ -10,7 +10,7 @@ a=p.parse_args()
 source=(ROOT/'docs/content/join-existing-lab.md').read_text()
 fixtures=re.findall(r'<!-- verify: ([a-z-]+) -->\s*```sh\n(.*?)\n```',source,re.S)
 blocks=dict(fixtures)
-expected={'admin-issue','connection','delivered-status','recipient-rotate','old-handoff-rejected','first-probe','signing'}
+expected={'admin-issue','connection','recipient-directory','delivered-status','recipient-rotate','old-handoff-rejected','first-probe','signing'}
 if set(blocks)!=expected or len(fixtures)!=len(expected):raise SystemExit('Joining guide command fixtures missing or duplicated')
 namespace='hsm-join-qualification-'+secrets.token_hex(4)
 kube_base=['kubectl','--context',a.context,'-n',namespace]
@@ -69,9 +69,12 @@ with tempfile.TemporaryDirectory(prefix='hsm-join-') as tmp:
   token,_=api(admin_secret,'POST','tokens',{'label':label,'pin':pin,'so_pin':secrets.token_hex(12)})
   serial=token['serial']
   for role in ('operator','auditor'):
-   recipient=tmp/role;recipient.mkdir(mode=0o700)
+   recipient=tmp/'new-recipient-homes'/role/'hsm-lab'
+   assert not recipient.exists()
    name='join-'+role+'-'+secrets.token_hex(4)
    env.update(ADMIN_CREDENTIAL_FILE=str(admin),JOIN_NAME=name,JOIN_HANDOFF_DIR=str(tmp/(role+'-handoff')),JOIN_DIR=str(recipient))
+   shell(blocks['recipient-directory'],env)
+   assert recipient.is_dir() and recipient.stat().st_mode&0o777==0o700
    issue=blocks['admin-issue'].replace('--role operator','--role '+role)
    shell(issue,env)
    handoff=Path(env['JOIN_HANDOFF_DIR'])/'initial.key';first=handoff.read_text().strip();sensitive.append(first)

@@ -110,10 +110,12 @@ If you have no approved Kubernetes access, ask the administrator for an approved
 
 Create your own private directory outside the checkout. The examples use `JOIN_DIR`; choose a per-lab location:
 
+<!-- verify: recipient-directory -->
 ```sh
 umask 077
-JOIN_DIR="$HOME/.config/hsm-lab/joined"
-mkdir -m 700 "$JOIN_DIR"
+JOIN_DIR="${JOIN_DIR:-$HOME/.config/hsm-lab/joined}"
+mkdir -p -m 700 "$JOIN_DIR" &&
+chmod 700 "$JOIN_DIR"
 ```
 
 Save the delivered file there as `delivered.key` using the approved transfer tool, apply `chmod 600 "$JOIN_DIR/delivered.key"`, and avoid symlinks. Check its permissions without displaying its contents. Owner-only files are plaintext to authorized processes while the laptop is unlocked; use host disk encryption and approved secret storage.

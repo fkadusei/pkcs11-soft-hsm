@@ -128,9 +128,12 @@ bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">
 <p>If you have no approved Kubernetes access, ask the administrator for an approved local session or managed access arrangement. Do not copy their kubeconfig. An existing verified HTTPS management API can be used with the <a href="external-probe.html#endpoint-and-trust-configuration">external client</a>; configuring remote HTTPS, SSH, identity federation or network exposure is outside this walkthrough. The current console login flow is qualified through local HTTP forwarding. There is no remote PKCS#11 TCP endpoint: native examples run in an approved Linux client environment using the private gateway socket.</p>
 <h2 id="4-save-rotate-and-verify-your-identity">4. Save, rotate, and verify your identity<a class="headerlink" href="#4-save-rotate-and-verify-your-identity" title="Permanent link">&para;</a></h2>
 <p>Create your own private directory outside the checkout. The examples use <code>JOIN_DIR</code>; choose a per-lab location:</p>
+<!-- verify: recipient-directory -->
+
 <div class="codehilite"><pre><span></span><code><span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
-<span class="nv">JOIN_DIR</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$HOME</span><span class="s2">/.config/hsm-lab/joined&quot;</span>
-mkdir<span class="w"> </span>-m<span class="w"> </span><span class="m">700</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">&quot;</span>
+<span class="nv">JOIN_DIR</span><span class="o">=</span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">JOIN_DIR</span><span class="k">:-</span><span class="nv">$HOME</span><span class="p">/.config/hsm-lab/joined</span><span class="si">}</span><span class="s2">&quot;</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>-m<span class="w"> </span><span class="m">700</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+chmod<span class="w"> </span><span class="m">700</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$JOIN_DIR</span><span class="s2">&quot;</span>
 </code></pre></div>
 
 <p>Save the delivered file there as <code>delivered.key</code> using the approved transfer tool, apply <code>chmod 600 "$JOIN_DIR/delivered.key"</code>, and avoid symlinks. Check its permissions without displaying its contents. Owner-only files are plaintext to authorized processes while the laptop is unlocked; use host disk encryption and approved secret storage.</p>
