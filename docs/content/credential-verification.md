@@ -43,3 +43,7 @@ Bootstrap retirement and all-administrator offline recovery require an isolated 
 Private files are plaintext; file permissions do not provide an encrypted secret vault or protection from trusted host/cluster administrators. Browser checks inspect onboarding presentation and documentation; credential mutations are verified through the real API and CLI. Software file removal does not promise forensic erasure. No notification delivery, automatic renewal, external identity provider or hardware recovery ceremony is claimed.
 
 Results are recorded in the [evidence register](verification.html) and `docs/evidence/latest.json`. Rebuild/deploy the documentation image to publish changes to the running site.
+
+## Persistent selection and completed onboarding
+
+The saved management profile passed host tests for durable private storage, explicit-environment precedence, context/namespace matching, malformed and exposed files, symlink rejection, and refusal to fall back to bootstrap. Working-lab onboarding verified an individual administrator’s real console login, stopped-service recovery, rejection of previous credentials/cookies, protected RSA key continuity, original PVC retention, and fresh status/audit/probe processes before and after bootstrap retirement. The console shows completed setup with the actual bootstrap state rather than first-time bootstrap commands. Per-user credential files and the enrollment receipt remain outside source control.

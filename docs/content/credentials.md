@@ -96,3 +96,14 @@ Issue through `POST /api/v1/credentials/issues` with `name`, `role`, `ttl_second
 The [OpenAPI reference](api.html) inventories all routes. Lifecycle responses use `Cache-Control: no-store`. Issuance, activation, retirement, recovery and revocation are audited without raw credentials or request bodies. An audit intent failure prevents mutation; a completion failure can leave an uncertain completed mutation, so retain saved files and inspect evidence before retrying. The legacy `POST /api/v1/identities` endpoint remains compatible and returns an immediately active credential with a default 90-day expiry; use staged issuance for reliable saving.
 
 Owner-only files protect against other ordinary local users. They are not encrypted vaults. Host and cluster administrators remain trusted, including for the offline recovery path. Token backups preserve existing management identities and lifecycle state because those are not restored from the token archive.
+
+## Persist the management credential selection
+
+After saving or rotating an individual credential, run:
+
+```sh
+./scripts/labctl configure --credential-file /private/path/current-admin.key
+make status
+```
+
+The checkout’s private `.lab/management-profile.json` holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit `HSM_CREDENTIAL_FILE` takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run `make start` to establish the website connection after reboot, and reconfigure the path after rotation or recovery.

@@ -115,5 +115,5 @@ func (s *Server) onboarding(w http.ResponseWriter, r *http.Request, p Principal)
 			return
 		}
 	}
-	respond(w, 200, map[string]any{"credential": m, "setup": completed, "default_ttl_seconds": defaultCredentialTTL, "activation_window_seconds": activationWindow, "steps": []string{"Save the bootstrap credential to a private file using hsmctl credential save.", "Create an individual administrator with hsmctl credential onboard; saving precedes activation.", "Verify the new credential and rehearse recovery with a second administrator.", "Complete setup with the individual administrator; optionally retire bootstrap access."}})
+	respond(w, 200, map[string]any{"credential": m, "setup": completed, "default_ttl_seconds": defaultCredentialTTL, "activation_window_seconds": activationWindow, "steps": []string{"Save the bootstrap credential to a private file using hsmctl credential save.", "Create an individual administrator with hsmctl credential onboard; saving precedes activation.", "Verify the new credential and rehearse recovery with another administrator or a trusted cluster operator.", "Complete setup with the individual administrator; optionally retire bootstrap access."}})
 }

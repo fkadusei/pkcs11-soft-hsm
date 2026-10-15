@@ -140,7 +140,7 @@ make external-probe
 python3 tests/qualify_external_probe.py --url http://127.0.0.1:8084
 ```
 
-The qualification helper builds a copy outside the project, checks standard-library-only dependencies, compares external capability IDs with the live API, checks named PQC and legacy uncertainty, and requires an invalid credential to fail. It uses the existing bootstrap credential and creates no accounts, keys or policy changes. Optional `--token SERIAL --pin-file PRIVATE_FILE` additionally qualifies authenticated inventory with an existing token. The helper accepts only a loopback API URL, and writes metadata-only results under `outputs/`.
+The qualification helper builds a copy outside the project, checks standard-library-only dependencies, compares external capability IDs with the live API, checks named PQC and legacy uncertainty, and requires an invalid credential to fail. It uses the configured management profile or an explicit `--credential-file PRIVATE_FILE`, with bootstrap delivery only for an unconfigured lab. It creates no accounts, keys or policy changes. Optional `--token SERIAL --pin-file PRIVATE_FILE` additionally qualifies authenticated inventory with an existing token. The helper accepts only a loopback API URL, and writes metadata-only results under `outputs/`.
 
 ## Cleanup and evidence custody
 
@@ -148,4 +148,4 @@ Retain report timestamps, target, client version and inventory-scope labels when
 
 ## Credential lifecycle
 
-Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). After bootstrap retirement, set `HSM_CREDENTIAL_FILE` to an individual private file for lifecycle status, audit and probe commands. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.
+Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). Select an individual private file with `./scripts/labctl configure --credential-file FILE` for persistent lifecycle status, audit and probe access; `HSM_CREDENTIAL_FILE` provides an explicit override. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.

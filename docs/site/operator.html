@@ -61,7 +61,14 @@
 <h2 id="run-the-standalone-external-client">Run the standalone external client<a class="headerlink" href="#run-the-standalone-external-client" title="Permanent link">&para;</a></h2>
 <p>Use an existing read-role credential with <code>bin/hsm-probe --credential-file PRIVATE_FILE</code>; add an operating-role credential, token selector and private PIN file for authenticated key metadata. <a href="external-probe.html">External probe operations</a> covers loopback/HTTPS access, CA trust, permissions, output custody, failures and live verification. The client creates no identities, keys or policy changes and never retries a failed PIN automatically.</p>
 <h2 id="manage-individual-access">Manage individual access<a class="headerlink" href="#manage-individual-access" title="Permanent link">&para;</a></h2>
-<p>Start with <a href="onboarding.html">guided onboarding</a>. Use <a href="credentials.html">credential lifecycle</a> for private saving, rotation, explicit expiry, session invalidation, verification and cleanup. Follow <a href="credential-recovery.html">management recovery</a> for lost or expired access. The <a href="credential-verification.html">credential evidence register</a> distinguishes host checks, isolated recovery and preservation of the working lab.</p><nav class="pager" aria-label="Page navigation"><a href="external-probe.html"><small>Previous</small><b>Standalone external probe</b></a><a class="next" href="lifecycle.html"><small>Next</small><b>Start, stop &amp; status</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<p>Start with <a href="onboarding.html">guided onboarding</a>. Use <a href="credentials.html">credential lifecycle</a> for private saving, rotation, explicit expiry, session invalidation, verification and cleanup. Follow <a href="credential-recovery.html">management recovery</a> for lost or expired access. The <a href="credential-verification.html">credential evidence register</a> distinguishes host checks, isolated recovery and preservation of the working lab.</p>
+<h2 id="persist-the-management-credential-selection">Persist the management credential selection<a class="headerlink" href="#persist-the-management-credential-selection" title="Permanent link">&para;</a></h2>
+<p>After saving or rotating an individual credential, run:</p>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>configure<span class="w"> </span>--credential-file<span class="w"> </span>/private/path/current-admin.key
+make<span class="w"> </span>status
+</code></pre></div>
+
+<p>The checkout’s private <code>.lab/management-profile.json</code> holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit <code>HSM_CREDENTIAL_FILE</code> takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run <code>make start</code> to establish the website connection after reboot, and reconfigure the path after rotation or recovery.</p><nav class="pager" aria-label="Page navigation"><a href="external-probe.html"><small>Previous</small><b>Standalone external probe</b></a><a class="next" href="lifecycle.html"><small>Next</small><b>Start, stop &amp; status</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
 <ul>
 <li><a href="#your-learning-path">Your learning path</a></li>
 <li><a href="#management-roles">Management roles</a></li>
@@ -72,6 +79,7 @@
 <li><a href="#inspect-algorithm-inventory-and-use">Inspect algorithm inventory and use</a></li>
 <li><a href="#run-the-standalone-external-client">Run the standalone external client</a></li>
 <li><a href="#manage-individual-access">Manage individual access</a></li>
+<li><a href="#persist-the-management-credential-selection">Persist the management credential selection</a></li>
 </ul>
 </div>
 <a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

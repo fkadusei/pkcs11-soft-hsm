@@ -22,6 +22,8 @@ def command(*args, timeout=210):
     return p.stdout
 
 def tokens():
+    if lab.credential_file(ctx):
+        return sorted((t['serial'], t['label']) for t in lab.host_management(ctx, 'tokens') if t['initialized'])
     rc, out, err = lab.run(lab.ns(ctx, 'exec', 'deployment/hsm-lab', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key', 'tokens'))
     if rc:
         raise RuntimeError(err)

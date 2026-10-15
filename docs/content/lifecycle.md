@@ -76,4 +76,15 @@ After `make start` and `make status`, run `make probe` to inspect live mechanism
 
 ## Credential lifecycle
 
-Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). After bootstrap retirement, set `HSM_CREDENTIAL_FILE` to an individual private file for lifecycle status, audit and probe commands. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.
+Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). Select an individual private file with `./scripts/labctl configure --credential-file FILE` for persistent lifecycle status, audit and probe access; `HSM_CREDENTIAL_FILE` provides an explicit override. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.
+
+## Persist the management credential selection
+
+After saving or rotating an individual credential, run:
+
+```sh
+./scripts/labctl configure --credential-file /private/path/current-admin.key
+make status
+```
+
+The checkout’s private `.lab/management-profile.json` holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit `HSM_CREDENTIAL_FILE` takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run `make start` to establish the website connection after reboot, and reconfigure the path after rotation or recovery.

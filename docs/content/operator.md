@@ -48,3 +48,14 @@ Use an existing read-role credential with `bin/hsm-probe --credential-file PRIVA
 ## Manage individual access
 
 Start with [guided onboarding](onboarding.html). Use [credential lifecycle](credentials.html) for private saving, rotation, explicit expiry, session invalidation, verification and cleanup. Follow [management recovery](credential-recovery.html) for lost or expired access. The [credential evidence register](credential-verification.html) distinguishes host checks, isolated recovery and preservation of the working lab.
+
+## Persist the management credential selection
+
+After saving or rotating an individual credential, run:
+
+```sh
+./scripts/labctl configure --credential-file /private/path/current-admin.key
+make status
+```
+
+The checkout’s private `.lab/management-profile.json` holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit `HSM_CREDENTIAL_FILE` takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run `make start` to establish the website connection after reboot, and reconfigure the path after rotation or recovery.

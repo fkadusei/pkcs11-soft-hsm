@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """External-host client qualification: existing authenticated API, no new identities.
-The helper uses kubectl solely to deliver an existing credential to the client.
+The helper uses the saved management profile, an explicit private file, or an unconfigured lab bootstrap credential.
 The standalone client itself depends only on HTTP(S) and its credential input.
 """
 import argparse
@@ -15,10 +15,13 @@ import tempfile
 import urllib.request
 from urllib.parse import urlparse
 import ipaddress
+import importlib.util
+import stat
 
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--url',default=os.environ.get('HSM_URL','http://127.0.0.1:8084'))
+parser.add_argument('--credential-file',type=Path)
 parser.add_argument('--token')
 parser.add_argument('--pin-file')
 args=parser.parse_args()
@@ -28,7 +31,17 @@ except ValueError:local=False
 if address.scheme not in ('http','https') or not local:parser.error('qualification helper sends the existing lab credential only to a loopback API URL')
 if bool(args.token)!=bool(args.pin_file):parser.error('--token and --pin-file must be supplied together')
 context=os.environ.get('HSM_KUBE_CONTEXT',(root/'.lab/kube-context').read_text().strip())
-credential=subprocess.check_output(['kubectl','--context',context,'-n','hsm-lab','exec','deployment/hsm-lab','-c','hsm','--','cat','/data/bootstrap-admin.key'],text=True).strip()
+spec=importlib.util.spec_from_file_location('lab',root/'scripts/lab.py');lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
+credential_path=args.credential_file or lab.credential_file(context)
+if credential_path:
+ fd=os.open(credential_path,os.O_RDONLY|os.O_NOFOLLOW)
+ with os.fdopen(fd) as f:
+  info=os.fstat(f.fileno())
+  if not stat.S_ISREG(info.st_mode) or info.st_mode&0o077:parser.error('private regular credential file required')
+  credential=f.read(8193).strip()
+ if len(credential)!=64:parser.error('invalid credential file')
+else:
+ credential=subprocess.check_output(['kubectl','--context',context,'-n','hsm-lab','exec','deployment/hsm-lab','-c','hsm','--','cat','/data/bootstrap-admin.key'],text=True).strip()
 checks=[]
 def passed(name):checks.append(name);print('PASS',name,flush=True)
 with tempfile.TemporaryDirectory(prefix='external-hsm-probe-') as tmp:

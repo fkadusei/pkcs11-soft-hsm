@@ -106,3 +106,5 @@ Run `make probe` for live capabilities, visible key types and retained usage wit
 ## Standalone external probe
 
 `make external-probe` builds `bin/hsm-probe`, an independent, standard-library-only HTTP(S) client. Run with `--credential-file PRIVATE_FILE` or `--credential-stdin`; use `--json` for metadata exports. It needs no Kubernetes, PKCS#11 module, database or server code at runtime. See [the external-client guide](docs/content/external-probe.md) for examples and evidence boundaries.
+
+After individual onboarding, persist the credential reference with `./scripts/labctl configure --credential-file PRIVATE_FILE`. Status, audit, probe, monitoring and diagnosis reuse the context-bound `.lab/management-profile.json` across terminal sessions and reboots. The profile contains no credential value; configured errors do not fall back to bootstrap. See [onboarding implications and recovery choices](docs/content/onboarding.md).

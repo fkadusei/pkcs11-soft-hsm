@@ -66,3 +66,14 @@ This command requires an existing management database and administrator. It writ
 ## Keep recovery boundaries clear
 
 Management recovery is different from [SO recovery of a user PIN](provisioning.html) and [age-encrypted token backup recovery](recovery.html). Management recovery does not recover an unknown SO PIN, export protected key material, undo token destruction, or provide hardware tamper guarantees. Keep a second administrator and a practiced token backup workflow.
+
+## Persist the management credential selection
+
+After saving or rotating an individual credential, run:
+
+```sh
+./scripts/labctl configure --credential-file /private/path/current-admin.key
+make status
+```
+
+The checkout’s private `.lab/management-profile.json` holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit `HSM_CREDENTIAL_FILE` takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run `make start` to establish the website connection after reboot, and reconfigure the path after rotation or recovery.

@@ -311,5 +311,30 @@
       "Credential mutations verified through API/CLI; browser checks cover read-only presentation.",
       "Notification delivery, automatic renewal and identity-provider integration are not implemented."
     ]
+  },
+  "persistent_management_profile": {
+    "time": "2026-10-15T02:11:18.507486+00:00",
+    "context": "kind-agent-platform",
+    "namespace": "hsm-lab",
+    "source_checks": [
+      "26 Python lifecycle/probe/profile checks",
+      "private durable profile and explicit environment override",
+      "configured errors and mismatched contexts never fall back to bootstrap"
+    ],
+    "working_checks": [
+      "individual administrator API and browser login",
+      "real stopped-service recovery before bootstrap retirement",
+      "previous individual bearer and console session rejected",
+      "known protected RSA key independently verified after recovery",
+      "original token/key metadata and PVC preserved",
+      "fresh status/audit/probe processes use the profile before and after bootstrap retirement",
+      "bootstrap bearer and console session denied; individual access remains active"
+    ],
+    "credential_custody": "Owner-only credential directory/file outside the checkout; FileVault On; no credential values in evidence or Git.",
+    "limits": [
+      "Credential files remain plaintext to authorized processes while the laptop is unlocked.",
+      "Cluster-operator recovery briefly interrupts the service and needs cluster/PVC access.",
+      "This workflow does not create an off-device backup or automatic renewal/notifications."
+    ]
   }
 }

@@ -52,8 +52,15 @@ def write_json(path, value):
         os.chmod(f.name, 0o600)
         json.dump(value, f, indent=2)
         f.write('\n')
+        f.flush()
+        os.fsync(f.fileno())
         temp = f.name
     os.replace(temp, path)
+    fd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 def context(requested=None):
     selected = requested or os.environ.get('HSM_KUBE_CONTEXT')
@@ -98,8 +105,55 @@ def port_busy(port):
     with socket.socket() as s:
         return s.connect_ex(('127.0.0.1', port)) == 0
 
-def host_management(ctx, path, payload=None, port=None):
-    credential = Path(os.environ['HSM_CREDENTIAL_FILE'])
+def credential_file(ctx):
+    explicit = os.environ.get('HSM_CREDENTIAL_FILE')
+    if explicit:
+        return Path(explicit)
+    profile = STATE / 'management-profile.json'
+    try:
+        fd = os.open(profile, os.O_RDONLY | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        raise LabError('Cannot read the saved management profile; bootstrap fallback is disabled.') from None
+    try:
+        with os.fdopen(fd, 'r') as f:
+            info = os.fstat(f.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+                raise LabError('Management profile must be a private regular file (chmod 600).')
+            raw = f.read(8193)
+        if len(raw) > 8192:
+            raise ValueError()
+        value = json.loads(raw)
+        path = value.get('credential_file')
+        if value.get('version') != 1 or value.get('context') != ctx or value.get('namespace') != NAMESPACE:
+            raise LabError('Management profile belongs to a different context/namespace or version; configure this lab explicitly.')
+        if not isinstance(path, str) or not Path(path).is_absolute():
+            raise ValueError()
+        return Path(path)
+    except (OSError, ValueError, UnicodeError, AttributeError):
+        raise LabError('Invalid management profile; bootstrap fallback is disabled. Reconfigure the credential explicitly.') from None
+
+def configure_management(args):
+    if not args.credential_file:
+        raise LabError('configure requires --credential-file PRIVATE_FILE.')
+    ctx = context(args.context)
+    path = Path(args.credential_file).expanduser().absolute()
+    record = read_json(CONTROL)
+    if not owned(record) or record.get('context') != ctx:
+        raise LabError('Run make start for the selected context before configuring management access.')
+    meta = host_management(ctx, 'credentials', port=args.port, credential=path)
+    profile = {'version': 1, 'context': ctx, 'namespace': NAMESPACE,
+               'credential_file': str(path), 'identity': meta['name'], 'expires_at': meta['expires_at']}
+    write_json(STATE / 'management-profile.json', profile)
+    print(f'Management profile saved for {meta["name"]} ({meta["role"]}) at {STATE / "management-profile.json"}.')
+    print('Status, audit, probe, monitoring and diagnosis will use this credential across terminal sessions and reboots. No credential value is stored in the profile.')
+    return 0
+
+def host_management(ctx, path, payload=None, port=None, credential=None):
+    credential = credential or credential_file(ctx)
+    if credential is None:
+        raise LabError('Configure an individual management credential first.')
     try:
         fd = os.open(credential, os.O_RDONLY | os.O_NOFOLLOW)
         with os.fdopen(fd, 'r') as f:
@@ -128,11 +182,11 @@ def host_management(ctx, path, payload=None, port=None):
         raise LabError('Private credential or local API is unavailable; run make start and check the file path.') from None
 
 def application(ctx, port=None):
-    if os.environ.get('HSM_CREDENTIAL_FILE'):
-        try:
+    try:
+        if credential_file(ctx):
             return host_management(ctx, 'status', port=port), None
-        except LabError as e:
-            return None, str(e)
+    except LabError as e:
+        return None, str(e)
     rc, output, error = run(ns(ctx, 'exec', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key', 'status'), 15)
     if rc:
         return None, error or output
@@ -429,7 +483,7 @@ def observe(args):
     elif args.command == 'events':
         command = ns(ctx, 'get', 'events', '--sort-by=.metadata.creationTimestamp')
     elif args.command == 'audit':
-        if os.environ.get('HSM_CREDENTIAL_FILE'):
+        if credential_file(ctx):
             print(json.dumps(host_management(ctx, 'audit', port=args.port), indent=2))
             return 0
         command = ns(ctx, 'exec', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key', 'audit')
@@ -470,7 +524,7 @@ def probe(args):
         if args.pin_file:
             raise LabError('--pin-file requires --token SERIAL.')
         command += ['probe']
-    if os.environ.get('HSM_CREDENTIAL_FILE'):
+    if credential_file(ctx):
         report = host_management(ctx, 'probe', payload, getattr(args, 'port', None))
         payload = None
     else:
@@ -518,11 +572,12 @@ def probe(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', choices=['start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor', '_supervise'], metavar='{start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
+    p.add_argument('command', choices=['configure', 'start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor', '_supervise'], metavar='{configure,start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
     p.add_argument('--context')
     p.add_argument('--port', type=int)
     p.add_argument('--json', action='store_true')
     p.add_argument('--token', help='token serial for authenticated key metadata in a probe')
+    p.add_argument('--credential-file', help='private credential path for configure')
     p.add_argument('--pin-file', help='private user PIN file; requires --token')
     p.add_argument('--website-only', action='store_true', help='stop only the owned website connection')
     p.add_argument('--container', choices=['hsm', 'client'], default='hsm')
@@ -542,6 +597,8 @@ def main(argv=None):
             if not args.owner or not args.context or args.port is None:
                 p.error('supervisor requires explicit ownership/context/port')
             supervisor(args)
+        elif args.command == 'configure':
+            return configure_management(args)
         elif args.command == 'start':
             start(args)
         elif args.command == 'stop':

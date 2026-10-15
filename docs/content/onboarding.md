@@ -48,7 +48,7 @@ bin/hsmctl --url http://127.0.0.1:8084 \
 
 **Expected:** verified activation, role `administrator`, state `active`, and an expiry 90 days after activation. A `.pending.json` file beside the credential holds a non-secret activation ticket. Keep the pair until activation is verified. A pending credential cannot authenticate normal API calls. The CLI saves both files before activation; if saving fails, existing access remains valid. See [resume activation](credentials.html#resume-an-interrupted-activation).
 
-Create a second individual administrator for recovery, then an operator and auditor using `credential onboard` with the appropriate `--role`. Each identity gets its own file. Deliver credentials using an approved secret-transfer channel; deleting your local delivery copy does not revoke access. People must rotate received credentials into their own private storage.
+Choose a recovery model: another individual administrator supports online recovery, while a verified trusted-cluster recovery path supports a single-administrator lab with brief downtime. Create operator and auditor identities as needed using `credential onboard` with the appropriate `--role`. Each identity gets its own file. Deliver credentials using an approved secret-transfer channel; deleting your local delivery copy does not revoke access. People must rotate received credentials into their own private storage.
 
 ## 3. Verify recovery and finish setup
 
@@ -61,13 +61,21 @@ bin/hsmctl --url http://127.0.0.1:8084 \
   --token-file "$HOME/.config/hsm-lab/lab-owner.key" credential setup-complete
 ```
 
-When individual access and recovery have been verified, optional retirement requires the explicit flag:
+Save a persistent credential selection before retiring bootstrap. This profile contains the absolute credential path and selected cluster context, never the credential value:
+
+```sh
+./scripts/labctl configure --credential-file "$HOME/.config/hsm-lab/lab-owner.key"
+make status
+```
+
+The private `.lab/management-profile.json` survives terminal sessions and reboots. Status, audit, probe, monitoring and diagnosis use it automatically. An explicit `HSM_CREDENTIAL_FILE` overrides this selection. A missing, invalid or mismatched configured credential fails visibly instead of falling back to bootstrap. Reconfigure the profile after rotating into a new filename. A fresh checkout needs configuration again; credentials saved outside the checkout survive its deletion.
+
+When individual access, recovery and the profile have been verified, optional retirement requires the explicit flag:
 
 ```sh
 bin/hsmctl --url http://127.0.0.1:8084 \
   --token-file "$HOME/.config/hsm-lab/lab-owner.key" \
   credential setup-complete --retire-bootstrap
-export HSM_CREDENTIAL_FILE="$HOME/.config/hsm-lab/lab-owner.key"
 make status
 make audit
 make probe
@@ -75,8 +83,16 @@ make probe
 
 **Expected:** bootstrap bearer access and bootstrap console sessions fail. The file `/data/bootstrap-admin.key` remains on disk as an invalid credential; its presence does not mean it grants access. Setup completion requires a verified, expiring, non-bootstrap administrator. It cannot retire its own bootstrap access.
 
-`HSM_CREDENTIAL_FILE` tells lifecycle status, audit, monitoring and probes to use the individual credential through the loopback website connection. Start the website with `make start` before authenticated observations. Without this variable those tools use the original in-container bootstrap file. Qualification scripts that explicitly depend on bootstrap must run in a disposable namespace after retirement.
+The management profile or explicit `HSM_CREDENTIAL_FILE` selects the individual credential through the loopback website connection. Start the website with `make start` before authenticated observations. Only an unconfigured lab uses the original in-container bootstrap file. Qualification scripts that explicitly depend on bootstrap must run in a disposable namespace after retirement.
 
 ## Verify and clean up
 
 Check the current credential status, successful and rejected authentication, and lifecycle audit entries. Never copy raw credentials into evidence. [Qualification evidence](credential-verification.html) describes what was exercised. Revoke disposable identities before removing them, and remove obsolete credential files from your secret storage after verified rotation. Filesystem removal does not promise forensic erasure.
+
+## Implications of completing setup
+
+Your new administrator has management authority; token key use still requires the appropriate user/SO PIN. Rotation and recovery invalidate that identity’s older bearer credentials and console sessions. Bootstrap retirement revokes bootstrap access without deleting its identity, audit history, token keys or PINs. The old bootstrap file remains on disk but no longer authenticates.
+
+Normal individual credentials expire after 90 days by default; rotate before expiry and update the saved selection when the filename changes. No automatic renewal or notification delivery is configured. FileVault or other host disk encryption protects files at rest; owner-only files remain plaintext to authorized processes while the computer is unlocked.
+
+Keep a tested recovery path outside the administrator file itself. Another active administrator can recover access online. A trusted cluster operator can recover an existing administrator with the service stopped; that procedure briefly interrupts the lab and invalidates PKCS#11 sessions. Record where credentials are held, avoid unapproved synchronization or sharing, and keep token backup/recovery separate.

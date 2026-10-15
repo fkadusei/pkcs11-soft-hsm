@@ -13,6 +13,9 @@ spec=importlib.util.spec_from_file_location('lab',Path(__file__).resolve().paren
 lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
 REPORT={'generated_at':'2026-10-11','engine':'SoftHSM','tokens':[],'key_types':[],'usage':{'retained_records':999,'through_audit_id':999,'entries':[]},'notes':['Private objects not inspected without login.']}
 class ProbeTests(unittest.TestCase):
+ def setUp(self):
+  directory=tempfile.TemporaryDirectory();self.addCleanup(directory.cleanup)
+  state=patch.object(lab,'STATE',Path(directory.name));state.start();self.addCleanup(state.stop)
  def args(self,**updates):
   values=dict(context='kind-selected',token=None,pin_file=None,json=True);values.update(updates);return argparse.Namespace(**values)
  def test_pin_uses_stdin_and_saved_context_without_printing(self):
