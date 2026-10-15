@@ -74,7 +74,7 @@ func TestAdministrativeIsolation(t *testing.T) {
 }
 func TestHTTPRolesAndCSRF(t *testing.T) {
 	s := testStore(t)
-	for _, p := range []Principal{{"reviewer", "auditor"}, {"dev", "operator"}} {
+	for _, p := range []Principal{{Name: "reviewer", Role: "auditor"}, {Name: "dev", Role: "operator"}} {
 		if _, e := s.DB.Exec("INSERT INTO identities VALUES(?,?,?)", p.Name, p.Role, Hash(p.Name)); e != nil {
 			t.Fatal(e)
 		}

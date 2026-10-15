@@ -90,3 +90,9 @@ The 3.2 KEM table is owned by the gateway. New encapsulation and decapsulation c
 ## Probe metadata boundary
 
 Read roles can inspect live mechanisms, visible public key metadata and retained operation summaries. Private/secret metadata requires an operating role and explicit token authentication; bad PINs still contribute to lockout. Probe workers never request private key values or seeds. Only public RSA/EC parameters and nonsensitive length/attribute metadata are read. Downloads contain inventory/evidence metadata and preserve scope labels. Successful output-length queries are excluded from execution counts; historical ambiguity and interrupted outcomes remain visible. The probe does not establish protocol assurance or describe cryptography outside the PKCS#11 gateway.
+
+## Credential lifecycle boundary
+
+Staged issuance stores only a pending hash. A pending credential grants no normal API authority; matching possession and an unexpired, current-generation issue are required for activation. CLI activation follows exclusive mode-0600 saving, flush/read-back checks and directory synchronization. Rotation, revocation and expiry deny subsequent bearer/cookie requests; already admitted operations may complete. Existing credentials migrate without implicit expiry, and remain labeled legacy until changed.
+
+Administrator recovery preserves the target role. Bootstrap retirement requires an active individual administrator; it is explicit and audited. All-administrator recovery requires trusted filesystem/cluster access and a stopped service, enforced against concurrent daemon/recovery use by an advisory lock. This is a deliberate trusted-operator recovery path, not an isolation guarantee against host administrators. Local credential files are plaintext and rely on private permissions and host disk encryption. See [credential qualification](credential-verification.html).

@@ -7,9 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"example.com/soft-hsm/internal/privatefile"
 	_ "github.com/mattn/go-sqlite3"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -27,8 +29,10 @@ type Faults struct {
 	AuditUnavailable bool `json:"audit_unavailable"`
 }
 type Principal struct {
-	Name string `json:"name"`
-	Role string `json:"role"`
+	Name       string `json:"name"`
+	Role       string `json:"role"`
+	hash       string
+	generation int64
 }
 type Event struct {
 	ID        int64  `json:"id"`
@@ -121,6 +125,10 @@ func Open(dir string) (*Store, error) {
 			return nil, err
 		}
 	}
+	if err = s.migrateCredentials(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	// A process restart cannot prove an interrupted engine call completed.
 	if _, err = db.Exec("UPDATE audit SET status='unresolved',reason='service restarted before completion' WHERE status='intent'"); err != nil {
 		return nil, err
@@ -141,25 +149,51 @@ func (s *Store) Bootstrap() error {
 	if count > 0 {
 		return nil
 	}
-	secret, err := RandomSecret()
+	path := filepath.Join(s.Dir, "bootstrap-admin.key")
+	var secret string
+	saved, err := privatefile.Read(path)
+	if err == nil {
+		// Resume an interrupted first bootstrap without replacing the saved secret.
+		secret = strings.TrimSpace(string(saved))
+		if len(secret) != 64 {
+			return errors.New("invalid existing bootstrap file")
+		}
+		if _, err = hex.DecodeString(secret); err != nil {
+			return errors.New("invalid existing bootstrap file")
+		}
+	} else if os.IsNotExist(err) {
+		secret, err = RandomSecret()
+		if err != nil {
+			return err
+		}
+		if err = privatefile.Write(path, []byte(secret+"\n")); err != nil {
+			return err
+		}
+	} else {
+		return err
+	}
+	tx, err := s.DB.Begin()
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(s.Dir, "bootstrap-admin.key")
-	if err = os.WriteFile(path, []byte(secret+"\n"), 0600); err != nil {
+	defer tx.Rollback()
+	now := time.Now().Unix()
+	if _, err = tx.Exec("INSERT INTO identities(name,role,hash) VALUES('admin','administrator',?)", Hash(secret)); err != nil {
 		return err
 	}
-	_, err = s.DB.Exec("INSERT INTO identities(name,role,hash) VALUES('admin','administrator',?)", Hash(secret))
-	return err
+	if _, err = tx.Exec("INSERT INTO identity_lifecycle(name,generation,created_at,activated_at,expires_at,bootstrap) VALUES('admin',1,?,?,?,1)", now, now, now+24*60*60); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 func (s *Store) Authenticate(secret string) (Principal, error) {
 	var p Principal
-	err := s.DB.QueryRow("SELECT name,role FROM identities WHERE hash=?", Hash(secret)).Scan(&p.Name, &p.Role)
+	err := s.DB.QueryRow(`SELECT i.name,i.role,i.hash,COALESCE(l.generation,1) FROM identities i LEFT JOIN identity_lifecycle l ON l.name=i.name WHERE i.hash=? AND (l.name IS NULL OR (l.activated_at IS NOT NULL AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>?)))`, Hash(secret), time.Now().Unix()).Scan(&p.Name, &p.Role, &p.hash, &p.generation)
 	return p, err
 }
 func (s *Store) Cookie(secret string) (Principal, error) {
 	var p Principal
-	err := s.DB.QueryRow("SELECT i.name,i.role FROM cookies c JOIN identities i ON i.name=c.name WHERE c.hash=? AND c.expires>?", Hash(secret), time.Now().Unix()).Scan(&p.Name, &p.Role)
+	err := s.DB.QueryRow(`SELECT i.name,i.role,i.hash,COALESCE(l.generation,1) FROM cookies c JOIN identities i ON i.name=c.name LEFT JOIN identity_lifecycle l ON l.name=i.name LEFT JOIN cookie_generations g ON g.hash=c.hash WHERE c.hash=? AND c.expires>? AND COALESCE(g.generation,1)=COALESCE(l.generation,1) AND (l.name IS NULL OR (l.activated_at IS NOT NULL AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>?)))`, Hash(secret), time.Now().Unix(), time.Now().Unix()).Scan(&p.Name, &p.Role, &p.hash, &p.generation)
 	return p, err
 }
 func (s *Store) SaveSetting(name string, value any) error {

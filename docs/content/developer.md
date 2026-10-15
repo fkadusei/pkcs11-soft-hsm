@@ -53,3 +53,7 @@ Use [the algorithm probe](probe.html) to inspect the live gateway capability lis
 ## Integrate an external API probe
 
 Build `make external-probe` or copy the independent `clients/hsm-probe` Go module outside this checkout. The standalone binary uses only authenticated HTTP(S), with no module, engine or Kubernetes runtime dependency. [The external-client guide](external-probe.html) includes JSON integration examples, report validation, readable PQC names and verification steps. Keep API evidence scope and historical ambiguity in your downstream tool.
+
+## Manage individual access
+
+Start with [guided onboarding](onboarding.html). Use [credential lifecycle](credentials.html) for private saving, rotation, explicit expiry, session invalidation, verification and cleanup. Follow [management recovery](credential-recovery.html) for lost or expired access. The [credential evidence register](credential-verification.html) distinguishes host checks, isolated recovery and preservation of the working lab.

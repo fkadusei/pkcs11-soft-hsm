@@ -73,3 +73,7 @@ The smoke test briefly stops this lab, restarts it in a finally block, and check
 ## Probe the resumed lab
 
 After `make start` and `make status`, run `make probe` to inspect live mechanisms and retained algorithm evidence. The script uses the saved context and in-cluster API, so it works even when only the laptop-side website connection is unavailable. See [Algorithm probe](probe.html).
+
+## Credential lifecycle
+
+Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). After bootstrap retirement, set `HSM_CREDENTIAL_FILE` to an individual private file for lifecycle status, audit and probe commands. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.

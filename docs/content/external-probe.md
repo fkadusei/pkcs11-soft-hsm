@@ -145,3 +145,7 @@ The qualification helper builds a copy outside the project, checks standard-libr
 ## Cleanup and evidence custody
 
 Retain report timestamps, target, client version and inventory-scope labels when sharing metadata. Keep management credential and PIN files separate from exported reports. Delete temporary PIN/credential copies after use. Normal probes leave token objects and policy unchanged, while discovery/login reads produce audit entries. Store downloadable reports privately; they contain token labels, key identifiers and operational metadata even though they contain no private key material.
+
+## Credential lifecycle
+
+Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). After bootstrap retirement, set `HSM_CREDENTIAL_FILE` to an individual private file for lifecycle status, audit and probe commands. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.

@@ -13,7 +13,6 @@ import (
 	"regexp"
 	"strings"
 	"sync"
-	"time"
 )
 
 type Server struct {
@@ -29,6 +28,7 @@ var identifier = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)
 
 func respond(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(data)
 }
@@ -163,6 +163,7 @@ func (s *Server) maintenance(work func() error) error {
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v1/credentials/activate", s.activate)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if !s.Gateway.Ready() {
 			bad(w, 503, "gateway unavailable")
@@ -186,16 +187,13 @@ func (s *Server) Handler() http.Handler {
 			bad(w, 401, "invalid credential")
 			return
 		}
-		secret, err := RandomSecret()
+		secret, maxAge, err := s.Store.NewSession(p)
 		if err != nil {
-			bad(w, 500, "session creation failed")
+			bad(w, 503, "session creation failed")
 			return
 		}
-		if _, err = s.Store.DB.Exec("INSERT INTO cookies(hash,name,expires) VALUES(?,?,?)", Hash(secret), p.Name, time.Now().Add(30*time.Minute).Unix()); err != nil {
-			bad(w, 503, "identity store unavailable")
-			return
-		}
-		http.SetCookie(w, &http.Cookie{Name: "hsm_session", Value: secret, Path: "/api/v1", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 1800})
+
+		http.SetCookie(w, &http.Cookie{Name: "hsm_session", Value: secret, Path: "/api/v1", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge})
 		respond(w, 200, p)
 	})
 	s.route(mux, "DELETE /api/v1/session", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
@@ -379,43 +377,71 @@ func (s *Server) Handler() http.Handler {
 		respond(w, 200, events)
 	})
 	s.route(mux, "GET /api/v1/identities", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
-		rows, err := s.Store.DB.Query("SELECT name,role FROM identities ORDER BY name")
+		users, err := s.Store.Credentials()
 		if err != nil {
 			bad(w, 503, "identity store unavailable")
 			return
 		}
-		defer rows.Close()
-		users := []Principal{}
-		for rows.Next() {
-			var p Principal
-			if err = rows.Scan(&p.Name, &p.Role); err != nil {
-				bad(w, 503, "identity store unavailable")
-				return
-			}
-			users = append(users, p)
-		}
 		respond(w, 200, users)
 	})
 	s.route(mux, "POST /api/v1/identities", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
-		var b Principal
+		var b credentialRequest
 		if !decode(w, r, &b) {
 			return
 		}
-		if !identifier.MatchString(b.Name) || !strings.Contains("|administrator|security-officer|operator|auditor|", "|"+b.Role+"|") {
-			bad(w, 400, "invalid identity name or role")
-			return
-		}
-		secret, err := RandomSecret()
+		secret, err := s.Store.CreateIdentity(b.Name, b.Role, b.TTL)
 		if err != nil {
-			bad(w, 500, "credential generation failed")
+			bad(w, 409, err.Error())
 			return
 		}
-		if _, err = s.Store.DB.Exec("INSERT INTO identities(name,role,hash) VALUES(?,?,?)", b.Name, b.Role, Hash(secret)); err != nil {
-			bad(w, 409, "identity already exists or store unavailable")
-			return
-		}
-		respond(w, 201, map[string]any{"identity": b, "credential": secret})
+		respond(w, 201, map[string]any{"identity": map[string]string{"name": b.Name, "role": b.Role}, "credential": secret})
 	})
+	s.route(mux, "GET /api/v1/credentials", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		m, e := s.Store.CredentialMetadata(p.Name)
+		if e != nil {
+			bad(w, 503, "credential metadata unavailable")
+			return
+		}
+		respond(w, 200, m)
+	})
+	s.route(mux, "GET /api/v1/onboarding", "read", s.onboarding)
+	s.route(mux, "POST /api/v1/credentials/issues", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) { s.issue(w, r, "", "onboard") })
+	s.route(mux, "POST /api/v1/credentials/rotate", "read", func(w http.ResponseWriter, r *http.Request, p Principal) { s.issue(w, r, p.Name, "rotate") })
+	s.route(mux, "POST /api/v1/identities/{name}/credentials/recover", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		s.issue(w, r, r.PathValue("name"), "recover")
+	})
+	s.route(mux, "POST /api/v1/identities/{name}/credentials/revoke", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Confirm string `json:"confirm"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		name := r.PathValue("name")
+		if b.Confirm != name {
+			bad(w, 400, "confirmation must equal identity name")
+			return
+		}
+		if e := s.Store.RevokeCredential(name, p.Name); e != nil {
+			bad(w, 409, e.Error())
+			return
+		}
+		respond(w, 200, map[string]bool{"revoked": true})
+	})
+	s.route(mux, "POST /api/v1/onboarding/complete", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Retire bool `json:"retire_bootstrap"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		if e := s.Store.CompleteOnboarding(p, b.Retire); e != nil {
+			bad(w, 409, e.Error())
+			return
+		}
+		s.onboarding(w, r, p)
+	})
+
 	s.route(mux, "DELETE /api/v1/identities/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		name := r.PathValue("name")
 		if name == p.Name {

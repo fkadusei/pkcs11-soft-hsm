@@ -43,13 +43,7 @@ After reboot, start Docker Desktop and run `make start` again. The saved cluster
 
 Opening `web/index.html` directly from Finder or a `file://` address cannot load the React console. Use the HTTP console link above. For offline documentation, open `docs/site/index.html` from the project folder; its pages, search, and diagrams work without the service.
 
-Retrieve your bootstrap management credential in your own terminal:
-
-```sh
-kubectl -n hsm-lab exec deployment/hsm-lab -c hsm -- cat /data/bootstrap-admin.key
-```
-
-Paste it into the console's **Management credential** field. Treat the output as a credential. The service stores a hash for authentication and keeps the bootstrap file private in the HSM volume. Create separate identities for operators and auditors rather than sharing the administrator credential.
+Follow [guided onboarding](onboarding.html) to save the bootstrap credential directly into a private file, establish individual administrators, and verify access. Newly initialized bootstrap credentials expire after 24 hours. Existing installations retain their old access until explicitly rotated or retired. The console's **Access & onboarding** page shows credential status and the setup sequence.
 
 ## Make a first token
 

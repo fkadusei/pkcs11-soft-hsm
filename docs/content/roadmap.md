@@ -31,3 +31,7 @@ Add authenticated transport and application identity when clients move beyond th
 ## Hardware comparison
 
 Use the vendor-neutral compatibility tests as a starting point for a specific hardware product. Add its unique administration, domain backup, quorum, and certified-mode workflows only with source-backed vendor documentation and target evidence.
+
+## Credential lifecycle milestone
+
+Implemented staged onboarding, private CLI saving, expiry, rotation, revocation, online administrator recovery, stopped-service recovery and guided console status. Qualification covers the flows described in [credential evidence](credential-verification.html). Encrypted external secret vaults, identity-provider integration and automatic renewal/notifications remain future work.

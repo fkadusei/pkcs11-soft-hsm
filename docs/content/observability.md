@@ -66,3 +66,7 @@ If Docker is unavailable, start it. If the original cluster is missing, preserve
 ## Algorithm discovery and usage evidence
 
 `make probe` reads live mechanisms, visible key types and usage across retained audit history. `./scripts/probe-local.sh --json` produces a named report for automation. See [Algorithm probe](probe.html) for authenticated inventory, query exclusion and failure behavior.
+
+## Credential lifecycle
+
+Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). After bootstrap retirement, set `HSM_CREDENTIAL_FILE` to an individual private file for lifecycle status, audit and probe commands. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.

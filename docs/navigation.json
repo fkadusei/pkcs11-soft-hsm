@@ -15,6 +15,10 @@
         "Your first working lab"
       ],
       [
+        "onboarding",
+        "Guided onboarding"
+      ],
+      [
         "coverage",
         "What this lab can do"
       ],
@@ -34,6 +38,10 @@
       [
         "sessions",
         "Sessions & authentication"
+      ],
+      [
+        "credentials",
+        "Credential lifecycle"
       ],
       [
         "objects",
@@ -75,6 +83,10 @@
       [
         "provisioning",
         "Tokens, roles & PINs"
+      ],
+      [
+        "credential-recovery",
+        "Recover management access"
       ],
       [
         "policies",
@@ -162,6 +174,10 @@
       [
         "verification",
         "What we tested"
+      ],
+      [
+        "credential-verification",
+        "Credential verification"
       ],
       [
         "pqc-verification",

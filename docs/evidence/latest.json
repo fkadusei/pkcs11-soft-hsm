@@ -217,5 +217,99 @@
       "readable output preserves named PQC, inventory scopes and historical ambiguity",
       "external POST reads selected-token private metadata using existing credential/PIN files without exposing inputs"
     ]
+  },
+  "credential_lifecycle": {
+    "time": "2026-10-15T01:22:53.766958+00:00",
+    "context": "kind-agent-platform",
+    "working_namespace": "hsm-lab",
+    "server_platform": "Linux/arm64",
+    "cli_platform": "Darwin/arm64",
+    "working_lab": {
+      "time": "2026-10-15T01:20:34.459497+00:00",
+      "context": "kind-agent-platform",
+      "namespace": "hsm-lab",
+      "url": "http://127.0.0.1:8084",
+      "passed": [
+        "CLI onboarding saves private files and verifies activation without printing secrets",
+        "auditor cannot issue or recover other credentials",
+        "save collision leaves old access valid",
+        "rotation invalidates old bearer and browser session; saved activation retry is idempotent",
+        "short-lifetime bearer and console session expire with HTTP 401",
+        "administrator recovery preserves role and replaces expired access",
+        "explicit revocation denies replacement credential",
+        "all visible token/key IDs, types and attributes preserved",
+        "lifecycle outcomes audited without credential values"
+      ],
+      "public_inventory_unchanged": true,
+      "boundary": "Only public key metadata counted; exact private/secret inventory requires each token PIN. Existing working-lab administrators and token PINs unchanged."
+    },
+    "isolated_namespace": "hsm-credentials-qualification-47cf9a",
+    "isolated_checks": [
+      "fresh 24h bootstrap saved privately",
+      "isolated staged onboarding, expiry, rotation, role checks and retirement",
+      "running daemon excludes offline recovery",
+      "all-administrator recovery through stopped-service Kubernetes workflow",
+      "recovered administrator verifies with 24h expiry; retired bootstrap stays invalid",
+      "RSA public/private objects, protected attributes, user PIN and PVC preserved",
+      "offline recovery intent/completion retained without secrets",
+      "temporary recovery pod removed"
+    ],
+    "isolated_lifecycle_checks": [
+      "CLI onboarding saves private files and verifies activation without printing secrets",
+      "auditor cannot issue or recover other credentials",
+      "save collision leaves old access valid",
+      "rotation invalidates old bearer and browser session; saved activation retry is idempotent",
+      "short-lifetime bearer and console session expire with HTTP 401",
+      "administrator recovery preserves role and replaces expired access",
+      "explicit revocation denies replacement credential",
+      "isolated setup completion retires bootstrap while named administrator remains active",
+      "all visible token/key IDs, types and attributes preserved",
+      "lifecycle outcomes audited without credential values"
+    ],
+    "qualified_images": {
+      "client": "sha256:13ae856ee40e4ae2bebd87dc7a6d315e44bcabe043ed30fe31719c8ced57410c",
+      "hsm": "docker.io/library/import-2026-10-15@sha256:75f045f48ad007d60fa2d53ce9887e01a7240e9b9e752a36c20041071b674925"
+    },
+    "regression_groups": {
+      "classical": 11,
+      "pqc": 4,
+      "probe": 9,
+      "external_client": 6
+    },
+    "preservation": {
+      "initialized_tokens": 10,
+      "public_RSA_2048_objects": 5,
+      "confirmed_private_RSA_2048_objects": 1,
+      "minimum_distinct_key_ids": 5,
+      "known_private_sensitive": true,
+      "known_private_extractable": false,
+      "exact_total_known": false,
+      "reason": "Remaining token PINs unavailable; no EC or PQC public objects visible.",
+      "original_pvc_preserved": true,
+      "existing_identities_preserved": true,
+      "legacy_bootstrap_preserved": true,
+      "known_key_independent_signature_before_after": true
+    },
+    "source_checks": [
+      "21 Python lifecycle/probe/credential-tool tests",
+      "Go race tests and vet, including private files, staged replacement, stale sessions, expiry, recovery, audit failure and interrupted activation",
+      "TypeScript production build",
+      "34 OpenAPI operations; 41 generated documentation pages, links, anchors and search consistency"
+    ],
+    "browser_checks": [
+      "read-only existing-identity adapter creates no account and blocks mutations",
+      "credential expiry/generation and bootstrap-retirement status visible",
+      "guided private saving, rotation and recovery instructions",
+      "390px onboarding/docs layouts have no page overflow",
+      "new ttl_seconds search result and mobile navigation",
+      "documentation dark theme persists after reload"
+    ],
+    "limits": [
+      "Credential files are plaintext with owner-only permissions, not an encrypted vault.",
+      "Existing no-expiry credentials are intentionally preserved until explicit rotation or retirement.",
+      "Host/cluster administrators remain trusted; offline recovery uses an advisory service lock.",
+      "Credential mutations verified through API/CLI; browser checks cover read-only presentation.",
+      "Notification delivery, automatic renewal and identity-provider integration are not implemented."
+    ]
   }
 }

@@ -44,3 +44,7 @@ Run `make probe` or open **Algorithm probe** in the console. [The probe guide](p
 ## Run the standalone external client
 
 Use an existing read-role credential with `bin/hsm-probe --credential-file PRIVATE_FILE`; add an operating-role credential, token selector and private PIN file for authenticated key metadata. [External probe operations](external-probe.html) covers loopback/HTTPS access, CA trust, permissions, output custody, failures and live verification. The client creates no identities, keys or policy changes and never retries a failed PIN automatically.
+
+## Manage individual access
+
+Start with [guided onboarding](onboarding.html). Use [credential lifecycle](credentials.html) for private saving, rotation, explicit expiry, session invalidation, verification and cleanup. Follow [management recovery](credential-recovery.html) for lost or expired access. The [credential evidence register](credential-verification.html) distinguishes host checks, isolated recovery and preservation of the working lab.

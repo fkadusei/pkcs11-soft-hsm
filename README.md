@@ -47,13 +47,9 @@ Stopping preserves keys, token PIN state, identities, policy, and audit history.
 
 The console must be opened through that HTTP URL. `web/index.html` is the React source entry and shows a launcher when opened directly from local files. For offline reading, open `docs/site/index.html`; the console's API operations still require the running service.
 
-Retrieve the bootstrap administrator credential in your own terminal:
+Follow [guided onboarding](docs/content/onboarding.md) to save bootstrap access privately, establish individual administrators, and verify recovery. `hsmctl credential` provides staged onboarding, private saving, rotation, expiry, revocation and recovery. The console's **Access & onboarding** page shows status and guided commands. Newly initialized bootstrap access expires after 24 hours; upgrades preserve existing credentials until explicitly changed.
 
-```sh
-kubectl --context "$(cat .lab/kube-context)" -n hsm-lab exec deployment/hsm-lab -c hsm -- cat /data/bootstrap-admin.key
-```
-
-Paste that credential into the console. Provision a token with separate SO/user PINs and create individual management identities. The [quickstart](docs/content/quickstart.md), [Developer Guide](docs/content/developer.md), and [Operator Guide](docs/content/operator.md) contain commands, expected results, troubleshooting, and cleanup.
+Token SO/user PINs remain separate. The [Developer Guide](docs/content/developer.md), [Operator Guide](docs/content/operator.md), [credential lifecycle](docs/content/credentials.md), and [management recovery](docs/content/credential-recovery.md) contain commands, expected results, troubleshooting, and cleanup.
 
 ## Validate
 

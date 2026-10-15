@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"example.com/soft-hsm/internal/privatefile"
 	"filippo.io/age"
 	"flag"
 	"fmt"
@@ -10,13 +11,19 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"time"
 )
 
 func main() {
 	url := flag.String("url", "http://127.0.0.1:8080", "management service URL")
 	tokenFile := flag.String("token-file", os.Getenv("HSM_CREDENTIAL_FILE"), "private management credential file")
+	tokenStdin := flag.Bool("token-stdin", false, "read management credential from stdin")
 	flag.Parse()
+	tokenFileExplicit := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "token-file" {
+			tokenFileExplicit = true
+		}
+	})
 	args := flag.Args()
 	if len(args) == 2 && args[0] == "recovery-key" {
 		key, err := age.GenerateX25519Identity()
@@ -38,8 +45,34 @@ func main() {
 		return
 	}
 	if len(args) < 1 {
-		fmt.Fprintln(os.Stderr, "usage: hsmctl [--url URL --token-file FILE] status|tokens|probe|audit|policy|identities|labs|request METHOD /api/v1/PATH [JSON-FILE|-]\n       hsmctl recovery-key PRIVATE-FILE\nBodies come from files or stdin; credentials and PINs never belong in command arguments.")
+		fmt.Fprintln(os.Stderr, "usage: hsmctl [--url URL --token-file FILE] status|tokens|probe|audit|policy|identities|labs|credential|request METHOD /api/v1/PATH [JSON-FILE|-]\n       hsmctl recovery-key PRIVATE-FILE\nBodies come from files or stdin; credentials and PINs never belong in command arguments.")
 		os.Exit(2)
+	}
+	var secret []byte
+	var err error
+	if *tokenStdin {
+		if tokenFileExplicit {
+			fatal(fmt.Errorf("choose token-file or token-stdin"))
+		}
+		secret, err = io.ReadAll(io.LimitReader(os.Stdin, 8193))
+		if len(secret) > 8192 {
+			fatal(fmt.Errorf("credential too large"))
+		}
+	} else if args[0] != "credential" || len(args) < 2 || args[1] != "activate" {
+		secret, err = privatefile.Read(*tokenFile)
+	}
+	if err != nil {
+		fatal(fmt.Errorf("read private credential: %w", err))
+	}
+	client, err := newManagementClient(*url, strings.TrimSpace(string(secret)))
+	if err != nil {
+		fatal(err)
+	}
+	if args[0] == "credential" {
+		if err = credentialCommand(client, args[1:]); err != nil {
+			fatal(err)
+		}
+		return
 	}
 	method, path := "GET", "/api/v1/"+args[0]
 	var body []byte
@@ -56,6 +89,9 @@ func main() {
 		if len(args) == 4 {
 			var err error
 			if args[3] == "-" {
+				if *tokenStdin {
+					fatal(fmt.Errorf("stdin cannot carry both credential and JSON body"))
+				}
 				body, err = io.ReadAll(io.LimitReader(os.Stdin, 96<<20))
 			} else {
 				body, err = os.ReadFile(args[3])
@@ -67,17 +103,13 @@ func main() {
 	default:
 		fatal(fmt.Errorf("unknown command"))
 	}
-	secret, err := os.ReadFile(*tokenFile)
-	if err != nil {
-		fatal(fmt.Errorf("read credential file: %w", err))
-	}
 	req, err := http.NewRequest(method, strings.TrimRight(*url, "/")+path, bytes.NewReader(body))
 	if err != nil {
 		fatal(err)
 	}
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(string(secret)))
 	req.Header.Set("Content-Type", "application/json")
-	res, err := (&http.Client{Timeout: 90 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
+	res, err := client.HTTP.Do(req)
 	if err != nil {
 		fatal(err)
 	}

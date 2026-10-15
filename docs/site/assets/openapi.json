@@ -444,7 +444,7 @@
       "post": {
         "summary": "Open a 30-minute browser session",
         "security": [],
-        "description": "Requires same-origin Origin header and management credential. Returns principal and sets HttpOnly SameSite=Strict cookie. Local HTTP port forwarding is the first-release deployment.",
+        "description": "Requires same-origin Origin header and management credential. Returns principal and sets HttpOnly SameSite=Strict cookie. Local HTTP port forwarding is the first-release deployment. Sessions end at the earlier of 30 minutes or credential expiry, and are invalidated by credential replacement or revocation.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1366,6 +1366,318 @@
                   },
                   "role": {
                     "type": "string"
+                  },
+                  "ttl_seconds": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/credentials": {
+      "get": {
+        "summary": "GET credentials",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/onboarding": {
+      "get": {
+        "summary": "GET onboarding",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/credentials/issues": {
+      "post": {
+        "summary": "POST credentials/issues",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Issuance does not invalidate the current credential. Responses are Cache-Control: no-store. Credentials must not be logged.",
+        "responses": {
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "201": {
+            "description": "One-time pending credential and activation ticket. Not active until saved and activated; activation window 15 minutes. Default lifetime 90 days, maximum 365 days."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "ttl_seconds": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/credentials/rotate": {
+      "post": {
+        "summary": "POST credentials/rotate",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Issuance does not invalidate the current credential. Responses are Cache-Control: no-store. Credentials must not be logged.",
+        "responses": {
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "201": {
+            "description": "One-time pending credential and activation ticket. Not active until saved and activated; activation window 15 minutes. Default lifetime 90 days, maximum 365 days."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ttl_seconds": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identities/{name}/credentials/recover": {
+      "post": {
+        "summary": "POST identities/{name}/credentials/recover",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Issuance does not invalidate the current credential. Responses are Cache-Control: no-store. Credentials must not be logged.",
+        "responses": {
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "201": {
+            "description": "One-time pending credential and activation ticket. Not active until saved and activated; activation window 15 minutes. Default lifetime 90 days, maximum 365 days."
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ttl_seconds": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identities/{name}/credentials/revoke": {
+      "post": {
+        "summary": "POST identities/{name}/credentials/revoke",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/onboarding/complete": {
+      "post": {
+        "summary": "POST onboarding/complete",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "retire_bootstrap": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -1586,6 +1898,50 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/credentials/activate": {
+      "post": {
+        "summary": "Activate a saved pending credential",
+        "description": "Bearer must be the pending credential associated with issue_id. Pending credentials grant no other API authority. Save privately before calling. Idempotent retry is supported only while this generation remains current. Audit intent and completion are mandatory.",
+        "security": [
+          {
+            "managementBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "issue_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "issue_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Activated credential metadata"
+          },
+          "401": {
+            "description": "Invalid proof"
+          },
+          "409": {
+            "description": "Expired or superseded issue"
+          },
+          "503": {
+            "description": "Audit unavailable or completion uncertain; retain saved credential and ticket"
           }
         }
       }

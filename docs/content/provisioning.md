@@ -2,24 +2,9 @@ Blurb: Initialize a token and allocate management and token authority without sh
 
 ## Establish management identities
 
-Sign in with the bootstrap credential, open **People & roles**, and create an operator and an auditor. Save each returned credential to its own private file. The service stores only its authentication hash; credentials are shown once when created.
+Use [guided onboarding](onboarding.html) to establish individual administrators and create operators and auditors with `hsmctl credential onboard`. The CLI writes verified private files before activating credentials. The console's **Access & onboarding** page shows roles, expiry and generation without displaying one-time credentials.
 
-Use the CLI for scripted administration:
-
-```sh
-go build -o bin/hsmctl ./cmd/hsmctl
-bin/hsmctl --url http://127.0.0.1:8084 --token-file /private/path/admin.key identities
-```
-
-Create an identity with a JSON body supplied through stdin or a private file:
-
-```sh
-printf '%s' '{"name":"developer-one","role":"operator"}' |
-  bin/hsmctl --url http://127.0.0.1:8084 --token-file /private/path/admin.key \
-  request POST /api/v1/identities -
-```
-
-The response contains a new credential. Run this command in your own terminal and save that value securely. Do not send its output to general application logs.
+[Credential lifecycle](credentials.html) covers secure saving, rotation and expiry. [Management recovery](credential-recovery.html) covers lost, expired or revoked credentials. Management authority remains separate from PKCS#11 SO/user PINs.
 
 ## Initialize the token
 

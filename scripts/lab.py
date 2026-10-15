@@ -98,7 +98,41 @@ def port_busy(port):
     with socket.socket() as s:
         return s.connect_ex(('127.0.0.1', port)) == 0
 
-def application(ctx):
+def host_management(ctx, path, payload=None, port=None):
+    credential = Path(os.environ['HSM_CREDENTIAL_FILE'])
+    try:
+        fd = os.open(credential, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, 'r') as f:
+            info = os.fstat(f.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+                raise LabError('Management credential must be a private regular file (chmod 600).')
+            secret = f.read(8193).strip()
+        if len(secret) != 64:
+            raise LabError('Invalid management credential file.')
+        record = read_json(CONTROL)
+        if record.get('context') and record['context'] != ctx:
+            raise LabError('Website supervisor context differs from the selected cluster.')
+        port = local_port(record, port)
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                return None
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        request = urllib.request.Request(f'http://127.0.0.1:{port}/api/v1/{path}',
+            data=payload.encode() if payload is not None else None,
+            headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json'})
+        with opener.open(request, timeout=90 if path == 'probe' else 15) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as e:
+        raise LabError(f'Management request rejected (HTTP {e.code}); check credential expiry or recovery.') from None
+    except (OSError, UnicodeError):
+        raise LabError('Private credential or local API is unavailable; run make start and check the file path.') from None
+
+def application(ctx, port=None):
+    if os.environ.get('HSM_CREDENTIAL_FILE'):
+        try:
+            return host_management(ctx, 'status', port=port), None
+        except LabError as e:
+            return None, str(e)
     rc, output, error = run(ns(ctx, 'exec', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key', 'status'), 15)
     if rc:
         return None, error or output
@@ -152,7 +186,7 @@ def snapshot(ctx, port, detail=True):
     else:
         result['state'] = 'ready'
     if detail and available:
-        app, error = application(ctx)
+        app, error = application(ctx, port)
         result['application'] = app
         if error:
             result['issues'].append('Application status unavailable: ' + error)
@@ -395,6 +429,9 @@ def observe(args):
     elif args.command == 'events':
         command = ns(ctx, 'get', 'events', '--sort-by=.metadata.creationTimestamp')
     elif args.command == 'audit':
+        if os.environ.get('HSM_CREDENTIAL_FILE'):
+            print(json.dumps(host_management(ctx, 'audit', port=args.port), indent=2))
+            return 0
         command = ns(ctx, 'exec', f'deployment/{DEPLOYMENT}', '-c', 'hsm', '--', 'hsmctl', '--token-file', '/data/bootstrap-admin.key', 'audit')
     else:
         print('Configured requests/limits:')
@@ -433,21 +470,25 @@ def probe(args):
         if args.pin_file:
             raise LabError('--pin-file requires --token SERIAL.')
         command += ['probe']
-    # stdin is the sole transport for PINs; never print request bodies or argv secrets.
-    try:
-        result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=100)
-    except subprocess.TimeoutExpired:
-        raise LabError('Probe timed out; inspect audit and gateway health before retrying.') from None
-    except FileNotFoundError:
-        raise LabError('kubectl is not installed.') from None
-    finally:
+    if os.environ.get('HSM_CREDENTIAL_FILE'):
+        report = host_management(ctx, 'probe', payload, getattr(args, 'port', None))
         payload = None
-    if result.returncode:
-        raise LabError('Probe failed. ' + redact(result.stdout or result.stderr).strip())
-    try:
-        report = json.loads(result.stdout)
-    except ValueError:
-        raise LabError('Invalid probe response.') from None
+    else:
+        # stdin is the sole transport for PINs; never print request bodies or argv secrets.
+        try:
+            result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=100)
+        except subprocess.TimeoutExpired:
+            raise LabError('Probe timed out; inspect audit and gateway health before retrying.') from None
+        except FileNotFoundError:
+            raise LabError('kubectl is not installed.') from None
+        finally:
+            payload = None
+        if result.returncode:
+            raise LabError('Probe failed. ' + redact(result.stdout or result.stderr).strip())
+        try:
+            report = json.loads(result.stdout)
+        except ValueError:
+            raise LabError('Invalid probe response.') from None
     if args.json:
         print(json.dumps(report, indent=2))
     else:

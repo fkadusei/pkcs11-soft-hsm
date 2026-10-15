@@ -2,7 +2,7 @@ Blurb: Script administration through one versioned management API while applicat
 
 ## Authentication and authority
 
-The base path is `/api/v1`. CLI clients send `Authorization: Bearer` using their private credential file. The console exchanges an existing management credential for a 30-minute HttpOnly, SameSite=Strict cookie. Cookie-authenticated mutations require an Origin exactly matching the local HTTP host.
+The base path is `/api/v1`. CLI clients send `Authorization: Bearer` using their private credential file. The console exchanges an existing management credential for a maximum 30-minute HttpOnly, SameSite=Strict cookie. Cookie-authenticated mutations require an Origin exactly matching the local HTTP host.
 
 Management credentials and token PINs have different purposes. PINs appear only in the authorized request that needs them; they are not logged as raw request bodies or stored in SQLite. The application cryptographic interface is PKCS#11, not these HTTP endpoints.
 
@@ -17,7 +17,7 @@ Download the [OpenAPI route inventory](assets/openapi.json). The generator check
 | `/tokens` | Token serial, label, initialization state, and flags |
 | `/policy` | Retry limit, import/extractability exceptions, mechanism allowlist |
 | `/audit` | Latest 250 operation records, including intent/completion state |
-| `/identities` | Names and roles, never stored credential hashes |
+| `/identities` | Names, roles and credential state/expiry/generation, never stored hashes |
 | `/labs` | This principal's acknowledged lab IDs |
 
 These require a recognized management identity, including an auditor. Token-object inventory additionally requires the user PIN and an operating role.
@@ -74,3 +74,17 @@ After a mutation's uncertain failure, inspect audit and durable state before ret
 ## Standalone API consumer
 
 The independent `clients/hsm-probe` module consumes `/api/v1/probe` over authenticated HTTP(S), validates version-1 report scopes and evidence counts, and exports a client-versioned envelope. It performs no administration. See [the external-client guide](external-probe.html). Existing read roles support GET; authenticated POST still requires an operating role and token user PIN.
+
+## Credential lifecycle
+
+Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). After bootstrap retirement, set `HSM_CREDENTIAL_FILE` to an individual private file for lifecycle status, audit and probe commands. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.
+
+| Credential endpoint | Contract |
+| --- | --- |
+| `GET /credentials`, `GET /onboarding` | Own credential metadata and setup status |
+| `POST /credentials/issues` | Administrator; `name`, `role`, optional `ttl_seconds`; returns 201 with pending credential and ticket |
+| `POST /credentials/rotate` | Any authenticated role; optional `ttl_seconds`; issues its own pending replacement |
+| `POST /credentials/activate` | Pending bearer; `issue_id`; current-generation idempotent activation |
+| `POST /identities/{name}/credentials/recover` | Administrator; optional `ttl_seconds`; pending replacement retains target role |
+| `POST /identities/{name}/credentials/revoke` | Administrator; exact `confirm` name; self-revocation refused |
+| `POST /onboarding/complete` | Active individual administrator; optional `retire_bootstrap` boolean |

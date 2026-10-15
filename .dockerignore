@@ -6,3 +6,10 @@ web/node_modules
 web/dist
 __pycache__
 *.so
+
+*.key
+*.pem
+*.age
+.env
+.env.*
+*.pending.json

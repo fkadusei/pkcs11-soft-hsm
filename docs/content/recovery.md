@@ -41,3 +41,7 @@ An operator can inspect the mounted data through a separate maintenance workload
 ## Storage limits
 
 The local lab caps plaintext archives at 64 MiB. Recovery uses an authenticated archive supplied to the API; it is not an automatic offsite backup service. Scheduling, retention, access control for the recovery identity, and storage-class snapshots remain operator responsibilities.
+
+## Credential lifecycle
+
+Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). After bootstrap retirement, set `HSM_CREDENTIAL_FILE` to an individual private file for lifecycle status, audit and probe commands. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.

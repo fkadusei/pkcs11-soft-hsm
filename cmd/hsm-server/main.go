@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"example.com/soft-hsm/internal/control"
 	"example.com/soft-hsm/internal/p11"
+	"flag"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -21,6 +23,24 @@ func env(key, fallback string) string {
 	return fallback
 }
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "recover-management" {
+		fs := flag.NewFlagSet("recover-management", flag.ExitOnError)
+		data := fs.String("data-dir", "/data", "existing lab data directory")
+		name := fs.String("name", "", "existing administrator identity")
+		output := fs.String("output", "", "new private credential output path")
+		ttl := fs.Duration("ttl", 24*time.Hour, "recovery credential lifetime")
+		_ = fs.Parse(os.Args[2:])
+		if *ttl < time.Second || *ttl%time.Second != 0 {
+			log.Fatal("ttl must be positive whole seconds")
+		}
+		m, e := control.RecoverManagement(*data, *name, *output, int64(*ttl/time.Second))
+		if e != nil {
+			log.Fatal(e)
+		}
+		fmt.Printf("Administrator %s recovered; private credential saved to %s; expires at %d. Token keys and PINs were not changed.\n", m.Name, *output, *m.ExpiresAt)
+		return
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "worker" {
 		var r p11.Request
 		if json.NewDecoder(io.LimitReader(os.Stdin, 1<<20)).Decode(&r) != nil {
@@ -36,6 +56,11 @@ func main() {
 		return
 	}
 	dir := env("HSM_DATA", "/data")
+	lock, err := control.LockData(dir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer lock.Close()
 	tokens := filepath.Join(dir, "live", "tokens")
 	if _, err := os.Stat(tokens + ".previous"); err == nil {
 		log.Fatal("unfinished restore activation: preserve tokens.previous and inspect recovery runbook before starting")

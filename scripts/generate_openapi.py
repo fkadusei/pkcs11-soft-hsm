@@ -17,7 +17,12 @@ shapes={
  '/api/v1/tokens/{serial}/keys/{id}/destroy':{'pin':'string','confirm':'string'},
  '/api/v1/policy':{'pin_limit':'integer','allow_import':'boolean','allow_extractable':'boolean','mechanisms':'array'},
  '/api/v1/exercises':{'latency_ms':'integer','unavailable':'boolean','session_limit':'integer','audit_unavailable':'boolean'},
- '/api/v1/identities':{'name':'string','role':'string'},
+ '/api/v1/identities':{'name':'string','role':'string','ttl_seconds':'integer'},
+ '/api/v1/credentials/issues':{'name':'string','role':'string','ttl_seconds':'integer'},
+ '/api/v1/credentials/rotate':{'ttl_seconds':'integer'},
+ '/api/v1/identities/{name}/credentials/recover':{'ttl_seconds':'integer'},
+ '/api/v1/identities/{name}/credentials/revoke':{'confirm':'string'},
+ '/api/v1/onboarding/complete':{'retire_bootstrap':'boolean'},
  '/api/v1/backups':{'recipient':'string'},
  '/api/v1/restores':{'archive':'string','identity':'string','confirm':'string'},
 }
@@ -58,8 +63,14 @@ for method in ('get','post'):
  spec['paths']['/api/v1/probe'][method]['responses']['200']={'description':'Named live capabilities, scoped key metadata and all-retained-history use; execution/query/historical ambiguity counts are separate.','content':{'application/json':{'schema':ref('ProbeReport')}}}
 spec['paths']['/api/v1/probe']['post']['requestBody']['content']['application/json']['schema']['required']=['token','pin']
 spec['paths']['/api/v1/session']['post']={'summary':'Open a 30-minute browser session','security':[],'description':'Requires same-origin Origin header and management credential. Returns principal and sets HttpOnly SameSite=Strict cookie. Local HTTP port forwarding is the first-release deployment.','requestBody':{'required':True,'content':{'application/json':{'schema':{'type':'object','required':['token'],'properties':{'token':{'type':'string','writeOnly':True}},'additionalProperties':False}}}},'responses':{'200':{'description':'Principal and session cookie'},'401':{'description':'Invalid credential'},'403':{'description':'Origin rejected'}}}
+spec['paths']['/api/v1/credentials/activate']={'post':{'summary':'Activate a saved pending credential','description':'Bearer must be the pending credential associated with issue_id. Pending credentials grant no other API authority. Save privately before calling. Idempotent retry is supported only while this generation remains current. Audit intent and completion are mandatory.','security':[{'managementBearer':[]}],'requestBody':{'required':True,'content':{'application/json':{'schema':obj({'issue_id':string},('issue_id',))}}},'responses':{'200':{'description':'Activated credential metadata'},'401':{'description':'Invalid proof'},'409':{'description':'Expired or superseded issue'},'503':{'description':'Audit unavailable or completion uncertain; retain saved credential and ticket'}}}}
+spec['paths']['/api/v1/session']['post']['description']+=' Sessions end at the earlier of 30 minutes or credential expiry, and are invalidated by credential replacement or revocation.'
+for path in ('/api/v1/credentials/issues','/api/v1/credentials/rotate','/api/v1/identities/{name}/credentials/recover'):
+ spec['paths'][path]['post']['responses']['201']={'description':'One-time pending credential and activation ticket. Not active until saved and activated; activation window 15 minutes. Default lifetime 90 days, maximum 365 days.'}
+ spec['paths'][path]['post']['responses'].pop('200',None)
+ spec['paths'][path]['post']['description']+=' Issuance does not invalidate the current credential. Responses are Cache-Control: no-store. Credentials must not be logged.'
 text=json.dumps(spec,indent=2)+'\n';target=root/'docs/openapi.json'
 if '--check' in __import__('sys').argv:
  if not target.exists() or target.read_text()!=text:raise SystemExit('OpenAPI route inventory is stale')
 else:target.write_text(text)
-print(f'{len(routes)+1} API operations inventoried')
+print(f'{len(routes)+2} API operations inventoried')
