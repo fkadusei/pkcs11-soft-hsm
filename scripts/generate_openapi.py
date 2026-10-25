@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 source=(root/'internal/control/http.go').read_text()
 routes=re.findall(r's\.route\(mux,\s*"(GET|POST|PUT|DELETE) ([^"]+)",\s*"([^"]+)"',source)
 shapes={
+ '/api/v1/applications':{'name':'string','ttl_seconds':'integer'},
  '/api/v1/probe':{'token':'string','pin':'string'},
  '/api/v1/tokens':{'label':'string','pin':'string','so_pin':'string'},
  '/api/v1/tokens/{serial}/reset':{'label':'string','pin':'string','so_pin':'string','confirm':'string'},
@@ -39,8 +40,16 @@ for method,path,permission in routes:
   for name in ('pin','so_pin','new_pin','identity'):
    if name in props:props[name]['writeOnly']=True
   op['requestBody']={'required':True,'content':{'application/json':{'schema':{'type':'object','additionalProperties':False,'properties':props}}}}
- if method=='POST' and path=='/api/v1/identities':op['responses']['201']={'description':'Created identity and one-time management credential'};op['responses'].pop('200')
+ if method=='POST' and path in ('/api/v1/identities','/api/v1/applications'):op['responses']['201']={'description':'Created resource; identity credentials are returned only for identity creation'};op['responses'].pop('200')
  spec['paths'].setdefault(path,{})[method.lower()]=op
+# Experimental admission is opt-in and partition-local; the default profile returns 404.
+for method in ('get','post'):
+ op=spec['paths']['/api/v1/applications'][method]
+ op['description']+=' Experimental partition mode only; 404 when disabled. Socket mounts are deployment-issued bearer capabilities, not remote workload authentication.'
+ op['responses']['404']={'description':'Partition mode disabled'}
+post=spec['paths']['/api/v1/applications']['post']['requestBody']['content']['application/json']['schema']
+post['required']=['name','ttl_seconds'];post['properties']['name']['pattern']='^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$'
+post['properties']['ttl_seconds'].update(minimum=1,maximum=86400)
 # Explicit probe response schemas describe evidence boundaries, not just routes.
 def obj(properties,required=()):
  return {'type':'object','properties':properties,'required':list(required),'additionalProperties':False}

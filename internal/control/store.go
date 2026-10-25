@@ -57,6 +57,7 @@ type Store struct {
 	pendingOpen int
 	quiesced    bool
 	sessions    map[int]map[uint64]string
+	partition   *PartitionRuntime
 }
 
 func DefaultPolicy() Policy {

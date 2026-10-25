@@ -21,11 +21,12 @@ const EngineVersion = "SoftHSM 2.7.0+pqc.9ad87341"
 const archiveLimit = 64 << 20
 
 type Manifest struct {
-	Format  int         `json:"format"`
-	Engine  string      `json:"engine"`
-	Created string      `json:"created"`
-	Policy  Policy      `json:"policy"`
-	Tokens  []p11.Token `json:"tokens"`
+	Partition string      `json:"partition,omitempty"`
+	Format    int         `json:"format"`
+	Engine    string      `json:"engine"`
+	Created   string      `json:"created"`
+	Policy    Policy      `json:"policy"`
+	Tokens    []p11.Token `json:"tokens"`
 }
 
 func (s *Store) Backup(tokenDir, recipient string, inventories ...[]p11.Token) ([]byte, error) {
@@ -46,7 +47,11 @@ func (s *Store) Backup(tokenDir, recipient string, inventories ...[]p11.Token) (
 			}
 		}
 	}
-	manifest, _ := json.Marshal(Manifest{Format: 1, Engine: EngineVersion, Created: time.Now().UTC().Format(time.RFC3339), Policy: policy, Tokens: tokens})
+	partition := ""
+	if s.partition != nil {
+		partition = s.partition.UID
+	}
+	manifest, _ := json.Marshal(Manifest{Partition: partition, Format: 1, Engine: EngineVersion, Created: time.Now().UTC().Format(time.RFC3339), Policy: policy, Tokens: tokens})
 	if err = tw.WriteHeader(&tar.Header{Name: "manifest.json", Mode: 0600, Size: int64(len(manifest))}); err != nil {
 		return nil, err
 	}

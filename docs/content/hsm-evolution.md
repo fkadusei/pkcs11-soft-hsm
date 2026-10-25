@@ -4,11 +4,11 @@ Blurb: Planned HSM controls and secure external access, with preservation requir
 
 ## Direction and current boundary
 
-We will preserve the useful lab and improve it in reviewable stages. The [roadmap](roadmap.html) separates delivered capabilities from proposed milestones. This page records the planning requirements from the HSM-parity discussion. It adds no runtime permissions, endpoints or cryptographic guarantees.
+We will preserve the useful lab and improve it in reviewable stages. The [roadmap](roadmap.html) separates delivered capabilities from proposed milestones. This page records the planning requirements from the HSM-parity discussion. The original planning change added no runtime permissions. The later [P1 prototype](partitions.html) is an explicit disposable experiment; the default working deployment is unchanged.
 
 Today, management requests authenticate a credential and role. Native applications use the forwarding socket, token PIN and enforced policy. Native audit actors identify server-side processes, not individually authenticated humans. Multiple tokens are not yet an enforced per-user partition/key-ownership system. Host, Docker and Kubernetes administrators remain trusted.
 
-Our preferred next direction is P1: enforced partitions and server-owned application identity, followed by P2 key permissions. The mechanism needs a feasibility review of the pinned p11-kit process/transport model. A client-supplied name, environment category, PID, label or mutable `CKA_ID` is not sufficient proof of authority.
+Our preferred next direction is P1: enforced partitions and server-owned application identity, followed by P2 key permissions. A [disposable prototype](partitions.html) now tests the pinned p11-kit process model using registered workers, private partition stores and per-partition authority databases. Shared membership management and production adoption remain open. A client-supplied name, environment category, PID, label or mutable `CKA_ID` is not sufficient proof of authority.
 
 ## Architecture choices
 
@@ -77,6 +77,8 @@ For P4, define recovery domains, custody roles, provenance and approval semantic
 For P6, select a supported replication design before adding replicas. Specify authoritative key identity, consistent membership/policy/lockouts, fencing, split-brain prevention and audit continuity. Publish measured recovery time/data-loss results against agreed RTO/RPO budgets. The current file store/SQLite deployment is not a qualified shared-write cluster.
 
 ## First bounded milestone
+
+The [P1 prototype](partitions.html) implements the initial experiment with separate partition containers. It does not complete this entire acceptance gate or migrate the working lab.
 
 The proposed P1 gate uses two disposable partitions and registered applications. Each can use its own objects. Neither can discover/use another's partition through any supported interface, even with foreign PINs, serials, identifiers or handles. Forged callers, unknown workers, PID/handle reuse, expired grants, mid-operation revocation and policy/audit outages must fail under the defined contract. Management requests must apply the same membership boundaries.
 

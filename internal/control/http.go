@@ -210,6 +210,54 @@ func (s *Server) Handler() http.Handler {
 		http.SetCookie(w, &http.Cookie{Name: "hsm_session", Path: "/api/v1", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 		respond(w, 200, map[string]bool{"signed_out": true})
 	})
+	// Opt-in partition prototype. Every existing API route already belongs to
+	// this partition's private authority database; no header selects another store.
+	s.route(mux, "GET /api/v1/applications", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		runtime := s.Gateway.Partition
+		if runtime == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		grants, err := runtime.Grants()
+		if err != nil {
+			bad(w, 503, "application registry unavailable")
+			return
+		}
+		respond(w, 200, map[string]any{"partition": runtime.ID, "partition_uid": runtime.UID, "applications": grants, "experimental": true})
+	})
+	s.route(mux, "POST /api/v1/applications", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		runtime := s.Gateway.Partition
+		if runtime == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		var body struct {
+			Name string `json:"name"`
+			TTL  int64  `json:"ttl_seconds"`
+		}
+		if !decode(w, r, &body) {
+			return
+		}
+		grant, err := runtime.Register(body.Name, body.TTL)
+		if err != nil {
+			bad(w, 409, err.Error())
+			return
+		}
+		respond(w, 201, grant)
+	})
+	s.route(mux, "DELETE /api/v1/applications/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		runtime := s.Gateway.Partition
+		if runtime == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		if err := runtime.Revoke(r.PathValue("name")); err != nil {
+			bad(w, 503, "application revocation unavailable")
+			return
+		}
+		respond(w, 200, map[string]bool{"revoked": true})
+	})
+
 	s.route(mux, "GET /api/v1/me", "read", func(w http.ResponseWriter, r *http.Request, p Principal) { respond(w, 200, p) })
 	s.route(mux, "GET /api/v1/status", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		ready := s.Gateway.Ready()
@@ -637,6 +685,14 @@ func (s *Server) backupRoutes(mux *http.ServeMux) {
 			return
 		}
 		defer os.RemoveAll(stage)
+		partition := ""
+		if s.Gateway.Partition != nil {
+			partition = s.Gateway.Partition.UID
+		}
+		if manifest.Partition != partition {
+			bad(w, 422, "backup partition does not match this store; cross-partition restore is forbidden")
+			return
+		}
 		// Validate the engine's token metadata against staging before stopping the live gateway.
 		cfg := filepath.Join(stage, "softhsm2.conf")
 		if err = os.WriteFile(cfg, []byte("directories.tokendir = "+filepath.Join(stage, "tokens")+"\nobjectstore.backend = file\nlog.level = ERROR\n"), 0600); err != nil {

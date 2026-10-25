@@ -25,6 +25,8 @@ passed=[]
 def api(method,path,body=None,status=200):
     r=requests.request(method,BASE+'/api/v1/'+path,json=body,headers=headers,timeout=90)
     if r.status_code!=status:raise AssertionError(f'{method} {path}: HTTP {r.status_code}: {r.text[:180]}')
+    from partition_support import readmit_after_maintenance
+    readmit_after_maintenance(BASE,headers,method,path)
     return r.json()
 
 def expect(code,fn):

@@ -6,7 +6,7 @@ Blurb: Preserve the working lab while qualifying stronger identity, custody, aud
 
 We intend to improve the existing lab incrementally. This roadmap records that direction; it does not activate partitions, per-key permissions, quorum, replication or public endpoints. The current lab remains a single-instance, locally forwarded service with a qualified PKCS#11 subset. Management roles and token PINs remain separate.
 
-The preferred next direction is **enforced partitions and server-owned application identities**. The worker/transport design, resource budgets and exact external cryptographic interface still require design review. Dedicated instances remain an interim isolation option; a principal-aware operation broker is a larger alternative. See the [HSM evolution plan](hsm-evolution.html) for choices, acceptance gates and open decisions.
+The preferred next direction is **enforced partitions and server-owned application identities**. The registered-worker prototype now provides initial transport/process evidence; central membership, resource budgets and the exact external cryptographic interface still require design review. Dedicated instances remain an interim isolation option; a principal-aware operation broker is a larger alternative. See the [HSM evolution plan](hsm-evolution.html) for choices, acceptance gates and open decisions.
 
 ## Delivered baseline to preserve
 
@@ -29,7 +29,7 @@ Build and test changes in disposable namespaces first. Retain the existing store
 
 ## Proposed milestone sequence
 
-Every milestone below is **planned**. Gates describe evidence to obtain, not achieved results. The order is a dependency guide, not a delivery-date commitment; target qualification accompanies each milestone.
+Production promotion of every milestone below remains **planned**. P1 now has an [experimental implementation](partitions.html) with local feasibility evidence; its complete promotion gate is not met. The other gates describe evidence still to obtain. The order is a dependency guide, not a delivery-date commitment; target qualification accompanies each milestone.
 
 | Milestone | Planned improvement | Required promotion gate |
 | --- | --- | --- |
@@ -61,3 +61,7 @@ Every milestone updates developer/operator guides, joining/onboarding/recovery, 
 ## Assurance boundaries
 
 This plan is not a claim of complete enterprise HSM software parity. [Hardware migration](migration.html) still requires target-specific qualification and new hardware-generated keys where applicable. Physical tamper resistance, hardware entropy and host-independent secret isolation remain outside the simulator. Formal module validation is a separate effort; established libraries and green CI do not confer certification.
+
+## P1 experimental implementation
+
+The [partition prototype](partitions.html) adds opt-in private stores and authority databases, registered application workers, per-call admission, expiry/revocation and partition-bound backups. It runs in disposable namespaces. Full central membership, per-key permissions, migration, performance budgets and remote native identity remain planned. The working deployment keeps its current local access model.

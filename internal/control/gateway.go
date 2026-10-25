@@ -15,13 +15,17 @@ import (
 )
 
 type Gateway struct {
-	mu     sync.Mutex
-	cmd    *exec.Cmd
-	Socket string
-	Module string
+	mu        sync.Mutex
+	cmd       *exec.Cmd
+	Socket    string
+	Module    string
+	Partition *PartitionRuntime
 }
 
 func (g *Gateway) Start() error {
+	if g.Partition != nil {
+		return g.Partition.Start()
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.cmd != nil {
@@ -54,6 +58,9 @@ func (g *Gateway) Start() error {
 	return errors.New("PKCS#11 gateway did not create its socket")
 }
 func (g *Gateway) Stop() error {
+	if g.Partition != nil {
+		return g.Partition.Stop()
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.cmd == nil {
@@ -74,6 +81,9 @@ func (g *Gateway) Stop() error {
 	}
 }
 func (g *Gateway) Ready() bool {
+	if g.Partition != nil {
+		return g.Partition.Ready()
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.cmd == nil {
@@ -105,6 +115,9 @@ func runWorkerTimeout(r p11.Request, config string, timeout time.Duration) (json
 	}
 	cmd := exec.CommandContext(ctx, self, "worker")
 	cmd.Env = append(os.Environ(), "HSM_CALLER=management")
+	if os.Getenv("HSM_PARTITION") != "" {
+		cmd.Env = append(cmd.Env, "HSM_APPLICATION=", "HSM_ADMISSION="+os.Getenv("HSM_MANAGEMENT_ADMISSION"))
+	}
 	if config != "" {
 		cmd.Env = append(cmd.Env, "SOFTHSM2_CONF="+config)
 	}

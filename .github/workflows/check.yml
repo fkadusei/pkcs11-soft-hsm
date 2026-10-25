@@ -30,6 +30,7 @@ jobs:
       - run: make cli && python3 tests/qualify_credential_recovery.py --context kind-hsm-ci
       - run: python3 tests/qualify_join.py --context kind-hsm-ci
       - run: python3 tests/qualify_reminders.py --context kind-hsm-ci
+      - run: python3 tests/qualify_partitions.py --context kind-hsm-ci --crypto-regression
       - run: make stop
         if: always()
       - uses: actions/upload-artifact@v4

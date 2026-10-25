@@ -66,9 +66,10 @@ def _collect(context,namespace,credential_path,state_dir,fetch,notify=False,now=
  binding={'context':context,'namespace':namespace,'credential_file':str(Path(credential_path).absolute())}
  scope=hashlib.sha256(json.dumps(binding,sort_keys=True).encode()).hexdigest()[:32]
  cache=Path(state_dir)/('reminders-'+scope+'.json');emissions=Path(state_dir)/('reminder-emissions-'+scope+'.json')
- source='live'
+ source='live';refresh_error=None
  try:report=normalize(fetch())
- except Exception:
+ except Exception as error:
+  refresh_error='local_connection_denied' if isinstance(error,PermissionError) else 'metadata_unavailable'
   source='cached'
   try:
    saved=load_private(cache)
@@ -89,4 +90,4 @@ def _collect(context,namespace,credential_path,state_dir,fetch,notify=False,now=
   if source=='cached' and previous.get('source')!='cached':alerts.append({'id':'metadata_unavailable','kind':'health','state':'unavailable','message':'Live reminder dates could not be refreshed; cached dates may be stale. Check the lab and credential access.'})
   # This records returned alert metadata, not proof of an OS notification delivery.
   write_private(emissions,{'source':source,'emitted_at':now,'items':{i['id']:i['state'] for i in report['items'] if report['preferences']['enabled'] and i['state']!='scheduled'}})
- return {'checked_at':now,'context':context,'namespace':namespace,'owner':report['owner'],'source':source,'snapshot_at':report['generated_at'],'stale':source=='cached','preferences':report['preferences'],'items':report['items'],'alerts':alerts,'emission_recorded':notify,'delivery_receipt':False}
+ return {'checked_at':now,'context':context,'namespace':namespace,'owner':report['owner'],'source':source,'refresh_error':refresh_error,'snapshot_at':report['generated_at'],'stale':source=='cached','preferences':report['preferences'],'items':report['items'],'alerts':alerts,'emission_recorded':notify,'delivery_receipt':False}

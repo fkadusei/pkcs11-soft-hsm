@@ -30,6 +30,9 @@ DEPLOYMENT = 'hsm-lab'
 class LabError(Exception):
     pass
 
+class LocalAccessDenied(LabError, PermissionError):
+    pass
+
 def run(args, timeout=15):
     try:
         p = subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=timeout)
@@ -178,6 +181,10 @@ def host_management(ctx, path, payload=None, port=None, credential=None):
             return json.load(response)
     except urllib.error.HTTPError as e:
         raise LabError(f'Management request rejected (HTTP {e.code}); check credential expiry or recovery.') from None
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, PermissionError):
+            raise LocalAccessDenied('Sandbox denied the local reminder API connection; request approval for the exact reminder command.') from None
+        raise LabError('Local API is unavailable; check lab and credential access.') from None
     except (OSError, UnicodeError):
         raise LabError('Private credential or local API is unavailable; run make start and check the file path.') from None
 

@@ -2,6 +2,8 @@ Blurb: Provision custody, separate authority, inspect evidence, and rehearse the
 
 Already have an administrator running the service? Follow [Join an existing lab](join-existing-lab.html) for access approval, roles, credential delivery, connection setup and your first verified operation.
 
+For the opt-in isolation experiment, follow the [P1 partition prototype](partitions.html): separate stores and administrator domains, registered application admission, revocation and verification. The default working lab remains on its existing access model.
+
 ## Your learning path
 
 | Stage | Practice | Completion evidence |

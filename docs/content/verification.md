@@ -82,3 +82,9 @@ Seven reminder workflow checks passed in disposable storage, alongside all 11 cl
 ## Planning and future release gates
 
 P1–P7 in the [roadmap](roadmap.html#proposed-milestone-sequence) are proposed acceptance requirements, not completed tests. A passing documentation build validates pages, navigation, links, anchors, search and generated output only. Existing runtime receipts retain their historical source/environment/date scope; future controls need new code-linked positive/negative, recovery and resource evidence. Every new lab command must be executed in disposable state before publication. No new runtime security or conformance result is asserted by this planning-only update.
+
+## P1 partition prototype
+
+The opt-in [P1 prototype](partitions.html) is qualified separately from the working lab. Reproduce it with `python3 tests/qualify_partitions.py --context YOUR_CONTEXT --crypto-regression`. The suite creates private disposable storage and records results in `outputs/partition-qualification.json`; it never mounts the working PVC or uses its credentials. The classical/PQC harness explicitly re-admits after maintenance, while separate negative tests require denial until readmission. See the page for tested boundaries and outstanding production gates. Historical receipts retain their original scope.
+
+Local ARM64 result, 2026-10-25: **ten partition groups, 11 classical groups and four PQC groups passed** in disposable `hsm-p1-qualification-*` storage. The receipt in the evidence register describes the candidate source base; green CI is a separate commit-specific gate. No working-lab credentials or PVC were mounted. Linux policy-wire tests additionally check loss of authority after intent/delay and after an engine-result message, without claiming simulated messages are cryptographic executions.

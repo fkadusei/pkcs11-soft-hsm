@@ -23,4 +23,5 @@ func trustedPeer(c net.Conn, pid int) bool {
 	}
 	return err == nil && cred != nil && int(cred.Pid) == pid && int(cred.Uid) == os.Getuid()
 }
-func processAlive(pid int) bool { return unix.Kill(pid, 0) == nil }
+func processAlive(pid int) bool         { return unix.Kill(pid, 0) == nil }
+func processGroup(pid int) (int, error) { return unix.Getpgid(pid) }

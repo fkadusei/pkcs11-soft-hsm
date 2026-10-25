@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -82,6 +83,10 @@ func main() {
 		log.Fatal(err)
 	}
 	defer store.DB.Close()
+	var boundPartition string
+	if e := store.DB.QueryRow("SELECT value FROM settings WHERE name='partition_id'").Scan(&boundPartition); e == nil && boundPartition != os.Getenv("HSM_PARTITION") {
+		log.Fatal("partition-bound store requires its original HSM_PARTITION; legacy fallback is forbidden")
+	}
 	if err = store.Bootstrap(); err != nil {
 		log.Fatal(err)
 	}
@@ -91,6 +96,14 @@ func main() {
 	}
 	defer listener.Close()
 	gateway := &control.Gateway{Socket: env("HSM_GATEWAY_SOCKET", "/run/gateway/pkcs11.sock"), Module: os.Getenv("HSM_MODULE")}
+	if id := os.Getenv("HSM_PARTITION"); id != "" {
+		runtime, e := control.NewPartitionRuntime(store, id, filepath.Dir(gateway.Socket), gateway.Module, strings.Split(os.Getenv("HSM_APPLICATIONS"), ","))
+		if e != nil {
+			log.Fatal(e)
+		}
+		gateway.Partition = runtime
+		_ = os.Setenv("HSM_MANAGEMENT_ADMISSION", runtime.ManagementAdmission())
+	}
 	if err = gateway.Start(); err != nil {
 		log.Fatal(err)
 	}

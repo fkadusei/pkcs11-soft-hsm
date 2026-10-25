@@ -119,6 +119,10 @@
       [
         "probe",
         "Algorithm probe"
+      ],
+      [
+        "partitions",
+        "P1 partition prototype"
       ]
     ]
   },

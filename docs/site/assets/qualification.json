@@ -420,5 +420,53 @@
     ],
     "desktop_delivery": "Optional Codex daily schedule; requires app availability and OS notification permission. Native app settings could not be inspected by the automation tool; emitted alert metadata is not a delivery receipt.",
     "unknown_dates": "No old PIN change date fabricated; native changes require user-reported confirmation."
+  },
+  "partition_prototype": {
+    "time": "2026-10-25T19:06:19.666921+00:00",
+    "context": "kind-agent-platform",
+    "namespace": "hsm-p1-qualification-580c14c2",
+    "passed": [
+      "two private stores start without a broad endpoint; native calls require explicit admission",
+      "cross-partition discovery, object-ID use and management credential reuse denied; protected RSA results independently verified",
+      "operator cannot admit workers; forged application metadata and unregistered process rejected",
+      "documented CLI list, revoke and admit requests work with an ephemeral private credential file",
+      "revocation and expiry block new calls and finalization of previously initialized operations; readmission is explicit",
+      "audit outage fails closed; maintenance invalidates grants without losing persistent keys",
+      "native audit attributes partition/application and excludes credentials and PINs",
+      "authenticated backup from another partition is rejected before replacing live state",
+      "full classical and PQC groups including encrypted backup/restore pass in partition mode with explicit test readmission",
+      "policy endpoint outage has no engine fallback; full restart preserves objects and requires fresh application admission"
+    ],
+    "elapsed_seconds": 68.45,
+    "working_lab_mutated": false,
+    "scope": "P1 feasibility prototype; per-partition authority databases, deployment-issued socket capabilities; no central membership, per-key ACL or remote native authentication claim",
+    "source_base": "c5a2f3c340c8423323aad3b1c0695cd00b7a4fe2",
+    "note": "Candidate source based on this commit, with working-tree P1 changes. CI qualifies the published commit separately.",
+    "classical_groups": 11,
+    "pqc_groups": 4,
+    "linux_policy_wire_tests": "passed in isolated Linux ARM64 build container with race detector: expiry after intent/delay and after result; actual outcome retained and success acknowledgement withheld",
+    "browser_checks": [
+      "45-page generated output, links, anchors and offline search checked",
+      "partition guide search snippet and keyboard navigation",
+      "390px mobile layout without horizontal page overflow",
+      "desktop guide and developer/operator cross-links"
+    ],
+    "same_name_partition_backup_boundary": "Persistent random UID separates identically named private stores; matching friendly name does not permit restore.",
+    "source_checks": "35 Python tests, Go race/vet, generated gateway/OpenAPI, 45-page offline documentation, external-client module and TypeScript production build passed",
+    "reminder_regression_groups": 7
+  },
+  "reminder_unattended_access": {
+    "time": "2026-10-25",
+    "restricted_result": {
+      "source": "cached",
+      "refresh_error": "local_connection_denied"
+    },
+    "approved_result": {
+      "source": "live",
+      "stale": false,
+      "tracked_items": 11,
+      "alerts": 0
+    },
+    "scope": "Exact authenticated loopback reminder invocation verified; existing heartbeat updated to request narrow approved execution. Next scheduled wake and OS notification delivery not yet observed."
   }
 }

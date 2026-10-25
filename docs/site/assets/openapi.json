@@ -478,6 +478,133 @@
         }
       }
     },
+    "/api/v1/applications": {
+      "get": {
+        "summary": "GET applications",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Experimental partition mode only; 404 when disabled. Socket mounts are deployment-issued bearer capabilities, not remote workload authentication.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "404": {
+            "description": "Partition mode disabled"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST applications",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Experimental partition mode only; 404 when disabled. Socket mounts are deployment-issued bearer capabilities, not remote workload authentication.",
+        "responses": {
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "201": {
+            "description": "Created resource; identity credentials are returned only for identity creation"
+          },
+          "404": {
+            "description": "Partition mode disabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+                  },
+                  "ttl_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  }
+                },
+                "required": [
+                  "name",
+                  "ttl_seconds"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{name}": {
+      "delete": {
+        "summary": "DELETE applications/{name}",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "summary": "GET me",
@@ -1350,7 +1477,7 @@
             "description": "Gateway, persistence or audit unavailable"
           },
           "201": {
-            "description": "Created identity and one-time management credential"
+            "description": "Created resource; identity credentials are returned only for identity creation"
           }
         },
         "requestBody": {

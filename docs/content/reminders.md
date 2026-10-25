@@ -50,6 +50,14 @@ A user can ask Codex to schedule a daily check of the command above in this chat
 
 The lab API and console do not require Codex. This optional desktop delivery uses the Codex app's scheduler and notification settings; it is not a native notification daemon supplied by the HSM container. Keep the laptop awake and the desktop app running when local scheduled work is due. Visible alerts depend on app and macOS notification permissions. Review/cancel the schedule under **Scheduled**; disable console preferences separately if desired. See [official scheduled-task documentation](https://learn.chatgpt.com/docs/automations) and [notification settings](https://learn.chatgpt.com/docs/notifications).
 
+### Unattended loopback access
+
+A restricted Codex run may read the private credential successfully but be forbidden to connect to the loopback API. The checker labels this `source: cached`, `stale: true`, `refresh_error: local_connection_denied`. Other refresh failures use `metadata_unavailable`; live success has a null `refresh_error`. Neither cached state means the lab is necessarily stopped. No raw exception or secret is returned.
+
+The configured personal heartbeat now requests approved execution for the exact absolute `scripts/labctl reminders --notify --json` invocation, including those fixed subcommand/flags. It retains the default sandbox for other work. Do not allow all `labctl` commands, disable authentication or switch the automation to full access. Command rules trust the selected script and checkout; review changes before extending a persistent allow rule. If approval is denied, report the checking-access failure instead of bypassing it. See [official command-rule guidance](https://learn.chatgpt.com/docs/agent-configuration/rules).
+
+Verification: a restricted run identified denied loopback access; the exact approved invocation returned live metadata for all tracked reminders. Repeating it returned no duplicate alerts. This verifies the checker invocation and saved schedule configuration; the next scheduled wake and macOS banner delivery are separate observations.
+
 No email, SMS, web-push service or third-party credential-delivery system is configured by this feature. Notifications contain date/type metadata, not secrets.
 
 ## API and verification

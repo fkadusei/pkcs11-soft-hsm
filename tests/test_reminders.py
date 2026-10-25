@@ -37,6 +37,15 @@ class ReminderCheckerTests(unittest.TestCase):
    self.assertEqual(len(helper.collect(**base,fetch=lambda:self.fixture())['alerts']),1)
    self.assertEqual(len(helper.collect(**base,fetch=lambda:self.fixture(1500000))['alerts']),1)
 
+ def test_connection_denial_is_distinct_and_does_not_disclose_exception(self):
+  with tempfile.TemporaryDirectory() as d:
+   base=dict(context='ctx',namespace='lab',credential_path='/key',state_dir=d,now=1)
+   self.assertIsNone(helper.collect(**base,fetch=lambda:self.fixture())['refresh_error'])
+   def denied():raise PermissionError('private data must not appear')
+   r=helper.collect(**base,fetch=denied)
+   self.assertTrue(r['stale']);self.assertEqual(r['refresh_error'],'local_connection_denied')
+   self.assertNotIn('private data',json.dumps(r))
+
  def test_concurrent_checks_emit_a_phase_only_once(self):
   from concurrent.futures import ThreadPoolExecutor
   with tempfile.TemporaryDirectory() as d:

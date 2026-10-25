@@ -92,3 +92,15 @@ Management access now supports private saving, staged rotation, expiry and recov
 ## Planned external API contract
 
 The [external-access plan](hsm-evolution.html#secure-external-access-gate) distinguishes hardened external management from authenticated native cryptography and an optional general HTTPS crypto API. The current OpenAPI inventories only implemented routes; no proposed signing/encryption endpoints or mTLS/scoped-key guarantees are added here. Existing bearer authentication alone does not qualify a public deployment. HTTPS browser origin/cookie/proxy handling, unique service identities, scopes, expiry/revocation, limits and audit require explicit implementation and negative tests. Local forwarding remains the supported default.
+
+## Experimental application admission
+
+These implemented routes are active only with opt-in [partition mode](partitions.html); the default lab returns 404 after authentication. Each partition uses its private authority database, with no request header selecting another store.
+
+| Route | Permission and behavior |
+| --- | --- |
+| `GET /api/v1/applications` | Read role; partition and grant metadata, never an admission secret |
+| `POST /api/v1/applications` | Administrator; `name` must match a preprovisioned mount; `ttl_seconds` is 1–86400; returns 201 |
+| `DELETE /api/v1/applications/{name}` | Administrator; persist revocation and terminate the registered process group |
+
+An active duplicate registration returns 409. Restart and maintenance revoke grants; readmission is explicit. Application mounts are bearer capabilities issued by the trusted deployment operator, not remote workload authentication. Native expiry/revocation checks and actual-outcome audit semantics are described in the prototype guide. These routes do not add per-key ACLs or public cryptographic endpoints.

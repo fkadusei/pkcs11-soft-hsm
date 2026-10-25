@@ -21,6 +21,9 @@ type Call struct {
 	HasMechanism bool   `json:"has_mechanism"`
 	UserType     int    `json:"user_type"`
 	Caller       string `json:"caller"`
+	Partition    string `json:"partition"`
+	Application  string `json:"application"`
+	Admission    string `json:"admission"`
 }
 type Reply struct {
 	RV               uint64   `json:"rv"`
@@ -63,6 +66,9 @@ func (s *Store) ServePolicy(path string) (net.Listener, error) {
 }
 
 func (s *Store) decide(c Call) (uint64, string) {
+	if s.partition != nil && !s.partition.authorize(c) {
+		return pkcs11.CKR_ACTION_PROHIBITED, "application admission denied"
+	}
 	if s.quiesced {
 		return pkcs11.CKR_DEVICE_ERROR, "maintenance barrier"
 	}
@@ -141,6 +147,13 @@ func (s *Store) policyConnection(conn net.Conn) {
 	}
 	rv, reason := s.decide(c)
 	actor := c.Caller + ":" + strconv.Itoa(c.PID)
+	if s.partition != nil {
+		if rv == pkcs11.CKR_ACTION_PROHIBITED {
+			actor = "partition:" + s.partition.ID + ":unverified"
+		} else {
+			actor = s.partition.actor(c)
+		}
+	}
 	id, auditErr := s.Intent(actor, c.Function, c.Token, c.Mechanism)
 	if auditErr != nil {
 		rv = pkcs11.CKR_DEVICE_ERROR
@@ -177,6 +190,12 @@ func (s *Store) policyConnection(conn net.Conn) {
 	}()
 	if delay > 0 {
 		time.Sleep(time.Duration(delay) * time.Millisecond)
+	}
+	// Recheck after injected latency: revocation must not turn a delayed lease into permission.
+	if s.partition != nil && !s.partition.authorize(c) {
+		_ = s.Complete(id, "denied", pkcs11.CKR_ACTION_PROHIBITED, "application authority lost before execution")
+		_ = json.NewEncoder(conn).Encode(Reply{RV: pkcs11.CKR_ACTION_PROHIBITED})
+		return
 	}
 	if json.NewEncoder(conn).Encode(reply) != nil {
 		_ = s.Complete(id, "unresolved", 0, "gateway disconnected before execution result")
@@ -221,11 +240,20 @@ func (s *Store) policyConnection(conn net.Conn) {
 			delete(s.sessions, c.PID)
 		}
 	}
+	authorityLost := s.partition != nil && !s.partition.authorize(c)
+	completionReason := ""
+	if authorityLost {
+		completionReason = "application authority lost during execution; result withheld; inspect actual outcome"
+	}
 	if err == nil {
-		err = s.CompleteExecution(id, "completed", result.RV, "", result.Executed)
+		err = s.CompleteExecution(id, "completed", result.RV, completionReason, result.Executed)
 	}
 	if err != nil {
 		_ = json.NewEncoder(conn).Encode(Reply{RV: pkcs11.CKR_DEVICE_ERROR})
+		return
+	}
+	if authorityLost {
+		_ = json.NewEncoder(conn).Encode(Reply{RV: pkcs11.CKR_ACTION_PROHIBITED})
 		return
 	}
 	_ = json.NewEncoder(conn).Encode(Reply{RV: 0})
