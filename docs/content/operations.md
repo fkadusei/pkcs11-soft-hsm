@@ -56,3 +56,7 @@ make diagnose
 ```
 
 Typical causes include missing local images, an unbound claim, an incomplete restore activation, or a failed gateway start. Keep the token volume intact while diagnosing them.
+
+## Future rollout boundaries
+
+The [planned milestones](roadmap.html#proposed-milestone-sequence) must be developed and qualified away from the working store. Future exposure or failover needs its own approved configuration, preserved authority/audit state, maintenance/reconnection expectations and rollback. Do not turn the current Recreate/file-store deployment into a cluster by changing only replica counts.

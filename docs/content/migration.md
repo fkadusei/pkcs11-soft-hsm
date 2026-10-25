@@ -33,3 +33,7 @@ The existing lab's management API is not a universal HSM management standard. Re
 ## Retire the lab state
 
 After migration evidence is accepted, remove disposable simulator keys and credentials according to the lab's retention policy. Keep the learning and qualification record separate from production key custody. Software object deletion still does not establish forensic zeroization.
+
+## Incremental software evolution
+
+The [preservation contract](hsm-evolution.html#preservation-and-migration-contract) keeps the existing store restricted during future partition adoption, begins new partitions empty and requires verified recovery and rollback. The current token archive does not include every management-state record. No protected key may be made extractable to simplify migration, and no hardware backend may silently fall back to software when unavailable. Target adapter, domain and client support remain separately qualified work.

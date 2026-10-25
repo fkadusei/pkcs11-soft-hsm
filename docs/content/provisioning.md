@@ -31,3 +31,7 @@ A security officer uses **Recover user PIN**, supplies the SO PIN, and sets a re
 ## Rotation reminders
 
 Use [PIN and credential reminders](reminders.html) for a personal 30-day rotation schedule, seven-day warnings, console notices and an optional Codex desktop check. Reminders store dates, not PINs, and never change secrets automatically. Unknown PIN dates remain explicitly unknown.
+
+## Planned identity and ownership controls
+
+Management roles remain lab-wide today and do not implement per-key ownership or authenticate each native application. The [planned partition/key model](hsm-evolution.html) must enforce membership, object identity and operation scope at management and native boundaries. Until qualified, keep separate client/PIN/Kubernetes approvals and use isolated lab instances when stronger participant separation is required.

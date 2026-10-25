@@ -159,6 +159,10 @@
         "Architecture"
       ],
       [
+        "hsm-evolution",
+        "HSM evolution plan"
+      ],
+      [
         "api",
         "API & CLI"
       ],

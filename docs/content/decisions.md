@@ -45,3 +45,11 @@ The transport patch also preserves unexpected KEM/key-generation parameter bytes
 ## Save before credential replacement
 
 Use staged credential issuance with a 15-minute activation window, default 90-day lifetime and generation-bound browser sessions. The CLI writes an exclusive private credential file and non-secret activation ticket before activation; an uncertain response can be resumed with the same proof. Existing installations retain current credentials until an explicit lifecycle action. Recovery replaces credentials without changing token PINs, keys or role. Offline recovery shares the daemon's data lock and remains restricted to trusted host/cluster operators. Browser downloads cannot guarantee owner-only permissions, so guided console onboarding delegates saving to the CLI.
+
+## Proposed direction · preserve and strengthen the lab
+
+**Status: planning; implementation design not approved or delivered.** Prefer enforced partitions and registered application workers, retaining dedicated instances as an interim option and a principal-aware broker as a larger alternative. The [evolution plan](hsm-evolution.html) records the admission/key-identity feasibility gates and privilege constraints; do not treat a proposed component as deployed.
+
+Secure external-system access is a product goal, with separate management and cryptographic contracts. Preserve loopback by default. Harden and qualify an external management deployment; decide independently whether native crypto transport or optional narrow HTTPS crypto operations meet the application requirements. Existing OpenAPI stays an inventory of current routes.
+
+Adopt incrementally: test in disposable state, preserve the working store as restricted legacy state during approved migration, retain current authority/audit/lockout/reminder data, and define rollback before expansion. Each milestone includes synchronized guides, labs, diagrams, limits and evidence. No current keys, PINs, credentials, permissions or listener bindings are changed by this planning decision.

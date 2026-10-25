@@ -16,13 +16,22 @@ This is a qualified subset for the documented workflows, not a claim of complete
 | AES-128/256 GCM and wrapping | Implemented | Exportability is explicit, including for wrapped output |
 | SHA-256/384, HMAC, random generation | Implemented | Randomness comes from the software engine and host |
 | Management identities and roles | Implemented | Separate from token PIN authentication |
+| Individual credential lifecycle and onboarding | Implemented and tested workflows | Staged saving/activation, expiry, rotation, revocation and trusted recovery; not native per-key permissions |
+| Personal PIN/credential reminders | Implemented, best effort | Dates only; console and optional desktop scheduling; no automatic rotation or guaranteed delivery |
 | PIN retry limit and recovery | Implemented software policy | Persistent cross-process counter; host administrators remain trusted |
 | Audit intent and completion | Implemented | SQLite durability; no external immutable witness |
 | age-encrypted backup and restore | Implemented | Quiesced store copy, authenticated staging, version validation |
 | Latency, unavailability, session limits, audit outage | Simulated | Controlled failure drills, not physical failure reproduction |
-| Quorum, clustering, replicated failover | Planned | Later qualification milestones |
+| Enforced application identity and partitions | Planned · P1 | Current shared native path is not per-user/partition authorization |
+| Per-key ownership and operation ACLs | Planned · P2 | Requires trusted logical key identity and complete mutation-path coverage |
+| Independently witnessed audit integrity | Planned · P3 | Local SQLite durability does not provide external tamper/rollback detection |
+| Exact-operation quorum and recovery domains | Planned · P4 | Defined approvers, anti-replay and recovery contracts require qualification |
+| Secure externally deployed management API | Planned · P5 | Loopback remains default; client HTTPS support is not server-deployment qualification |
+| Authenticated external cryptographic access | Planned · P5; interface open | Native gateway design or optional HTTPS crypto API; no general REST crypto service exists today |
+| Clustering and replicated failover | Planned · P6 | No qualified shared-write or failover model |
 | ML-KEM-512/768/1024 and ML-DSA-44/65/87 | Implemented and tested on Linux ARM64 | Native 3.2 KEM and legacy pure signatures; see [PQC evidence](pqc-verification.html) |
-| Physical tamper resistance, hardware entropy, certification | Outside software scope | Requires a qualified physical product and operational process |
+| Physical tamper resistance and hardware entropy guarantees | Outside simulator scope | Cannot be created by the planned software controls |
+| Formal cryptographic-module validation | Not claimed | Separate scoped validation effort; library choice and CI do not confer certification |
 
 ## Mechanism discovery is authoritative
 
@@ -33,3 +42,7 @@ An advertised mechanism alone is insufficient evidence. Its parameter profile, k
 ## What an operator simulation means
 
 The lab enforces policy and records operations in software. It can teach a lockout or maintenance boundary and prove that ordinary clients encounter it. It cannot make that policy immutable to the owner of the host, the Docker engine, or the Kubernetes cluster.
+
+## Planning is not delivery
+
+The [roadmap](roadmap.html) and [HSM evolution plan](hsm-evolution.html) record the preferred direction, preserved baseline and release gates. P1–P7 remain planned until code and corresponding evidence exist. Documentation checks do not promote them to tested features. The lab's current credentials, PINs, keys, listener bindings and single-instance model are unchanged by this planning update.

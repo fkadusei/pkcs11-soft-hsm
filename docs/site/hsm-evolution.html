@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HSM evolution plan · HSM Lab</title><meta name="description" content="Planned HSM controls and secure external access, with preservation requirements, design choices and acceptance gates."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="probe.html">Algorithm probe</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html" aria-current="page">HSM evolution plan</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Reference</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Reference</span><h1>HSM evolution plan</h1><p>Planned HSM controls and secure external access, with preservation requirements, design choices and acceptance gates.</p></header><p><span class="status planned">PLANNED · NOT THE CURRENT DEPLOYMENT</span></p>
+<h2 id="direction-and-current-boundary">Direction and current boundary<a class="headerlink" href="#direction-and-current-boundary" title="Permanent link">&para;</a></h2>
+<p>We will preserve the useful lab and improve it in reviewable stages. The <a href="roadmap.html">roadmap</a> separates delivered capabilities from proposed milestones. This page records the planning requirements from the HSM-parity discussion. It adds no runtime permissions, endpoints or cryptographic guarantees.</p>
+<p>Today, management requests authenticate a credential and role. Native applications use the forwarding socket, token PIN and enforced policy. Native audit actors identify server-side processes, not individually authenticated humans. Multiple tokens are not yet an enforced per-user partition/key-ownership system. Host, Docker and Kubernetes administrators remain trusted.</p>
+<p>Our preferred next direction is P1: enforced partitions and server-owned application identity, followed by P2 key permissions. The mechanism needs a feasibility review of the pinned p11-kit process/transport model. A client-supplied name, environment category, PID, label or mutable <code>CKA_ID</code> is not sufficient proof of authority.</p>
+<h2 id="architecture-choices">Architecture choices<a class="headerlink" href="#architecture-choices" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Benefit</th>
+<th>Cost or unresolved point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Option 1 · Dedicated instances</td>
+<td>Separate deployments, stores, sockets and credentials narrow participant sharing</td>
+<td>More instances to operate; key permissions within one instance remain basic</td>
+</tr>
+<tr>
+<td>Option 2 · Enforced partitions and registered workers — preferred direction</td>
+<td>Scope management and native operations to authenticated applications/membership, preserving familiar client calls where feasible</td>
+<td>Worker identity, admission, revocation and private store boundaries need a prototype and qualification</td>
+</tr>
+<tr>
+<td>Option 3 · Principal-aware operation broker</td>
+<td>Larger foundation for individual remote key sharing and per-operation policy</td>
+<td>Native ABI, handle/session lifecycle and transport redesign require more compatibility work</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are alternatives, not three delivered deployment modes. We must retain non-root workers, dropped capabilities and no ambient Kubernetes credentials on engine containers. Granting the engine root, SETUID or cluster-admin to simplify provisioning is not an accepted shortcut.</p>
+<h2 id="planned-authority-flow">Planned authority flow<a class="headerlink" href="#planned-authority-flow" title="Permanent link">&para;</a></h2>
+<figure><img class="diagram" src="assets/planned-hsm-evolution.svg" alt="Planned only: external application identities use authenticated management or cryptographic interfaces, scoped authorization, approval policy, partition workers and independently witnessed audit"><figcaption>Planning view only. Management and cryptographic interfaces remain distinct; crypto transport and HTTPS operation contracts are open decisions. The <a href="architecture.html">current architecture</a> remains the implementation reference.</figcaption></figure>
+
+<p>The proposed enforcement context binds an authenticated application to current membership and allowed operations. Per-key policy also needs trusted logical key identity and complete create/copy/import/derive/unwrap/attribute-change coverage. Ephemeral handles never become durable authority. Discovery and every exposed function table must respect the same scope as key use.</p>
+<p>Quorum would apply to defined sensitive operations. Distinct authorized approvers must bind consent to the exact target, permitted parameters, policy version, expiry and anti-replay context. Console-only approval is insufficient. Approval cannot make an unsupported mechanism work or relax a protected key's immutable restrictions.</p>
+<h2 id="preservation-and-migration-contract">Preservation and migration contract<a class="headerlink" href="#preservation-and-migration-contract" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Required behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>Record versions, identifiers, attributes, policy and authority state; verify token recovery and the separate management-state recovery plan</td>
+</tr>
+<tr>
+<td>Development</td>
+<td>Test candidates in disposable namespaces/storage with no working credentials or token-store mounts</td>
+</tr>
+<tr>
+<td>Initial adoption</td>
+<td>Create empty partitions and retain the existing store as a restricted legacy partition until migration is approved</td>
+</tr>
+<tr>
+<td>Migration</td>
+<td>Preserve keys, token PIN state, identities, credential lifecycle, audit, lockouts and reminders; do not silently replace keys or weaken non-extractability</td>
+</tr>
+<tr>
+<td>Acceptance</td>
+<td>Verify independent crypto results, cross-scope denials, revocation, outages and recovery before expanding admission</td>
+</tr>
+<tr>
+<td>Rollback</td>
+<td>Retain prior images/configuration and recovery evidence; return to a restricted legacy/isolated deployment without reopening unrestricted access</td>
+</tr>
+</tbody>
+</table></div>
+<p>The age archive is an engine/policy recovery artifact, not a complete platform backup. It excludes current management identities and audit history. Future migration must define protection/recovery of SQLite authority, lockout and reminder metadata too. Copying an archive or increasing Kubernetes replicas is not a replication protocol.</p>
+<p>The preservation goal does not promise zero downtime. Controlled restarts, rediscovery and reconnection may be needed. Do not reset the working token/PVC to implement the plan. Hardware migration generates new protected keys and reissues certificates where required; the simulator archive is not a vendor cloning format.</p>
+<h2 id="secure-external-access-gate">Secure external access gate<a class="headerlink" href="#secure-external-access-gate" title="Permanent link">&para;</a></h2>
+<p><strong>Current:</strong> the console is qualified through loopback HTTP forwarding; native clients use the private Unix socket. The standalone client can verify an already authorized HTTPS API, but that does not establish the server's remote security posture. No public exposure is activated by this plan.</p>
+<p><strong>Planned requirements:</strong></p>
+<ul>
+<li>Unique authenticated identities per external system; applications do not share a human administrator credential.</li>
+<li>Verified encrypted transport and certificates. Choose where mutual TLS or another approved workload-identity method is required, including issuer trust, renewal and revocation.</li>
+<li>Default-deny scopes for application, partition, logical key and operation. Signing does not imply deletion, sharing, wrapping or administration.</li>
+<li>Defined grant/session/lease expiry and revocation, including operations initialized before revocation.</li>
+<li>Approved protocol parameters, bounded requests/concurrency, overload behavior and operation-appropriate replay/idempotency rules. An ambiguous result must not cause a blind mutation retry.</li>
+<li>Attributed audit without PINs, secret keys, plaintext or raw templates. Preserve the selected fail-closed and unresolved-outcome contract.</li>
+<li>Opt-in network configuration, with loopback remaining the default. Test real network enforcement rather than inferring it from a manifest.</li>
+<li>HTTPS browser support: explicit external-origin policy, secure cookies, CSRF controls and a narrow trusted-proxy boundary. Arbitrary forwarded headers must not determine an authentication-sensitive origin or scheme.</li>
+</ul>
+<h3 id="separate-management-and-cryptographic-interfaces">Separate management and cryptographic interfaces<a class="headerlink" href="#separate-management-and-cryptographic-interfaces" title="Permanent link">&para;</a></h3>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>Current contract</th>
+<th>Planning state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Management/observation</td>
+<td><code>/api/v1</code>: identities, token/key lifecycle, policy, recovery, audit, probes and reminders</td>
+<td>Scope and harden an approved external HTTPS deployment; only existing routes remain published</td>
+</tr>
+<tr>
+<td>Native cryptography</td>
+<td>PKCS#11 over the private forwarding socket and qualified mechanisms</td>
+<td>Design authenticated application admission and scoped native transport before external deployment</td>
+</tr>
+<tr>
+<td>General HTTPS cryptography</td>
+<td>No general REST signing/encryption service</td>
+<td>Optional design decision: add narrow signing/encryption/wrapping/KEM operations only after a separate contract and security/interoperability tests</td>
+</tr>
+</tbody>
+</table></div>
+<p>New crypto endpoint names, wire formats and remote-client protocol are not selected; hypothetical routes do not belong in current OpenAPI. External qualification must accept an authorized client and reject invalid certificates, unknown identities, wrong scopes, expired/revoked grants, replayed approvals and excessive requests. Remote failure must not cause software-key fallback.</p>
+<h2 id="audit-recovery-and-availability-gates">Audit, recovery and availability gates<a class="headerlink" href="#audit-recovery-and-availability-gates" title="Permanent link">&para;</a></h2>
+<p>For P3, a hash chain with its key/checkpoints beside the same mutable database does not establish independence from its owner. Define a separate witness/checkpoint trust domain. Demonstrate modification, omission, truncation and rollback detection while retaining intent before execution, completion afterward and uncertainty for interruptions. Classify critical, diagnostic and cleanup paths and their witness-outage behavior; do not silently drop audit or claim exactly-once execution.</p>
+<p>For P4, define recovery domains, custody roles, provenance and approval semantics. Ciphertext authentication alone does not identify the producer. Verify recovered keys/attributes and independent operations, without silently rolling back current authority/audit state. Document reminder-date interpretation after restoring old PIN/token state.</p>
+<p>For P6, select a supported replication design before adding replicas. Specify authoritative key identity, consistent membership/policy/lockouts, fencing, split-brain prevention and audit continuity. Publish measured recovery time/data-loss results against agreed RTO/RPO budgets. The current file store/SQLite deployment is not a qualified shared-write cluster.</p>
+<h2 id="first-bounded-milestone">First bounded milestone<a class="headerlink" href="#first-bounded-milestone" title="Permanent link">&para;</a></h2>
+<p>The proposed P1 gate uses two disposable partitions and registered applications. Each can use its own objects. Neither can discover/use another's partition through any supported interface, even with foreign PINs, serials, identifiers or handles. Forged callers, unknown workers, PID/handle reuse, expired grants, mid-operation revocation and policy/audit outages must fail under the defined contract. Management requests must apply the same membership boundaries.</p>
+<p>Preserve restrictive attributes, classical/PQC profiles, independent sessions, recovery and role/PIN distinctions. Measure latency distributions, throughput, CPU, memory, worker count and recovery under representative concurrency; agree budgets before rollout. No benchmark percentages, delivery dates or completed controls are established here.</p>
+<h2 id="materials-and-evidence">Materials and evidence<a class="headerlink" href="#materials-and-evidence" title="Permanent link">&para;</a></h2>
+<p>Each milestone ships synchronized developer/operator instructions, joining/onboarding/recovery, runnable labs with prerequisites/results/troubleshooting/cleanup, API/CLI reference, diagrams, threat assumptions and receipts. Retain legacy instructions until migration acceptance. Existing examples target implemented interfaces; future acceptance exercises are not runnable features yet.</p>
+<p><strong>Implemented</strong> means code exists; <strong>tested</strong> means named evidence passed; <strong>simulated</strong> identifies modeled behavior; <strong>planned</strong> is undelivered. CI for a documentation change checks the material, not P1–P7 implementation. Historical receipts keep their original dates/environments/source scope. Read <a href="verification.html">verification</a> and <a href="coverage.html">coverage</a> for delivered evidence.</p>
+<h2 id="open-decisions">Open decisions<a class="headerlink" href="#open-decisions" title="Permanent link">&para;</a></h2>
+<p>Application/worker identity, immutable logical key representation, external crypto interface, workload identity/administrator MFA integration, audit-witness ownership/outage policy, recovery-domain format, replication backend, target vendor/model/firmware/SDK, resource/RTO/RPO budgets and migration window all need explicit decisions. Formal cryptographic-module validation remains separate from implementation and cannot be inferred from library choice or green CI.</p><nav class="pager" aria-label="Page navigation"><a href="architecture.html"><small>Previous</small><b>Architecture</b></a><a class="next" href="api.html"><small>Next</small><b>API &amp; CLI</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#direction-and-current-boundary">Direction and current boundary</a></li>
+<li><a href="#architecture-choices">Architecture choices</a></li>
+<li><a href="#planned-authority-flow">Planned authority flow</a></li>
+<li><a href="#preservation-and-migration-contract">Preservation and migration contract</a></li>
+<li><a href="#secure-external-access-gate">Secure external access gate</a><ul>
+<li><a href="#separate-management-and-cryptographic-interfaces">Separate management and cryptographic interfaces</a></li>
+</ul>
+</li>
+<li><a href="#audit-recovery-and-availability-gates">Audit, recovery and availability gates</a></li>
+<li><a href="#first-bounded-milestone">First bounded milestone</a></li>
+<li><a href="#materials-and-evidence">Materials and evidence</a></li>
+<li><a href="#open-decisions">Open decisions</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

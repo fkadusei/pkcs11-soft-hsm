@@ -88,3 +88,7 @@ Management access now supports private saving, staged rotation, expiry and recov
 | `POST /identities/{name}/credentials/recover` | Administrator; optional `ttl_seconds`; pending replacement retains target role |
 | `POST /identities/{name}/credentials/revoke` | Administrator; exact `confirm` name; self-revocation refused |
 | `POST /onboarding/complete` | Active individual administrator; optional `retire_bootstrap` boolean |
+
+## Planned external API contract
+
+The [external-access plan](hsm-evolution.html#secure-external-access-gate) distinguishes hardened external management from authenticated native cryptography and an optional general HTTPS crypto API. The current OpenAPI inventories only implemented routes; no proposed signing/encryption endpoints or mTLS/scoped-key guarantees are added here. Existing bearer authentication alone does not qualify a public deployment. HTTPS browser origin/cookie/proxy handling, unique service identities, scopes, expiry/revocation, limits and audit require explicit implementation and negative tests. Local forwarding remains the supported default.

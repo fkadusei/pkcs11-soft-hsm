@@ -31,3 +31,7 @@ The manifest includes a default-deny NetworkPolicy, but enforcement depends on t
 ## How to use the lab responsibly
 
 Use disposable learning keys. Capture acceptance evidence for the application behavior you need. When moving to hardware, qualify the target product, generate new non-extractable keys there, and follow its provisioning and recovery procedures.
+
+## Limits retained while improvements are planned
+
+The [roadmap](roadmap.html) proposes application/partition identity, key permissions, witnessed audit, quorum, external access and replication. These are not delivered controls and do not change the trusted-host boundary. Current HTTP roles are not native key ACLs; the management API is not a general REST cryptographic service. Formal module validation is separate from hardware simulation and has not been established for this assembly.

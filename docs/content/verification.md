@@ -78,3 +78,7 @@ Eight joining checks passed on the local Kubernetes platform. Both operator and 
 [Reminder verification](reminders.html#api-and-verification) covers personal metadata, date boundaries, real managed PIN changes, credential generation changes, per-user ownership, role denials, audit secrecy, private cached snapshots and duplicate suppression. OS delivery depends on a configured desktop scheduler and notification permissions; an emitted metadata alert is not an OS delivery receipt.
 
 Seven reminder workflow checks passed in disposable storage, alongside all 11 classical, four PQC and nine probe groups. Browser checks exercised saved preferences, due cards, an overview warning banner, and a 390px layout with no PIN-value input. Desktop notification scheduling is optional and visible OS delivery remains subject to app/OS permission settings.
+
+## Planning and future release gates
+
+P1–P7 in the [roadmap](roadmap.html#proposed-milestone-sequence) are proposed acceptance requirements, not completed tests. A passing documentation build validates pages, navigation, links, anchors, search and generated output only. Existing runtime receipts retain their historical source/environment/date scope; future controls need new code-linked positive/negative, recovery and resource evidence. Every new lab command must be executed in disposable state before publication. No new runtime security or conformance result is asserted by this planning-only update.

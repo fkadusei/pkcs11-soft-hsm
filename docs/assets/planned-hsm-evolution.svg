@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" role="img" aria-labelledby="title desc">
+<title id="title">Planned HSM authority flow — not deployed</title>
+<desc id="desc">External services use verified transport and separate management or cryptographic interfaces. Scoped authorization and operation-specific approval policy protect private partition workers. Audit metadata is independently witnessed. No new endpoint is currently deployed.</desc>
+<defs><marker id="plan-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a65434"/></marker></defs>
+<rect width="1000" height="680" rx="12" fill="#f8f8f1"/>
+<g font-family="system-ui,sans-serif" fill="#293b35">
+<text x="35" y="36" font-size="23" font-weight="700">Planned HSM authority flow</text>
+<rect x="680" y="15" width="290" height="31" rx="6" fill="#f4eae1"/><text x="825" y="36" font-size="12" fill="#7b3d24" font-weight="700" text-anchor="middle">PLANNED — NOT DEPLOYED</text>
+<text x="35" y="62" font-size="12">Conceptual controls; transport, worker identity and deployment details require design review.</text>
+<g stroke="#b5cec0" fill="#e8f0e9">
+<rect x="35" y="100" width="200" height="95" rx="9"/><rect x="300" y="100" width="225" height="95" rx="9"/>
+<rect x="575" y="85" width="190" height="65" rx="9"/><rect x="575" y="180" width="190" height="75" rx="9"/>
+<rect x="800" y="125" width="175" height="100" rx="9"/>
+</g>
+<g text-anchor="middle" font-size="13">
+<text x="135" y="135" font-weight="600">External system</text><text x="135" y="158">Unique application identity</text><text x="135" y="178" font-size="11">No shared human admin secret</text>
+<text x="412" y="135" font-weight="600">Verified encrypted channel</text><text x="412" y="158">Certificates and authentication</text><text x="412" y="178" font-size="11">Identity contract under review</text>
+<text x="670" y="113" font-weight="600">Management API</text><text x="670" y="134" font-size="11">Explicit scopes and administration</text>
+<text x="670" y="209" font-weight="600">Cryptographic interface</text><text x="670" y="231" font-size="11">Native / HTTPS choice open</text>
+<text x="887" y="155" font-weight="600">Scoped authorization</text><text x="887" y="179">Application · partition</text><text x="887" y="201">Key · operation · version</text>
+</g>
+<rect x="385" y="285" width="590" height="300" rx="12" fill="none" stroke="#b5cec0" stroke-dasharray="7 5"/>
+<g stroke="#b5cec0" fill="#fdfdfa"><rect x="800" y="305" width="175" height="80" rx="9"/><rect x="450" y="305" width="245" height="100" rx="9"/><rect x="450" y="470" width="245" height="85" rx="9"/></g>
+<g text-anchor="middle" font-size="13">
+<text x="887" y="335" font-weight="600">Approval policy</text><text x="887" y="358" font-size="12">Exact-operation quorum</text><text x="887" y="376" font-size="11">When required by policy</text>
+<text x="572" y="337" font-weight="600">Private partition workers</text><text x="572" y="360">Registered identity and lifecycle</text><text x="572" y="384" font-size="11">No arbitrary caller or handle authority</text>
+<text x="572" y="502" font-weight="600">SoftHSM / OpenSSL</text><text x="572" y="525">Partition-private key storage</text><text x="572" y="545" font-size="11">Preserve sensitive/non-extractable policy</text>
+</g>
+<rect x="35" y="470" width="300" height="95" rx="9" fill="#f4eae1" stroke="#a65434"/>
+<g text-anchor="middle" font-size="13"><text x="185" y="501" font-weight="600">Durable events + external witness</text><text x="185" y="525">Attributed intent and outcome</text><text x="185" y="547" font-size="11">Separate checkpoint trust domain</text></g>
+<g stroke="#a65434" stroke-width="2" fill="none" marker-end="url(#plan-arrow)">
+<path d="M235 148H300"/><path d="M525 148H550V118H575"/><path d="M550 148V218H575"/>
+<path d="M765 118H780V170H800"/><path d="M765 218H780V185H800"/>
+<path d="M887 225V305"/><path d="M800 345H695"/><path d="M572 405V470"/>
+<path d="M845 225V265H185V470"/><path d="M450 372H355V510H335"/>
+</g>
+<text x="45" y="447" font-size="11" fill="#7b3d24">Audit metadata only</text>
+<text x="410" y="612" font-size="12">No PINs, plaintext, secret keys or raw templates in audit.</text>
+<text x="35" y="650" font-size="12">No public exposure activated. Host and platform administrators remain trusted. See the current architecture for deployed behavior.</text>
+</g></svg>

@@ -102,3 +102,7 @@ Keep a tested recovery path outside the administrator file itself. Another activ
 ## Rotation reminders
 
 Use [PIN and credential reminders](reminders.html) for a personal 30-day rotation schedule, seven-day warnings, console notices and an optional Codex desktop check. Reminders store dates, not PINs, and never change secrets automatically. Unknown PIN dates remain explicitly unknown.
+
+## Preserve onboarding through future migration
+
+The [evolution plan](hsm-evolution.html#preservation-and-migration-contract) retains current identities, credential lifecycle, token PIN state, audit, lockouts and reminder metadata during an approved migration. This planning update performs no rotation, recovery or bootstrap change. New authentication/partition/external-access controls will require their own onboarding instructions and tested rollback before they are enabled.

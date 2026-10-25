@@ -85,6 +85,12 @@ The image build performs compilation and documentation generation in containers;
 - Latency, token-unavailable, session-limit, audit-outage, and restart drills.
 - Offline searchable documentation: six navigation groups, separate developer/operator paths, labs, architecture, threat model, API, decisions, evidence, and hardware migration.
 
+## Planning state
+
+We plan stronger application identity and partitions, per-key permissions, independently witnessed audit, quorum/recovery custody, opt-in secure external access and qualified failover. The current lab stays local and single-instance. The management API and cryptographic interface remain separate; a general HTTPS crypto API is an open design choice, not an existing endpoint.
+
+See the [roadmap](docs/content/roadmap.md) and [HSM evolution plan](docs/content/hsm-evolution.md) for alternatives, acceptance gates and the preservation/rollback contract. These are documentation of planned work, not runtime changes or HSM-parity claims. New milestones will ship matching guides, labs and evidence.
+
 ## Explicit limits
 
 This simulator does not provide physical tamper resistance, hardware entropy guarantees, host-admin isolation, certification, forensic zeroization, clustering, or quorum. ML-KEM and ML-DSA are implemented through the gateway; consult the PQC evidence for qualified profiles. Quorum and replication remain planned.

@@ -45,3 +45,7 @@ The local lab caps plaintext archives at 64 MiB. Recovery uses an authenticated 
 ## Credential lifecycle
 
 Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). Select an individual private file with `./scripts/labctl configure --credential-file FILE` for persistent lifecycle status, audit and probe access; `HSM_CREDENTIAL_FILE` provides an explicit override. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.
+
+## Planned custody and migration
+
+The [preservation and recovery plan](hsm-evolution.html#preservation-and-migration-contract) does not change this archive format or recovery procedure. Future domains, provenance and quorum need new contracts and tests. Protect management identities, audit history, lockouts and reminder metadata separately; do not interpret a token-store backup as a complete platform backup or hardware cloning domain.

@@ -1,37 +1,63 @@
-Blurb: Qualify classical and PQC workflows, then add quorum and replicated operations behind separate evidence gates.
+Blurb: Preserve the working lab while qualifying stronger identity, custody, audit, availability and external-access controls.
 
-## Classical first release
+## Planning state
 
-The release gate covers the enforced gateway, documented algorithms, management roles, persistent retry limits, audit outcomes, encrypted recovery, language bindings, and developer/operator guides. The [verification page](verification.html) records current results and gaps.
+<span class="status planned">PLANNED · DESIGN AND QUALIFICATION REQUIRED</span>
 
-## Post-quantum slice
+We intend to improve the existing lab incrementally. This roadmap records that direction; it does not activate partitions, per-key permissions, quorum, replication or public endpoints. The current lab remains a single-instance, locally forwarded service with a qualified PKCS#11 subset. Management roles and token PINs remain separate.
 
-<span class="status implemented">IMPLEMENTED</span>
+The preferred next direction is **enforced partitions and server-owned application identities**. The worker/transport design, resource budgets and exact external cryptographic interface still require design review. Dedicated instances remain an interim isolation option; a principal-aware operation broker is a larger alternative. See the [HSM evolution plan](hsm-evolution.html) for choices, acceptance gates and open decisions.
 
-ML-DSA-44/65/87 and ML-KEM-512/768/1024 now have gateway, management and runnable example paths. See [PQC verification](pqc-verification.html) for executed results. Remaining work includes HashML-DSA/context profiles, Go/Java application PQC bindings, hybrid protocols and PQC certificate workflows. These stay unqualified until end-to-end evidence exists.
+## Delivered baseline to preserve
 
-## Quorum ceremonies
+| Capability | Current state | Evidence and limits |
+| --- | --- | --- |
+| Classical crypto, sessions and key/token lifecycle | Implemented and tested for documented profiles | [Coverage](coverage.html), [mechanisms](mechanisms.html), [verification](verification.html); not full standard conformance |
+| ML-DSA-44/65/87 and ML-KEM-512/768/1024 | Implemented and tested for bounded profiles | [PQC evidence](pqc-verification.html); remaining bindings/protocols are unqualified |
+| Individual credentials and onboarding | Implemented | Private saving, staged activation, rotation, expiry, revocation and [management recovery](credential-recovery.html) |
+| Joining and algorithm discovery | Implemented and qualified workflows | [Joining](join-existing-lab.html), [probe](probe.html), [external client](external-probe.html); network and client authorization remain separate |
+| PIN/credential reminders | Implemented, best effort | [Reminders](reminders.html): dates only, console notices and optional Codex desktop checks; no automatic secret rotation or guaranteed OS delivery |
+| Audit and encrypted token recovery | Implemented with explicit boundaries | Local durable intent/completion; age-encrypted staged token recovery; no external audit witness or vendor recovery-domain equivalence |
 
-<span class="status planned">PLANNED</span>
+Automatic renewal, external secret-vault integration, identity federation, email/SMS delivery and unattended PIN rotation are not delivered by reminders.
 
-Introduce distinct authenticated approvers and bind their approvals to the exact operation, token/key identity, policy version, and expiry. Verify that ordinary PKCS#11 clients cannot bypass a required approval, and that a failed or replayed ceremony cannot become authorization.
+## Preserve the current lab first
 
-## Replication and failover
+Before future migration, record current images, token serials, key identifiers, attributes, policy and management-state version. Verify encrypted token recovery in separate disposable storage and keep recovery credentials outside the archive. The existing age archive covers engine objects, policy and a manifest; it is **not a complete backup of management identities, audit history, lockouts or reminder settings**. Migration must explicitly preserve and protect that state too.
 
-<span class="status planned">PLANNED</span>
+Build and test changes in disposable namespaces first. Retain the existing store as a restricted legacy partition during an approved migration, rather than deleting or reinitializing it. Never weaken non-extractable attributes for convenience. Maintenance restarts may invalidate application sessions; document reconnection and rollback before rollout.
 
-Define a supported replication/storage model, authoritative key identity, recovery domain, and split-brain behavior before increasing replicas. Qualify failed writes, stale replicas, interrupted failover, session recovery, policy/lockout consistency, and audit continuity.
+## Proposed milestone sequence
 
-## Shared network and native-host clients
+Every milestone below is **planned**. Gates describe evidence to obtain, not achieved results. The order is a dependency guide, not a delivery-date commitment; target qualification accompanies each milestone.
 
-<span class="status planned">PLANNED</span>
+| Milestone | Planned improvement | Required promotion gate |
+| --- | --- | --- |
+| P1 · Identity and partitions | Partition membership, private store/worker boundaries and authenticated native application admission | Two applications use their own partitions but cannot discover/use another's even with foreign PINs/identifiers; forged identity, revoked grants and interface bypasses fail |
+| P2 · Key ownership and usage | Trusted logical key identities and per-key operation permissions | Signing permission does not imply deletion, sharing, wrapping or attribute changes; object creation/copy/import/derive/unwrap cannot escape policy |
+| P3 · Verifiable audit | Attributed events, sequence integrity and checkpoints outside the mutable local trust domain | Modification, omission, truncation and rollback are detected; witness outages and unresolved outcomes have tested contracts |
+| P4 · Quorum and recovery custody | Distinct approvers, exact-operation authorization and defined recovery domains | Replayed, altered, expired or self-counted approvals fail on management and native paths; recovery preserves current authority, attributes and working operations |
+| P5 · Secure external access | Opt-in authenticated external management API and separately qualified cryptographic access | Verified transport, unique identities, scoped grants, expiry/revocation, limits and audit pass positive/negative tests; loopback stays the default |
+| P6 · Replication and failover | A supported replication model for keys and authority metadata | Crash, stale-replica and network-partition tests prevent split-brain and preserve policy/membership/lockout/audit continuity; measure RPO/RTO against agreed targets |
+| P7 · Target-product qualification | Versioned vendor/module/firmware/SDK profiles and production-oriented evaluation | Exact parameters, attributes, errors, concurrency, sustained load, recovery and failover work on the selected target; unsupported behavior stays visible |
 
-Add authenticated transport and application identity when clients move beyond the local pod. Native macOS/Windows modules and a shared lab need their own platform and access qualification. Do not expose the current Unix-socket trust model over unauthenticated TCP.
+P5 may start with a narrow read-only management surface after its identity, authorization and audit prerequisites pass. This does not approve privileged administration or cryptographic endpoints before their own gates pass. P6 must not be implemented by increasing replicas against the current SoftHSM file store and SQLite state.
 
-## Hardware comparison
+## Secure external access is an explicit goal
 
-Use the vendor-neutral compatibility tests as a starting point for a specific hardware product. Add its unique administration, domain backup, quorum, and certified-mode workflows only with source-backed vendor documentation and target evidence.
+The authenticated `/api/v1` API is currently management and observation, not a general REST signing/encryption service. Client-side HTTPS verification does not establish a qualified external server or HTTPS console.
 
-## Credential lifecycle milestone
+We plan separate tracks:
 
-Implemented staged onboarding, private CLI saving, expiry, rotation, revocation, online administrator recovery, stopped-service recovery and guided console status. Qualification covers the flows described in [credential evidence](credential-verification.html). Encrypted external secret vaults, identity-provider integration and automatic renewal/notifications remain future work.
+- **Management:** approved HTTPS deployment, individual external-service identities, least-authority scopes, expiry/revocation and audit. Browser origins, cookies and trusted-proxy behavior must be qualified for HTTPS.
+- **Cryptographic:** authenticated PKCS#11 transport, or separately designed narrow HTTPS crypto operations if selected. Protocol, routes and authentication remain open. Current OpenAPI contains no new general crypto REST endpoints.
+
+Do not expose the Unix socket as unauthenticated TCP or publish the current pod HTTP listener to obtain this feature. See the [external-access gate](hsm-evolution.html#secure-external-access-gate).
+
+## Documentation is part of each gate
+
+Every milestone updates developer/operator guides, joining/onboarding/recovery, runnable labs, API/CLI references, diagrams, threat assumptions, troubleshooting and evidence together. Execute new commands in disposable lab state and retain working-lab instructions during migration. Promote **planned → implemented → tested** only with corresponding code and named evidence; retain **simulated** where behavior remains a training model.
+
+## Assurance boundaries
+
+This plan is not a claim of complete enterprise HSM software parity. [Hardware migration](migration.html) still requires target-specific qualification and new hardware-generated keys where applicable. Physical tamper resistance, hardware entropy and host-independent secret isolation remain outside the simulator. Formal module validation is a separate effort; established libraries and green CI do not confer certification.

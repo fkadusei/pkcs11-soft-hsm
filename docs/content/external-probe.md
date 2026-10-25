@@ -149,3 +149,7 @@ Retain report timestamps, target, client version and inventory-scope labels when
 ## Credential lifecycle
 
 Management access now supports private saving, staged rotation, expiry and recovery. See [guided onboarding](onboarding.html), [credential lifecycle](credentials.html) and [management recovery](credential-recovery.html). Select an individual private file with `./scripts/labctl configure --credential-file FILE` for persistent lifecycle status, audit and probe access; `HSM_CREDENTIAL_FILE` provides an explicit override. The standalone external client accepts the same file through `--credential-file`. Token PINs and age backup identities remain separate.
+
+## External client support and planned server access
+
+This client already validates an authorized HTTPS API; it does not configure the server, grant network access or qualify external exposure. The [secure external-access gate](hsm-evolution.html#secure-external-access-gate) adds planned service identity, scoped authorization, lifecycle, request limits and audit requirements. A general HTTPS signing/encryption API remains a separate design choice, outside this probe client’s contract.

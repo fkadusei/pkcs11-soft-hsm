@@ -23,6 +23,7 @@ The primary deployment is your local **Kubernetes** cluster. A pod contains an H
 | Write application code | [Developer guide](developer.html) | An independently verified signature |
 | Operate key custody | [Operator guide](operator.html) | A recoverable token with traceable operations |
 | Assess implementation claims | [Verification](verification.html) | Commands, results, and explicit remaining limits |
+| Understand the planned HSM improvements | [HSM evolution plan](hsm-evolution.html) | Current behavior, future controls and migration gates stay distinct |
 | Prepare for hardware | [Migration checklist](migration.html) | Qualified target mechanisms and newly generated hardware keys |
 
 ## Read the status labels literally

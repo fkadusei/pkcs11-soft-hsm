@@ -233,3 +233,7 @@ At the end of access, the administrator uses [credential revocation](credentials
 ## Verification evidence
 
 The guide's marked command blocks are executable fixtures for `tests/qualify_join.py`. The verifier uses its own disposable namespace, local loopback forwarding and temporary private directories. It simulates approved file delivery locally; it does not send secrets to an external service, configure remote access, or alter an existing user's identity/token. It checks operator and auditor access, handoff rejection after rotation, the real console session API, authenticated discovery, token-selector rejection, signing with independent positive/negative verification, PIN-file cleanup, and removal of session objects. See [qualification evidence](verification.html#join-an-existing-lab).
+
+## Planned access changes do not change joining today
+
+Follow the commands above for the current trusted training model. Future application identities, partitions, key permissions and secure external interfaces are [planned](hsm-evolution.html), not an invitation service or an already available remote crypto endpoint. Joining grants and connection setup will be updated and requalified with each implemented milestone. Do not redeploy, share administrator credentials or expose the Unix socket to obtain the planned features.

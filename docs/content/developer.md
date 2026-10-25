@@ -63,3 +63,7 @@ Start with [guided onboarding](onboarding.html). Use [credential lifecycle](cred
 ## Rotation reminders
 
 Use [PIN and credential reminders](reminders.html) for a personal 30-day rotation schedule, seven-day warnings, console notices and an optional Codex desktop check. Reminders store dates, not PINs, and never change secrets automatically. Unknown PIN dates remain explicitly unknown.
+
+## Prepare for the planned access model
+
+The [HSM evolution plan](hsm-evolution.html) proposes application identities, partition membership and later per-key permissions on the actual native path. Current examples still use the qualified socket/PIN model; management credentials do not authenticate native calls. External transport and optional HTTPS crypto operations are design work, not alternative endpoints to try today. Keep module, token and mechanism selection configurable and preserve explicit errors rather than adding software-key fallback.

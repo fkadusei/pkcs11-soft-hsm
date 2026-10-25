@@ -65,3 +65,7 @@ The checkout’s private `.lab/management-profile.json` holds a context-bound re
 ## Rotation reminders
 
 Use [PIN and credential reminders](reminders.html) for a personal 30-day rotation schedule, seven-day warnings, console notices and an optional Codex desktop check. Reminders store dates, not PINs, and never change secrets automatically. Unknown PIN dates remain explicitly unknown.
+
+## Operate the current lab during planning
+
+Continue the current local, single-instance workflow. The [roadmap](roadmap.html) does not authorize publishing the listener, raising replicas, resetting storage or changing existing PINs/credentials. Before future rollout, verify separate recovery of engine and management state, test candidates in disposable storage, retain a restricted legacy partition and agree a rollback/reconnection procedure. [External exposure](hsm-evolution.html#secure-external-access-gate) is opt-in only after its controls pass qualification.
