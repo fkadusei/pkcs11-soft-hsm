@@ -59,3 +59,7 @@ Build `make external-probe` or copy the independent `clients/hsm-probe` Go modul
 ## Manage individual access
 
 Start with [guided onboarding](onboarding.html). Use [credential lifecycle](credentials.html) for private saving, rotation, explicit expiry, session invalidation, verification and cleanup. Follow [management recovery](credential-recovery.html) for lost or expired access. The [credential evidence register](credential-verification.html) distinguishes host checks, isolated recovery and preservation of the working lab.
+
+## Rotation reminders
+
+Use [PIN and credential reminders](reminders.html) for a personal 30-day rotation schedule, seven-day warnings, console notices and an optional Codex desktop check. Reminders store dates, not PINs, and never change secrets automatically. Unknown PIN dates remain explicitly unknown.

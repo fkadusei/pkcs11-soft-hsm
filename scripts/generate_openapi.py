@@ -24,6 +24,9 @@ shapes={
  '/api/v1/identities/{name}/credentials/revoke':{'confirm':'string'},
  '/api/v1/onboarding/complete':{'retire_bootstrap':'boolean'},
  '/api/v1/backups':{'recipient':'string'},
+ '/api/v1/reminders/preferences':{'enabled':'boolean','credential_enabled':'boolean','interval_days':'integer','warning_days':'integer'},
+ '/api/v1/reminders/pins':{'token':'string','first_due_at':'integer'},
+ '/api/v1/reminders/pins/{serial}/confirm':{'confirm':'string'},
  '/api/v1/restores':{'archive':'string','identity':'string','confirm':'string'},
 }
 spec={'openapi':'3.1.0','info':{'title':'HSM Lab management API','version':'0.1.0','description':'Management authority and PKCS#11 token authentication are separate. PINs are transient request inputs. This is not the application cryptographic interface.'},'servers':[{'url':'http://127.0.0.1:8084'}],'security':[{'managementBearer':[]}],'components':{'securitySchemes':{'managementBearer':{'type':'http','scheme':'bearer'},'consoleSession':{'type':'apiKey','in':'cookie','name':'hsm_session'}}},'paths':{}}
@@ -69,6 +72,10 @@ for path in ('/api/v1/credentials/issues','/api/v1/credentials/rotate','/api/v1/
  spec['paths'][path]['post']['responses']['201']={'description':'One-time pending credential and activation ticket. Not active until saved and activated; activation window 15 minutes. Default lifetime 90 days, maximum 365 days.'}
  spec['paths'][path]['post']['responses'].pop('200',None)
  spec['paths'][path]['post']['description']+=' Issuance does not invalidate the current credential. Responses are Cache-Control: no-store. Credentials must not be logged.'
+for path in ('/api/v1/reminders','/api/v1/reminders/preferences','/api/v1/reminders/pins','/api/v1/reminders/pins/{serial}','/api/v1/reminders/pins/{serial}/confirm'):
+ for operation in spec['paths'][path].values():operation['description']+=' Personal date metadata only; never submit PINs here. Management credential expiry and user-PIN reminders are separate. Token selection is syntactically validated; check live token inventory independently.'
+spec['paths']['/api/v1/reminders/pins']['post']['responses']['201']={'description':'Personal token user-PIN reminder created. Unknown prior change dates remain labelled unknown.'}
+spec['paths']['/api/v1/reminders/pins']['post']['responses'].pop('200',None)
 text=json.dumps(spec,indent=2)+'\n';target=root/'docs/openapi.json'
 if '--check' in __import__('sys').argv:
  if not target.exists() or target.read_text()!=text:raise SystemExit('OpenAPI route inventory is stale')

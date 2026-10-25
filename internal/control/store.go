@@ -129,6 +129,10 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	if err = s.migrateReminders(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	// A process restart cannot prove an interrupted engine call completed.
 	if _, err = db.Exec("UPDATE audit SET status='unresolved',reason='service restarted before completion' WHERE status='intent'"); err != nil {
 		return nil, err

@@ -27,3 +27,7 @@ A security officer uses **Recover user PIN**, supplies the SO PIN, and sets a re
 ## Token reset
 
 `POST /api/v1/tokens/{serial}/reset` reinitializes the token and destroys its existing objects. It requires security authority, the correct SO PIN, replacement PINs, and confirmation equal to the token serial. Practice this only on a disposable token with a verified backup.
+
+## Rotation reminders
+
+Use [PIN and credential reminders](reminders.html) for a personal 30-day rotation schedule, seven-day warnings, console notices and an optional Codex desktop check. Reminders store dates, not PINs, and never change secrets automatically. Unknown PIN dates remain explicitly unknown.

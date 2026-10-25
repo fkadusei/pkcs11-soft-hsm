@@ -570,12 +570,39 @@ def probe(args):
             print('Note: ' + note)
     return 0
 
+def reminders(args):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('reminder_check', ROOT / 'scripts/reminder_check.py')
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    ctx = context(args.context)
+    credential = credential_file(ctx)
+    if credential is None:
+        raise LabError('Configure an individual management credential before checking personal reminders.')
+    try:
+        report = helper.collect(ctx, NAMESPACE, credential, STATE,
+            lambda: host_management(ctx, 'reminders', port=args.port), notify=args.notify)
+    except helper.ReminderError as e:
+        raise LabError(str(e)) from None
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f'Rotation reminders for {report["owner"]}: {report["source"]} metadata')
+        if report['stale']:
+            print('Live dates could not be refreshed; this snapshot may be stale.')
+        for item in report['alerts']:
+            print(json.dumps(item))
+        if not report['alerts']:
+            print('No new reminder alerts.' if args.notify else 'No reminders need attention.')
+    return 0
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', choices=['configure', 'start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor', '_supervise'], metavar='{configure,start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
+    p.add_argument('command', choices=['reminders', 'configure', 'start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor', '_supervise'], metavar='{reminders,configure,start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
     p.add_argument('--context')
     p.add_argument('--port', type=int)
     p.add_argument('--json', action='store_true')
+    p.add_argument('--notify', action='store_true', help='reminders only: emit each warning/due phase once; not an OS delivery receipt')
     p.add_argument('--token', help='token serial for authenticated key metadata in a probe')
     p.add_argument('--credential-file', help='private credential path for configure')
     p.add_argument('--pin-file', help='private user PIN file; requires --token')
@@ -597,6 +624,8 @@ def main(argv=None):
             if not args.owner or not args.context or args.port is None:
                 p.error('supervisor requires explicit ownership/context/port')
             supervisor(args)
+        elif args.command == 'reminders':
+            return reminders(args)
         elif args.command == 'configure':
             return configure_management(args)
         elif args.command == 'start':

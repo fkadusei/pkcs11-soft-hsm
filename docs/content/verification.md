@@ -72,3 +72,9 @@ python3 tests/qualify_join.py --context "$(cat .lab/kube-context)"
 ```
 
 Eight joining checks passed on the local Kubernetes platform. Both operator and auditor handoffs were rotated, their original credentials rejected, their console-session API logins accepted, and their final access revoked with session rejection. The operator signed and independently verified twice, rejected modified messages and a mismatched token selector, and left no session keys or PIN files. Browser checks passed for the new navigation entry, command search, exact rendered signing text and a 390px layout. The namespace and temporary identities were removed; the working lab was not modified by qualification.
+
+## Rotation reminders
+
+[Reminder verification](reminders.html#api-and-verification) covers personal metadata, date boundaries, real managed PIN changes, credential generation changes, per-user ownership, role denials, audit secrecy, private cached snapshots and duplicate suppression. OS delivery depends on a configured desktop scheduler and notification permissions; an emitted metadata alert is not an OS delivery receipt.
+
+Seven reminder workflow checks passed in disposable storage, alongside all 11 classical, four PQC and nine probe groups. Browser checks exercised saved preferences, due cards, an overview warning banner, and a 390px layout with no PIN-value input. Desktop notification scheduling is optional and visible OS delivery remains subject to app/OS permission settings.

@@ -98,3 +98,7 @@ Your new administrator has management authority; token key use still requires th
 Normal individual credentials expire after 90 days by default; rotate before expiry and update the saved selection when the filename changes. No automatic renewal or notification delivery is configured. FileVault or other host disk encryption protects files at rest; owner-only files remain plaintext to authorized processes while the computer is unlocked.
 
 Keep a tested recovery path outside the administrator file itself. Another active administrator can recover access online. A trusted cluster operator can recover an existing administrator with the service stopped; that procedure briefly interrupts the lab and invalidates PKCS#11 sessions. Record where credentials are held, avoid unapproved synchronization or sharing, and keep token backup/recovery separate.
+
+## Rotation reminders
+
+Use [PIN and credential reminders](reminders.html) for a personal 30-day rotation schedule, seven-day warnings, console notices and an optional Codex desktop check. Reminders store dates, not PINs, and never change secrets automatically. Unknown PIN dates remain explicitly unknown.

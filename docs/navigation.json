@@ -89,6 +89,10 @@
         "Tokens, roles & PINs"
       ],
       [
+        "reminders",
+        "PIN & credential reminders"
+      ],
+      [
         "credential-recovery",
         "Recover management access"
       ],

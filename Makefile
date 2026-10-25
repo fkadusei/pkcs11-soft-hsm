@@ -1,4 +1,4 @@
-.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc foundation docs check test build cli external-probe
+.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc foundation docs check test build cli external-probe reminders
 
 images:
 	./scripts/build-images.sh
@@ -24,6 +24,8 @@ audit:
 	./scripts/audit-local.sh
 probe:
 	./scripts/probe-local.sh
+reminders:
+	./scripts/labctl reminders
 monitor:
 	./scripts/monitor-local.sh
 qualify:

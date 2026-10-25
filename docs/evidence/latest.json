@@ -384,5 +384,41 @@
       "Kubernetes permissions, client sessions and token PINs remain separate from management roles."
     ],
     "fresh_recipient_directory": "The exact guide block was executed with absent nested parent directories for both operator and auditor; resulting directory mode 0700 verified."
+  },
+  "rotation_reminders": {
+    "time": "2026-10-25T01:44:17.951370+00:00",
+    "context": "kind-agent-platform",
+    "namespace": "hsm-reminder-qualification-88ed218d",
+    "passed": [
+      "own reminders persist; unknown PIN dates are labelled unknown; auditor PIN subscriptions and cross-user access denied",
+      "failed PIN change does not clear a due reminder; successful managed change records the real event",
+      "SO recovery updates the user-PIN reminder and the recovered PIN authenticates",
+      "native PIN change uses explicit user-reported confirmation; no PIN is stored in reminder data",
+      "local checker emits due metadata once, suppresses duplicates and labels cached offline reports",
+      "audit and cached reminder metadata contain no PIN or management credential values",
+      "reminder settings survive a gateway restart"
+    ],
+    "delivery_scope": "alert metadata tested; OS delivery depends on configured desktop scheduling and permissions",
+    "working_pin_mutations": false,
+    "source_checks": [
+      "Go race tests: dates, expiry clamp, ownership, permissions, persistence and audit failure",
+      "32 Python tests including private cache, offline handling and duplicate alert phases",
+      "TypeScript build and generated OpenAPI/documentation checks",
+      "Concurrent local checks serialize notification-attempt state to avoid duplicate phases"
+    ],
+    "regression_groups": {
+      "classical": 11,
+      "pqc": 4,
+      "probe": 9
+    },
+    "browser_checks": [
+      "isolated operator login shows warning/due cards and source labels",
+      "preferences save and reload via actual API",
+      "global overview warning banner",
+      "390px layout without page overflow",
+      "no PIN-value field on the reminders page"
+    ],
+    "desktop_delivery": "Optional Codex daily schedule; requires app availability and OS notification permission. Native app settings could not be inspected by the automation tool; emitted alert metadata is not a delivery receipt.",
+    "unknown_dates": "No old PIN change date fabricated; native changes require user-reported confirmation."
   }
 }

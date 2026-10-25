@@ -1435,6 +1435,231 @@
         }
       }
     },
+    "/api/v1/reminders": {
+      "get": {
+        "summary": "GET reminders",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Personal date metadata only; never submit PINs here. Management credential expiry and user-PIN reminders are separate. Token selection is syntactically validated; check live token inventory independently.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/preferences": {
+      "put": {
+        "summary": "PUT reminders/preferences",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Personal date metadata only; never submit PINs here. Management credential expiry and user-PIN reminders are separate. Token selection is syntactically validated; check live token inventory independently.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "credential_enabled": {
+                    "type": "boolean"
+                  },
+                  "interval_days": {
+                    "type": "integer"
+                  },
+                  "warning_days": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/pins": {
+      "post": {
+        "summary": "POST reminders/pins",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Personal date metadata only; never submit PINs here. Management credential expiry and user-PIN reminders are separate. Token selection is syntactically validated; check live token inventory independently.",
+        "responses": {
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "201": {
+            "description": "Personal token user-PIN reminder created. Unknown prior change dates remain labelled unknown."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "first_due_at": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/pins/{serial}": {
+      "delete": {
+        "summary": "DELETE reminders/pins/{serial}",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Personal date metadata only; never submit PINs here. Management credential expiry and user-PIN reminders are separate. Token selection is syntactically validated; check live token inventory independently.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/reminders/pins/{serial}/confirm": {
+      "post": {
+        "summary": "POST reminders/pins/{serial}/confirm",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Personal date metadata only; never submit PINs here. Management credential expiry and user-PIN reminders are separate. Token selection is syntactically validated; check live token inventory independently.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/credentials/issues": {
       "post": {
         "summary": "POST credentials/issues",

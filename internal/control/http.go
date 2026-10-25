@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 )
 
 type Server struct {
@@ -135,6 +136,12 @@ func (s *Server) worker(w http.ResponseWriter, r p11.Request, restart bool) {
 	if err != nil {
 		bad(w, 422, err.Error())
 		return
+	}
+	if r.Action == "set-pin" {
+		if err = s.Store.RecordPinChange(r.Token); err != nil {
+			bad(w, 503, "PIN changed, but reminder metadata could not be saved; inspect audit before retrying")
+			return
+		}
 	}
 	if restart {
 		if err = s.maintenance(func() error { return nil }); err != nil {
@@ -273,6 +280,10 @@ func (s *Server) Handler() http.Handler {
 			bad(w, 503, "lockout reset failed")
 			return
 		}
+		if err = s.Store.RecordPinChange(r.PathValue("serial")); err != nil {
+			bad(w, 503, "PIN recovered, but reminder metadata could not be saved; inspect audit before retrying")
+			return
+		}
 		respond(w, 200, data)
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/keys/inventory", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
@@ -405,6 +416,69 @@ func (s *Server) Handler() http.Handler {
 		respond(w, 200, m)
 	})
 	s.route(mux, "GET /api/v1/onboarding", "read", s.onboarding)
+	s.route(mux, "GET /api/v1/reminders", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		report, e := s.Store.RemindersAt(p, time.Now().Unix())
+		if e != nil {
+			bad(w, 503, "reminder metadata unavailable")
+			return
+		}
+		respond(w, 200, report)
+	})
+	s.route(mux, "PUT /api/v1/reminders/preferences", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Enabled           bool `json:"enabled"`
+			CredentialEnabled bool `json:"credential_enabled"`
+			IntervalDays      int  `json:"interval_days"`
+			WarningDays       int  `json:"warning_days"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		e := s.Store.SetReminderPreferences(p.Name, ReminderPreferences{Enabled: b.Enabled, CredentialEnabled: b.CredentialEnabled, IntervalDays: b.IntervalDays, WarningDays: b.WarningDays})
+		if e != nil {
+			bad(w, 400, e.Error())
+			return
+		}
+		respond(w, 200, map[string]bool{"saved": true})
+	})
+	s.route(mux, "POST /api/v1/reminders/pins", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Token      string `json:"token"`
+			FirstDueAt int64  `json:"first_due_at"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		if e := s.Store.AddPinReminder(p.Name, b.Token, b.FirstDueAt); e != nil {
+			bad(w, 409, e.Error())
+			return
+		}
+		respond(w, 201, map[string]bool{"saved": true})
+	})
+	s.route(mux, "DELETE /api/v1/reminders/pins/{serial}", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if e := s.Store.RemovePinReminder(p.Name, r.PathValue("serial")); e != nil {
+			bad(w, 503, "reminder persistence unavailable")
+			return
+		}
+		respond(w, 200, map[string]bool{"removed": true})
+	})
+	s.route(mux, "POST /api/v1/reminders/pins/{serial}/confirm", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var b struct {
+			Confirm string `json:"confirm"`
+		}
+		if !decode(w, r, &b) {
+			return
+		}
+		if b.Confirm != "PIN_CHANGED" {
+			bad(w, 400, "confirm must be PIN_CHANGED; never send a PIN here")
+			return
+		}
+		if e := s.Store.ConfirmPinReminder(p.Name, r.PathValue("serial")); e != nil {
+			bad(w, 409, e.Error())
+			return
+		}
+		respond(w, 200, map[string]bool{"reported": true})
+	})
 	s.route(mux, "POST /api/v1/credentials/issues", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) { s.issue(w, r, "", "onboard") })
 	s.route(mux, "POST /api/v1/credentials/rotate", "read", func(w http.ResponseWriter, r *http.Request, p Principal) { s.issue(w, r, p.Name, "rotate") })
 	s.route(mux, "POST /api/v1/identities/{name}/credentials/recover", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
