@@ -47,17 +47,18 @@ type Event struct {
 	Executed  *bool  `json:"executed"`
 }
 type Store struct {
-	DB          *sql.DB
-	Dir         string
-	mu          sync.Mutex
-	loginMu     sync.Mutex
-	Policy      Policy
-	Faults      Faults
-	active      int
-	pendingOpen int
-	quiesced    bool
-	sessions    map[int]map[uint64]string
-	partition   *PartitionRuntime
+	DB           *sql.DB
+	Dir          string
+	mu           sync.Mutex
+	loginMu      sync.Mutex
+	Policy       Policy
+	Faults       Faults
+	active       int
+	pendingOpen  int
+	quiesced     bool
+	sessions     map[int]map[uint64]string
+	sessionBirth map[int]uint64
+	partition    *PartitionRuntime
 }
 
 func DefaultPolicy() Policy {

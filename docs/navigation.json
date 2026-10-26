@@ -200,6 +200,10 @@
         "What we tested"
       ],
       [
+        "p1-load-qualification",
+        "P1 load & failure qualification"
+      ],
+      [
         "credential-verification",
         "Credential verification"
       ],

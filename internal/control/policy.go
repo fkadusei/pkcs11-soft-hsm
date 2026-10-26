@@ -143,12 +143,8 @@ func (s *Store) policyConnection(conn net.Conn) {
 		defer s.loginMu.Unlock()
 	}
 	s.mu.Lock()
-	// Reap sessions from gateway processes that have exited, including failed clients.
-	for pid := range s.sessions {
-		if !processAlive(pid) {
-			delete(s.sessions, pid)
-		}
-	}
+	s.reapSessionsLocked()
+
 	rv, reason := s.decide(c)
 	actor := c.Caller + ":" + strconv.Itoa(c.PID)
 	if s.partition != nil {
@@ -232,6 +228,12 @@ func (s *Store) policyConnection(conn net.Conn) {
 				s.sessions[c.PID] = map[uint64]string{}
 			}
 			s.sessions[c.PID][result.Extra] = c.Token
+			if s.sessionBirth == nil {
+				s.sessionBirth = map[int]uint64{}
+			}
+			if info, ok := processInfo(c.PID); ok {
+				s.sessionBirth[c.PID] = info.Started
+			}
 		case "C_CloseSession":
 			delete(s.sessions[c.PID], c.Session)
 		case "C_CloseAllSessions":
@@ -242,6 +244,7 @@ func (s *Store) policyConnection(conn net.Conn) {
 			}
 		case "C_Finalize":
 			delete(s.sessions, c.PID)
+			delete(s.sessionBirth, c.PID)
 		}
 	}
 	authorityLost := s.partition != nil && !s.partition.authorize(c)

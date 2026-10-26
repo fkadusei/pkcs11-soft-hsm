@@ -1,0 +1,50 @@
+{
+  "scope": "Historical pre-fix instrumented diagnostic, not an immutable baseline or performance comparison",
+  "source_base": "0b166210e40d3f5d70000fccbffb160651f29134",
+  "working_tree_dirty": true,
+  "verdict": "FAIL",
+  "completed_cohorts": 12,
+  "observed_failure": [
+    {
+      "class": "RuntimeError",
+      "message": "cleanup deadline exceeded: churn-0"
+    }
+  ],
+  "last_cleanup": {
+    "label": "churn-0",
+    "deadline_exceeded": true,
+    "metrics": {
+      "version": 1,
+      "os": "linux",
+      "architecture": "arm64",
+      "go_version": "go1.27.1",
+      "goroutines": 7,
+      "processes": 1,
+      "zombies": 0,
+      "summed_rss_bytes": 22155264,
+      "memory_current_bytes": 23957504,
+      "memory_peak_bytes": 84643840,
+      "memory_limit_bytes": 536870912,
+      "cpu_seconds": 15.544481,
+      "cpu_limit_cores": 2,
+      "cgroup_pids_current": 10,
+      "metric_coverage": "container-cgroup-v2",
+      "active_calls": 0,
+      "pending_open": 0,
+      "sessions": 1,
+      "session_processes": 1,
+      "policy_ready": true,
+      "workers": []
+    }
+  },
+  "subsequent_orphan_observation": {
+    "source": "Captured pre-reaper diagnostic tool output; original diagnostic receipt was overwritten by the subsequent successful diagnostic run. This is a derived summary, not the raw receipt.",
+    "cleanup_label": "grant revocation",
+    "deadline_exceeded": true,
+    "processes": 9,
+    "zombies": 7,
+    "sessions": 0,
+    "registered_workers": 1,
+    "scope": "Source base 0b16621 with uncommitted session-accounting/retirement instrumentation; no exact immutable diagnostic revision claimed."
+  }
+}

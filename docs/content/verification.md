@@ -98,3 +98,7 @@ A separate working-lab rehearsal also passed: the encrypted full backup was rest
 ## Partition membership and console
 
 Seven dedicated [membership acceptance groups](partition-membership.html#qualification-and-cleanup) passed in disposable P1 storage. Classical/PQC partition and full-recovery regressions also passed with explicit synthetic memberships. Browser verification covers administrator controls, auditor metadata without mutation forms, labelled inputs and mobile layout. Immutable custody and username-incarnation checks are unit-tested; no authenticated remote-native or global-directory claim is made. Reproduce with `python3 tests/qualify_membership.py --context YOUR_CONTEXT`.
+
+## P1 load and failure qualification
+
+The [declared laboratory profile](p1-load-qualification.html) covers 12 workload cohorts and 14 failure/cleanup groups. The [standalone report](assets/p1-load-report.html) and [JSON receipt](assets/p1-load-report.json) preserve local measurements, resource limits and source/image identities. CI runs the same complete profile and uploads a separate receipt. Partial diagnostics never count as qualification. Initial failed cleanup evidence is retained as historical observations; no performance improvement is inferred from before/after timings.

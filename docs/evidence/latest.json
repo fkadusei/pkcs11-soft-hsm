@@ -544,5 +544,32 @@
       "pqc_groups": 4,
       "platform_recovery_groups": 15
     }
+  },
+  "p1_load_qualification": {
+    "time": "2026-10-26T21:47:35.096492+00:00",
+    "source_base": "0b166210e40d3f5d70000fccbffb160651f29134",
+    "scope": "Provisional lab gates declared before measurement; no production SLA, throughput guarantee or hardware equivalence. Any missing cohort/metrics or unexpected error fails qualification.",
+    "verdict": "PASS",
+    "cohorts": 12,
+    "checks": [
+      "all 12 declared cohorts complete without unexpected errors and within provisional lab gates",
+      "20 abrupt disconnect/revoke/readmit cycles return providers, zombies and sessions to baseline",
+      "grant revocation rejects all 32 pre-initialized finalizations after acknowledgement",
+      "worker crash rejects all 32 pre-initialized finalizations after acknowledgement",
+      "membership revocation rejects all 32 pre-initialized finalizations after acknowledgement",
+      "another owner completes 400 verified signatures while membership is revoked under load",
+      "credential revocation rejects all 32 pre-initialized finalizations after acknowledgement",
+      "simulated audit outage rejects all 32 pre-initialized finalizations after acknowledgement",
+      "gateway restart rejects all 32 pre-initialized finalizations after acknowledgement",
+      "idle expiry retires its process group and denies all 32 stale finalizations",
+      "32 simultaneous open attempts respect the cap of eight live sessions",
+      "configured latency is observable and resets deterministically",
+      "policy socket outage rejects all 32 pre-initialized finalizations after acknowledgement",
+      "real policy socket outage recovers by pod restart; authority is not renewed and protected key attributes persist"
+    ],
+    "report": "assets/p1-load-report.json",
+    "pod_recovery_seconds": 33.16800724994391,
+    "max_cleanup_seconds": 2.485166708007455,
+    "worst_p99_native_ms": 1329.250667
   }
 }

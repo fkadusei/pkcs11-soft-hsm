@@ -66,3 +66,7 @@ This plan is not a claim of complete enterprise HSM software parity. [Hardware m
 ## P1 experimental implementation
 
 The [partition prototype](partitions.html) adds opt-in private stores and authority databases, registered application workers, per-call admission, expiry/revocation and partition-bound backups. It runs in disposable namespaces. [Partition-local membership and console administration](partition-membership.html) are now implemented and tested, including owner-bound grants and custody tombstones. Full central membership, per-key permissions, migration, performance budgets and remote native identity remain planned. The working deployment keeps its current local access model.
+
+## Bounded P1 load/failure evidence
+
+The [lab profile](p1-load-qualification.html) adds measured 1/8/32-client workflows, cleanup and fault barriers, with provisional limits and exact receipts. It found and fixed stale session accounting and unreaped child processes. These results do not promote P1 to production or establish a sustained capacity SLA; intended-environment budgets, broader application counts and migration still need acceptance.

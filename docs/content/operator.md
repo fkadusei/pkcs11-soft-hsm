@@ -8,6 +8,8 @@ For disaster-recovery rehearsal, follow [complete platform recovery](platform-re
 
 For opt-in P1 access, use [partition membership and console administration](partition-membership.html). Credentials, membership, application admission and token PINs have separate jobs.
 
+Use [P1 load and failure qualification](p1-load-qualification.html) to reproduce the declared concurrent-client profile and interpret cleanup/resource evidence before adoption.
+
 ## Your learning path
 
 | Stage | Practice | Completion evidence |

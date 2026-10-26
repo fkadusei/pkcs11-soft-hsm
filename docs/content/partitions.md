@@ -80,7 +80,7 @@ printf '%s\n' '{"name":"signer","ttl_seconds":3600}' | bin/hsmctl --url http://1
 bin/hsmctl --url http://127.0.0.1:18084 --token-file "$P1_PRIVATE/alpha.key" request GET /api/v1/applications
 ```
 
-Expected: active grant, partition, assigned owner, generation, bounded expiry and the server-side socket path. No admission secret is returned. The controller supplies that secret only to its trusted worker. Re-admitting an active application returns a conflict; revoke first. Expired registrations can be replaced explicitly. Grant expiration rejects calls; an expired idle worker can remain until readmission, revocation or maintenance, with count bounded by preprovisioned names.
+Expected: active grant, partition, assigned owner, generation, bounded expiry and the server-side socket path. No admission secret is returned. The controller supplies that secret only to its trusted worker. Re-admitting an active application returns a conflict; revoke first. Expired registrations can be replaced explicitly. Grant expiration rejects calls. The daemon now automatically retires idle expired/invalidated workers and reaps orphan descendants; see the [load/failure profile](p1-load-qualification.html). Retirement never renews authority.
 
 ```sh
 bin/hsmctl --url http://127.0.0.1:18084 --token-file "$P1_PRIVATE/alpha.key" request DELETE /api/v1/applications/signer
@@ -127,7 +127,7 @@ python3 tests/qualify_partitions.py --context "$P1_CONTEXT" --crypto-regression
 
 It creates and deletes its own namespace; expected: partition acceptance groups plus the 11 classical and four PQC groups pass. Checks cover unknown/forged admission, process/generation binding, credential scope, foreign discovery/object IDs/PINs, invalid handles, expiry, mid-operation revocation, no broad fallback, audit secrecy/outage, real policy-socket outage, restart and partition-bound backups. Results go to ignored `outputs/partition-qualification.json` and regression logs. See [verification evidence](verification.html#p1-partition-prototype).
 
-The full classical/PQC harness explicitly readmits after maintenance; separate negative tests prove readmission is required. Unit tests exercise process-ID reuse with a different capability/generation and closed-registry rejection. These checks do not qualify high-concurrency performance, hostile engine containers, CNI isolation or full P1 migration. P50/P95/P99, throughput, RSS/CPU and recovery budgets at representative concurrency remain acceptance gates before adoption.
+The full classical/PQC harness explicitly readmits after maintenance; separate negative tests prove readmission is required. Unit tests exercise process-ID reuse with a different capability/generation and closed-registry rejection. The later [bounded load/failure profile](p1-load-qualification.html) now measures 1/8/32 clients, cleanup, revocation and recovery under declared lab gates. It does not qualify sustained production load, hostile engine containers, CNI isolation or full P1 migration. Production budgets remain an adoption gate.
 
 ## Troubleshooting and cleanup
 

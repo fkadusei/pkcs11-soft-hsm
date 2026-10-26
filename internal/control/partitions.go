@@ -39,6 +39,8 @@ type PartitionRuntime struct {
 	allowed                           map[string]bool
 	workers                           map[string]*applicationWorker
 	ready                             bool
+	retire                            bool
+	sweepStop, sweepDone              chan struct{}
 	group                             func(int) (int, error)
 	now                               func() time.Time
 }
@@ -100,6 +102,11 @@ func (p *PartitionRuntime) Start() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.ready = true
+	if p.retire && p.sweepStop == nil {
+		p.sweepStop = make(chan struct{})
+		p.sweepDone = make(chan struct{})
+		go p.expiryLoop(p.sweepStop, p.sweepDone)
+	}
 	return nil
 }
 func (p *PartitionRuntime) Ready() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.ready }
@@ -117,15 +124,67 @@ func stopApplication(w *applicationWorker) {
 		<-w.done
 	}
 }
+
+// EnableAutomaticRetirement is called by the Linux daemon, not host-only fake-worker fixtures.
+func (p *PartitionRuntime) EnableAutomaticRetirement() { p.mu.Lock(); p.retire = true; p.mu.Unlock() }
+func (p *PartitionRuntime) expiryLoop(stop, done chan struct{}) {
+	defer close(done)
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+			p.mu.Lock()
+			select {
+			case <-stop:
+				p.mu.Unlock()
+				return
+			default:
+			}
+			for name, worker := range p.workers {
+				reason := ""
+				if worker.grant.ExpiresAt <= p.now().Unix() {
+					reason = "expired"
+				} else {
+					select {
+					case <-worker.done:
+						reason = "unavailable"
+					default:
+					}
+					if reason == "" && !p.bindingValidLocked(name) {
+						reason = "authority-invalidated"
+					}
+				}
+				if reason != "" {
+					_, _ = p.store.DB.Exec("UPDATE application_grants SET state=? WHERE name=?", reason, name)
+					stopApplication(worker)
+					delete(p.workers, name)
+				}
+			}
+			p.mu.Unlock()
+		}
+	}
+}
 func (p *PartitionRuntime) Stop() error {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	p.ready = false
+	stop, done := p.sweepStop, p.sweepDone
+	p.sweepStop = nil
+	p.sweepDone = nil
+	if stop != nil {
+		close(stop)
+	}
 	_, err := p.store.DB.Exec("UPDATE application_grants SET state='revoked'")
-	for _, w := range p.workers {
-		stopApplication(w)
+	for _, worker := range p.workers {
+		stopApplication(worker)
 	}
 	p.workers = map[string]*applicationWorker{}
+	p.mu.Unlock()
+	if done != nil {
+		<-done
+	}
 	return err
 }
 func (p *PartitionRuntime) Register(name string, ttl int64) (ApplicationGrant, error) {
@@ -181,13 +240,13 @@ func (p *PartitionRuntime) Register(name string, ttl int64) (ApplicationGrant, e
 	cmd.Env = append(environment, "HSM_CALLER=application", "HSM_PARTITION="+p.ID, "HSM_APPLICATION="+name, "HSM_ADMISSION="+secret)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Stderr = os.Stderr
-	if err = cmd.Start(); err != nil {
+	if err = startCommand(cmd); err != nil {
 		_, _ = p.store.DB.Exec("UPDATE application_grants SET state='revoked' WHERE name=?", name)
 		return ApplicationGrant{}, errors.New("application worker unavailable")
 	}
 	w := &applicationWorker{grant: grant, secret: secret, cmd: cmd, done: make(chan struct{})}
 	p.workers[name] = w
-	go func() { _ = cmd.Wait(); _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); close(w.done) }()
+	go func() { _ = waitCommand(cmd); _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); close(w.done) }()
 	until := time.Now().Add(5 * time.Second)
 	for time.Now().Before(until) {
 		select {

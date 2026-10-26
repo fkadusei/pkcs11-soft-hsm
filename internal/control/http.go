@@ -181,6 +181,7 @@ func (s *Server) maintenance(work func() error) error {
 		}
 		s.Store.mu.Lock()
 		s.Store.sessions = map[int]map[uint64]string{}
+		s.Store.sessionBirth = map[int]uint64{}
 		s.Store.mu.Unlock()
 		return work()
 	})
@@ -195,7 +196,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/credentials/activate", s.activate)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		if !s.Gateway.Ready() {
+		if !s.Gateway.Ready() || !policyReady() {
 			bad(w, 503, "gateway unavailable")
 			return
 		}
@@ -410,10 +411,12 @@ func (s *Server) Handler() http.Handler {
 	})
 
 	s.route(mux, "GET /api/v1/me", "read", func(w http.ResponseWriter, r *http.Request, p Principal) { respond(w, 200, p) })
+	s.route(mux, "GET /api/v1/runtime", "read", s.serveRuntime)
 	s.route(mux, "GET /api/v1/status", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
-		ready := s.Gateway.Ready()
+		ready := s.Gateway.Ready() && policyReady()
 		s.Store.mu.Lock()
 		defer s.Store.mu.Unlock()
+		s.Store.reapSessionsLocked()
 		n := 0
 		for _, sessions := range s.Store.sessions {
 			n += len(sessions)

@@ -42,7 +42,7 @@ func (g *Gateway) Start() error {
 	cmd.Env = append(os.Environ(), "HSM_CALLER=application")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Stderr = os.Stderr
-	if err := cmd.Start(); err != nil {
+	if err := startCommand(cmd); err != nil {
 		return err
 	}
 	g.cmd = cmd
@@ -54,7 +54,7 @@ func (g *Gateway) Start() error {
 		time.Sleep(50 * time.Millisecond)
 	}
 	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
-	_ = cmd.Wait()
+	_ = waitCommand(cmd)
 	g.cmd = nil
 	return errors.New("PKCS#11 gateway did not create its socket")
 }
@@ -71,7 +71,7 @@ func (g *Gateway) Stop() error {
 	g.cmd = nil
 	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
 	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	go func() { done <- waitCommand(cmd) }()
 	select {
 	case <-done:
 		return nil
@@ -91,7 +91,7 @@ func (g *Gateway) Ready() bool {
 		return false
 	}
 	info, err := os.Stat(g.Socket)
-	return err == nil && info.Mode()&os.ModeSocket != 0 && syscall.Kill(g.cmd.Process.Pid, 0) == nil
+	return err == nil && info.Mode()&os.ModeSocket != 0 && processAlive(g.cmd.Process.Pid)
 }
 
 func RunWorker(r p11.Request) (json.RawMessage, error) {
@@ -133,7 +133,7 @@ func runWorkerAs(r p11.Request, config string, timeout time.Duration, principal 
 		return nil, err
 	}
 	go func() { defer in.Close(); _ = json.NewEncoder(in).Encode(r) }()
-	output, err := cmd.Output()
+	output, err := outputCommand(cmd)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, errors.New("probe worker timed out; inspect audit before retrying")

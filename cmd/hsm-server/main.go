@@ -90,6 +90,11 @@ func main() {
 		_ = json.NewEncoder(os.Stdout).Encode(result)
 		return
 	}
+	stopReaper, reaperErr := control.StartProcessReaper()
+	if reaperErr != nil {
+		log.Fatal(reaperErr)
+	}
+	defer stopReaper()
 	dir := env("HSM_DATA", "/data")
 	lock, err := control.LockData(dir)
 	if err != nil {
@@ -135,6 +140,7 @@ func main() {
 		if e != nil {
 			log.Fatal(e)
 		}
+		runtime.EnableAutomaticRetirement()
 		gateway.Partition = runtime
 		_ = os.Setenv("HSM_MANAGEMENT_ADMISSION", runtime.ManagementAdmission())
 	}

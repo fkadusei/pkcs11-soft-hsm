@@ -128,3 +128,7 @@ python3 tests/qualify_platform_recovery.py --context "$(cat .lab/kube-context)"
 The dedicated membership suite passes seven groups: explicit data membership, role/owner/cross-partition denials, own endpoint admission, membership removal during a multipart operation, expiry bounds, credential rotation/readmission and attributed secret-free audit. Unit tests additionally cover late HTTP revocation, immutable custody after identity deletion/name reuse, stale binding versions, Linux policy-lease ordering and registry failure. Existing classical/PQC and whole-platform recovery suites use explicit synthetic memberships; these are test setup, not automatic product enrollment.
 
 The suites create and delete their own disposable namespaces. Browser checks use a disposable administrator/auditor fixture and verify controls, labels, responsive layout and read-only presentation. Results are under `outputs/membership-qualification.json`; CI uploads its own receipt. Neither a green UI nor green CI qualifies central federation, untrusted Kubernetes administrators, arbitrary endpoint transfer, per-key ACLs, remote native identity or high-concurrency budgets. See [the roadmap](roadmap.html).
+
+## Bounded operating qualification
+
+The [P1 load/failure profile](p1-load-qualification.html) now measures concurrent clients and checks resource cleanup. Idle expired/invalidated workers are automatically retired; this never renews admission. It remains a provisional laboratory envelope, not production capacity qualification.

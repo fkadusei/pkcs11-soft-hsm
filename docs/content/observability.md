@@ -81,3 +81,7 @@ make status
 ```
 
 The checkout’s private `.lab/management-profile.json` holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit `HSM_CREDENTIAL_FILE` takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run `make start` to establish the website connection after reboot, and reconfigure the path after rotation or recovery.
+
+## Scoped runtime resources
+
+`GET /api/v1/runtime` reports safe process/cgroup counters, sessions, pending opens and policy readiness. It requires read permission and P1 membership where enabled; no command lines, environment or secret values are returned. Use `hsmctl request GET /api/v1/runtime` with an explicit private credential file. See [load/failure qualification](p1-load-qualification.html#runtime-telemetry) for interpretation and metric coverage.

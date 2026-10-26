@@ -112,3 +112,7 @@ An active duplicate registration returns 409. Restart and maintenance revoke gra
 ## Partition membership and ownership
 
 [Partition-local membership](partition-membership.html) gates data routes in opt-in P1 mode. Administrator identity/membership/admission controls and own credential recovery remain available without data membership; they do not grant implicit token access. The assigned operating owner can admit/revoke its endpoint. Fixed endpoint custody prevents unsafe transfers to another identity. Server-owned principal context also gates management workers. The default deployment remains unchanged. See OpenAPI for the seven new scope/membership/assignment operations.
+
+## Runtime metadata
+
+`GET /api/v1/runtime` is authenticated read access, additionally membership-scoped in P1. It exposes process/group/session counts, Linux container-cgroup-v2 resource counters and broker readiness; command lines, environment and secret material are excluded. Unsupported metric coverage stays explicit. See [the runtime contract](p1-load-qualification.html#runtime-telemetry).
