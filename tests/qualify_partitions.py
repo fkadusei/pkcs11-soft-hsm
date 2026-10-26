@@ -75,6 +75,10 @@ def main():
     time.sleep(.2)
    else:raise RuntimeError('prototype loopback forward unavailable')
    admins[part]=kube('exec',deployment,'-c','hsm','--','cat','/data/bootstrap-admin.key').decode().strip();sensitive.append(admins[part]);pins[part]=secrets.token_hex(12);sensitive.append(pins[part])
+   api(part,admins[part],'PUT','partition/members/admin',{'ttl_seconds':86400})
+   owner=api(part,admins[part],'POST','identities',{'name':'application-owner','role':'operator'},201)['credential'];sensitive.append(owner)
+   api(part,admins[part],'PUT','partition/members/application-owner',{'ttl_seconds':86400})
+   api(part,admins[part],'PUT','partition/assignments/signer',{'owner':'application-owner','ttl_seconds':86400})
    tokens[part]=api(part,admins[part],'POST','tokens',{'label':'partition-'+part,'pin':pins[part],'so_pin':secrets.token_hex(12)})['serial']
    keys[part]=api(part,admins[part],'POST',f'tokens/{tokens[part]}/keys',{'label':'persistent-proof','pin':pins[part],'algorithm':'RSA','bits':2048})['id']
    assert api(part,admins[part],'GET','applications')['applications']==[]
@@ -87,7 +91,7 @@ def main():
    inventory=api(part,admins[part],'GET','tokens');assert tokens[foreign] not in json.dumps(inventory)
    api(part,admins[foreign],'GET','tokens',expected=401)
    api(part,admins[part],'POST',f'tokens/{tokens[foreign]}/keys/inventory',{'pin':pins[foreign]},422)
-   api(part,admins[part],'POST','applications',{'name':'unknown','ttl_seconds':60},409)
+   api(part,admins[part],'POST','applications',{'name':'unknown','ttl_seconds':60},403)
    api(part,admins[part],'POST','applications',{'name':'signer','ttl_seconds':0},409)
   passed('cross-partition discovery, object-ID use and management credential reuse denied; protected RSA results independently verified')
   operator=api('alpha',admins['alpha'],'POST','identities',{'name':'partition-operator','role':'operator'},201)['credential'];sensitive.append(operator)

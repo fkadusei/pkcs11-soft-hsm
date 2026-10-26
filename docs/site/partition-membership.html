@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Partition membership &amp; access · HSM Lab</title><meta name="description" content="Grant explicit partition membership, assign fixed application custody, and verify expiry/revocation through the console, API and native gateway."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html" aria-current="page">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Operator Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Operator Guide</span><h1>Partition membership &amp; access</h1><p>Grant explicit partition membership, assign fixed application custody, and verify expiry/revocation through the console, API and native gateway.</p></header><p><span class="status implemented">IMPLEMENTED · EXPERIMENTAL P1</span></p>
+<h2 id="what-this-slice-provides">What this slice provides<a class="headerlink" href="#what-this-slice-provides" title="Permanent link">&para;</a></h2>
+<p>The opt-in <a href="partitions.html">P1 deployment</a> now has partition-local user membership, application ownership, finite admission grants and a <strong>Partitions &amp; access</strong> console view. Management data routes require an active membership in addition to the existing management role. Native applications are bound to an individual operating owner, current membership/assignment versions and credential generation. The gateway checks that authority before each call, after injected delay and on completion.</p>
+<p>The working default deployment stays on its existing local access model. Its console explains that partition mode is disabled; this feature does not migrate its keys or create memberships there. Each partition still has a private management database and console URL. Central identity federation, a global partition directory, per-key ACLs, authenticated remote native transport and production migration remain planned.</p>
+<h2 id="authority-and-custody">Authority and custody<a class="headerlink" href="#authority-and-custody" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Authority</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Management credential</td>
+<td>Authenticates an identity and role; does not alone grant partition data access or native login</td>
+</tr>
+<tr>
+<td>Partition membership</td>
+<td>Finite permission to enter the partition's data routes, within the identity's existing role</td>
+</tr>
+<tr>
+<td>Application assignment</td>
+<td>A preprovisioned endpoint belongs to one individual operating identity; auditors and bootstrap cannot own admission</td>
+</tr>
+<tr>
+<td>Admission grant</td>
+<td>A running server-registered worker, bounded by requested lifetime and membership, assignment and credential expiry</td>
+</tr>
+<tr>
+<td>Token user/SO PIN</td>
+<td>Separate PKCS#11 authentication; membership/admission does not replace it</td>
+</tr>
+</tbody>
+</table></div>
+<p>Administrators can manage identities, memberships and application admission without a data membership, so initial provisioning and recovery cannot lock out the control plane. <strong>Administrators also need membership for token data, policy, audit, probes and normal operations.</strong> Removing an administrator's membership blocks those data routes and owned native grants; revoke its administrator credential separately to remove control-plane authority. Removed members can still inspect/rotate their own credential and sign out.</p>
+<p>An application socket is a deployment-issued bearer capability. Every process sharing its mount can act as its assigned application/owner. The console role of a human holding another application's mount is not authenticated over native RPC. Do not share mounts with other identities. Host, Docker and Kubernetes administrators remain trusted; the documented <code>kubectl exec</code> examples are for trusted operators, not permissions to give untrusted participants access to HSM pods.</p>
+<p><strong>Endpoint custody cannot transfer to another identity through the API.</strong> Updating a database owner would not withdraw an old socket mount. Reassignment therefore requires a newly provisioned endpoint name/volume and withdrawal of old access by the trusted deployment operator. A persistent identity incarnation and custody tombstone also prevent deletion/recreation of the same username from inheriting an old endpoint. Credential rotation within the same identity is supported, with fresh admission required.</p>
+<h2 id="operator-sequence">Operator sequence<a class="headerlink" href="#operator-sequence" title="Permanent link">&para;</a></h2>
+<p>Use empty disposable P1 storage first. Follow <a href="partitions.html">deployment and private credential saving</a>, then open that partition's console and select <strong>Partitions &amp; access</strong>. The administrator sees:</p>
+<ol>
+<li>Current partition ID/UID and its own membership state.</li>
+<li>Members, roles, expiry and version, with grant/renew/remove controls.</li>
+<li>Assignments restricted to preprovisioned endpoint names and active individual operating members.</li>
+<li>Admission owners, effective state and expiry, with admit/revoke controls.</li>
+</ol>
+<p>An auditor with membership sees metadata without mutation forms. Operating members see only their own assignments/grants and can admit/revoke those endpoints. Changing a client-supplied partition label or owner field does not select another store or override the controller's assignment.</p>
+<h3 id="establish-individual-access">Establish individual access<a class="headerlink" href="#establish-individual-access" title="Permanent link">&para;</a></h3>
+<p>Use the existing credential lifecycle to save before activation. For an empty disposable alpha partition, with the variables/private bootstrap file from the P1 guide:</p>
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/alpha.key&quot;</span><span class="w"> </span>credential<span class="w"> </span>onboard<span class="w"> </span>--name<span class="w"> </span>application-owner<span class="w"> </span>--role<span class="w"> </span>operator<span class="w"> </span>--ttl<span class="w"> </span>24h<span class="w"> </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/application-owner.key&quot;</span>
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>credential<span class="w"> </span>activate<span class="w"> </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/application-owner.key&quot;</span>
+</code></pre></div>
+
+<p>Expected: privately saved individual credential and activated operator identity. Follow full <a href="onboarding.html">onboarding</a> for a lasting administrator; these demo bootstrap controls are not intended for continued participant use.</p>
+<h3 id="grant-membership-before-data-access">Grant membership before data access<a class="headerlink" href="#grant-membership-before-data-access" title="Permanent link">&para;</a></h3>
+<p>For the disposable bootstrap administrator's provisioning operations, explicitly grant its <code>admin</code> membership. Give the individual application owner a separate membership:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s\n&#39;</span><span class="w"> </span><span class="s1">&#39;{&quot;ttl_seconds&quot;:3600}&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/alpha.key&quot;</span><span class="w"> </span>request<span class="w"> </span>PUT<span class="w"> </span>/api/v1/partition/members/admin<span class="w"> </span>-
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s\n&#39;</span><span class="w"> </span><span class="s1">&#39;{&quot;ttl_seconds&quot;:3600}&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/alpha.key&quot;</span><span class="w"> </span>request<span class="w"> </span>PUT<span class="w"> </span>/api/v1/partition/members/application-owner<span class="w"> </span>-
+</code></pre></div>
+
+<p>Expected: active memberships with expiry and a version. In an individually administered lab, substitute the actual administrator name. Before membership, authenticated data requests return HTTP 403; successful sign-in alone is insufficient. Membership lifetimes are 1–31536000 seconds. Every renewal invalidates the identity's prior application grants and requires readmission.</p>
+<p>Provision tokens/PINs using the <a href="provisioning.html">operator guide</a> before admission. Token initialization, reset, backup and gateway maintenance revoke grants as before.</p>
+<h3 id="assign-a-fixed-endpoint-and-admit-it">Assign a fixed endpoint and admit it<a class="headerlink" href="#assign-a-fixed-endpoint-and-admit-it" title="Permanent link">&para;</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s\n&#39;</span><span class="w"> </span><span class="s1">&#39;{&quot;owner&quot;:&quot;application-owner&quot;,&quot;ttl_seconds&quot;:3600}&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/alpha.key&quot;</span><span class="w"> </span>request<span class="w"> </span>PUT<span class="w"> </span>/api/v1/partition/assignments/signer<span class="w"> </span>-
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s\n&#39;</span><span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;signer&quot;,&quot;ttl_seconds&quot;:900}&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/application-owner.key&quot;</span><span class="w"> </span>request<span class="w"> </span>POST<span class="w"> </span>/api/v1/applications<span class="w"> </span>-
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/application-owner.key&quot;</span><span class="w"> </span>request<span class="w"> </span>GET<span class="w"> </span>/api/v1/applications
+</code></pre></div>
+
+<p>Expected: <code>signer</code> belongs to the individual owner, and the grant is active. The returned expiry is capped by all authority deadlines; admission never extends them. An owner can manage only its own assigned endpoints; an administrator can act on behalf of an assigned owner. Auditors cannot own or admit native workers. No admission capability, credential hash or PIN is returned to the client.</p>
+<p>The assigned client still loads <code>/opt/p11-kit-client.so</code>, opens its token and authenticates with the token PIN. Use <a href="integration.html">Python/Go/Java integrations</a> and the qualified <a href="pqc.html">PQC examples</a>. Application ownership does not establish ownership of individual keys. Operating members still need token authentication and remain subject to the shared partition policy; per-key sharing and permissions are not part of this slice.</p>
+<h3 id="revoke-and-verify">Revoke and verify<a class="headerlink" href="#revoke-and-verify" title="Permanent link">&para;</a></h3>
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span>http://127.0.0.1:18084<span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_PRIVATE</span><span class="s2">/alpha.key&quot;</span><span class="w"> </span>request<span class="w"> </span>DELETE<span class="w"> </span>/api/v1/partition/members/application-owner
+</code></pre></div>
+
+<p>Expected: membership, that identity's assignments and its grants are revoked, affected native workers stop, and future data requests fail. An already initialized multipart native operation cannot finalize using the revoked grant. Other owners' endpoints remain usable. A renewed membership alone does not revive a removed assignment: explicitly review/reassign the same identity, then readmit.</p>
+<p>Credential rotation/revocation/expiry invalidates old grants too. A newly activated credential can explicitly revoke/readmit an unchanged assignment; old grant capabilities do not follow the rotation. Deleting an identity invalidates its authority; a recreated username is a new incarnation and requires a new endpoint name.</p>
+<h2 id="developer-error-and-audit-contract">Developer error and audit contract<a class="headerlink" href="#developer-error-and-audit-contract" title="Permanent link">&para;</a></h2>
+<p>Membership and role checks apply to HTTP data routes and the management workers they invoke, including probes and staging inventory. Workers receive server-owned principal context; a client header or environment string cannot supply that authority. Native application calls derive their owner from the registered assignment, not a caller assertion.</p>
+<p>Check HTTP 401 for invalid credentials, 403 for missing membership/ownership/role and 409 for invalid/expired authority, conflicts or prohibited custody changes. PKCS#11 callers can receive an authorization/device error when authority disappears. Discard sessions/handles, inspect the current grant and ask for explicit admission. Never fall back to a broad legacy socket or software key.</p>
+<p>Revocation cannot promise cancellation of an operation already executing. A management request or native call may have effects before authority loss. The server withholds stale success acknowledgements, preserves actual engine/HTTP outcomes and records an authority-loss reason; interruptions can remain unresolved. Inspect audit and durable state before retrying a mutation. This is not exactly-once execution or forensic erasure of previously read metadata.</p>
+<p>Native audit attributes partition, application, grant generation and assigned owner. Management HTTP audit identifies the principal; management gateway calls now carry that same server-owned principal. PINs, credential values, credential hashes and raw templates are not audit fields.</p>
+<h2 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/partition</code></td>
+<td>Own access state; returns <code>enabled:false</code> for the default deployment</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/partition/members</code></td>
+<td>Administrator roster</td>
+</tr>
+<tr>
+<td><code>PUT /api/v1/partition/members/{name}</code></td>
+<td>Administrator; <code>ttl_seconds</code></td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/partition/members/{name}</code></td>
+<td>Administrator; revoke membership, assignments and grants</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/partition/assignments</code></td>
+<td>Active member; owner-filtered, or administrator/auditor metadata</td>
+</tr>
+<tr>
+<td><code>PUT /api/v1/partition/assignments/{name}</code></td>
+<td>Administrator; <code>owner</code>, <code>ttl_seconds</code>; fixed custody enforced</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/partition/assignments/{name}</code></td>
+<td>Administrator; revoke assignment and grant</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/applications</code></td>
+<td>Own grants; administrator/auditor can inspect metadata across this partition</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/applications</code></td>
+<td>Assigned operating owner or administrator; <code>name</code>, <code>ttl_seconds</code> (1–86400)</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/applications/{name}</code></td>
+<td>Assigned operating owner or administrator</td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no route that creates arbitrary socket mounts or selects an engine store from a client-supplied partition ID. The published OpenAPI inventories the implemented routes; the entire API remains management, not general REST signing/encryption.</p>
+<h2 id="backup-upgrade-and-recovery">Backup, upgrade and recovery<a class="headerlink" href="#backup-upgrade-and-recovery" title="Permanent link">&para;</a></h2>
+<p>Memberships, assignments, immutable identity/custody metadata and grant bindings are captured in <a href="platform-recovery.html">full-platform archives</a>. Cold recovery preserves identity/custody lineage but revokes all memberships, assignments and grants. The recovered administrator can inspect control-plane metadata, then explicitly grant reviewed membership/assignments before data access or native admission. Bootstrap does not regain access.</p>
+<p>Starting this version on an existing P1 store adds the new authority tables and grants no implicit membership or ownership. Existing token objects, PINs, identities and audit remain. Prior workers are revoked on restart. The default working store is not converted.</p>
+<p>P1 full archives from the pre-membership <code>ed17cb2</code> schema require that matching version for recovery; strict schema checks reject them with this version. Do not remove schema/custody records to force a restore. Legacy/default-mode archives from that version retain the unchanged legacy schema. Production migration, cross-version conversion and central directory recovery remain separate gates.</p>
+<h2 id="qualification-and-cleanup">Qualification and cleanup<a class="headerlink" href="#qualification-and-cleanup" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>make<span class="w"> </span>check
+python3<span class="w"> </span>tests/qualify_membership.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>cat<span class="w"> </span>.lab/kube-context<span class="k">)</span><span class="s2">&quot;</span>
+python3<span class="w"> </span>tests/qualify_partitions.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>cat<span class="w"> </span>.lab/kube-context<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>--crypto-regression
+python3<span class="w"> </span>tests/qualify_platform_recovery.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>cat<span class="w"> </span>.lab/kube-context<span class="k">)</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>The dedicated membership suite passes seven groups: explicit data membership, role/owner/cross-partition denials, own endpoint admission, membership removal during a multipart operation, expiry bounds, credential rotation/readmission and attributed secret-free audit. Unit tests additionally cover late HTTP revocation, immutable custody after identity deletion/name reuse, stale binding versions, Linux policy-lease ordering and registry failure. Existing classical/PQC and whole-platform recovery suites use explicit synthetic memberships; these are test setup, not automatic product enrollment.</p>
+<p>The suites create and delete their own disposable namespaces. Browser checks use a disposable administrator/auditor fixture and verify controls, labels, responsive layout and read-only presentation. Results are under <code>outputs/membership-qualification.json</code>; CI uploads its own receipt. Neither a green UI nor green CI qualifies central federation, untrusted Kubernetes administrators, arbitrary endpoint transfer, per-key ACLs, remote native identity or high-concurrency budgets. See <a href="roadmap.html">the roadmap</a>.</p><nav class="pager" aria-label="Page navigation"><a href="partitions.html"><small>Previous</small><b>P1 partition prototype</b></a><a class="next" href="lab-signing.html"><small>Next</small><b>01 · Your first signature</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#what-this-slice-provides">What this slice provides</a></li>
+<li><a href="#authority-and-custody">Authority and custody</a></li>
+<li><a href="#operator-sequence">Operator sequence</a><ul>
+<li><a href="#establish-individual-access">Establish individual access</a></li>
+<li><a href="#grant-membership-before-data-access">Grant membership before data access</a></li>
+<li><a href="#assign-a-fixed-endpoint-and-admit-it">Assign a fixed endpoint and admit it</a></li>
+<li><a href="#revoke-and-verify">Revoke and verify</a></li>
+</ul>
+</li>
+<li><a href="#developer-error-and-audit-contract">Developer error and audit contract</a></li>
+<li><a href="#api-reference">API reference</a></li>
+<li><a href="#backup-upgrade-and-recovery">Backup, upgrade and recovery</a></li>
+<li><a href="#qualification-and-cleanup">Qualification and cleanup</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

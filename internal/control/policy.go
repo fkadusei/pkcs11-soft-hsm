@@ -13,17 +13,21 @@ import (
 )
 
 type Call struct {
-	Function     string `json:"function"`
-	Token        string `json:"token"`
-	PID          int    `json:"pid"`
-	Session      uint64 `json:"session"`
-	Mechanism    uint64 `json:"mechanism"`
-	HasMechanism bool   `json:"has_mechanism"`
-	UserType     int    `json:"user_type"`
-	Caller       string `json:"caller"`
-	Partition    string `json:"partition"`
-	Application  string `json:"application"`
-	Admission    string `json:"admission"`
+	Function            string `json:"function"`
+	Token               string `json:"token"`
+	PID                 int    `json:"pid"`
+	Session             uint64 `json:"session"`
+	Mechanism           uint64 `json:"mechanism"`
+	HasMechanism        bool   `json:"has_mechanism"`
+	UserType            int    `json:"user_type"`
+	Caller              string `json:"caller"`
+	Partition           string `json:"partition"`
+	Application         string `json:"application"`
+	Admission           string `json:"admission"`
+	Principal           string `json:"principal"`
+	PrincipalRole       string `json:"principal_role"`
+	PrincipalHash       string `json:"principal_hash"`
+	PrincipalGeneration int64  `json:"principal_generation"`
 }
 type Reply struct {
 	RV               uint64   `json:"rv"`

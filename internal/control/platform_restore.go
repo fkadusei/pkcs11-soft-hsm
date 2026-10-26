@@ -344,6 +344,12 @@ func restorePlatform(options PlatformRestoreOptions, validate platformValidator)
 		return receipt, e
 	}
 	if manifest.Partition != "" {
+		for _, statement := range []string{"UPDATE partition_memberships SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))", "UPDATE application_assignments SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))", "DELETE FROM application_lease_bindings"} {
+			if _, e = tx.Exec(statement); e != nil {
+				tx.Rollback()
+				return receipt, e
+			}
+		}
 		if _, e = tx.Exec("UPDATE application_grants SET state='revoked'"); e != nil {
 			tx.Rollback()
 			return receipt, e

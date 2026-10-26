@@ -2,6 +2,7 @@ package control
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"example.com/soft-hsm/internal/p11"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -101,11 +103,32 @@ func (s *Server) route(mux *http.ServeMux, pattern, permission string, fn func(h
 			bad(w, 403, "role does not permit this action")
 			return
 		}
+		scope := s.Gateway.Partition
+		scoped := scope != nil && !partitionControl(pattern, p)
+		if scoped && !scope.Access(p) {
+			_ = s.Store.Complete(id, "denied", 403, "partition membership required")
+			bad(w, 403, "active partition membership required")
+			return
+		}
 		// A completion observer records the actual HTTP result without logging request bodies.
 		recorder := &statusWriter{headers: make(http.Header), status: 200}
 		fn(recorder, r, p)
-		if err = s.Store.Complete(id, "completed", uint64(recorder.status), ""); err != nil {
+		reason := ""
+		identityLost := scope != nil && !s.Store.currentPrincipal(p)
+		authorityLost := identityLost || scoped && !scope.Access(p)
+		if authorityLost {
+			reason = "partition authority lost during request; inspect actual outcome before retry"
+		}
+		if err = s.Store.Complete(id, "completed", uint64(recorder.status), reason); err != nil {
 			bad(w, 503, "audit completion unavailable; inspect intent before retrying mutations")
+			return
+		}
+		if identityLost {
+			bad(w, 401, "credential authority changed during request; inspect audit before retry")
+			return
+		}
+		if authorityLost {
+			bad(w, 403, "partition authority changed during request; inspect audit before retry")
 			return
 		}
 		for name, values := range recorder.headers {
@@ -129,10 +152,10 @@ func (w *statusWriter) WriteHeader(status int) {
 	w.status = status
 }
 
-func (s *Server) worker(w http.ResponseWriter, r p11.Request, restart bool) {
+func (s *Server) worker(w http.ResponseWriter, r p11.Request, restart bool, p Principal) {
 	s.runMu.Lock()
 	defer s.runMu.Unlock()
-	data, err := RunWorker(r)
+	data, err := runWorkerAs(r, "", 0, &p)
 	if err != nil {
 		bad(w, 422, err.Error())
 		return
@@ -212,6 +235,117 @@ func (s *Server) Handler() http.Handler {
 	})
 	// Opt-in partition prototype. Every existing API route already belongs to
 	// this partition's private authority database; no header selects another store.
+	s.route(mux, "GET /api/v1/partition", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		runtime := s.Gateway.Partition
+		if runtime == nil {
+			respond(w, 200, map[string]any{"enabled": false, "access": true})
+			return
+		}
+		member, err := runtime.Member(p.Name)
+		var own any
+		if err == nil {
+			own = member
+		} else if err != sql.ErrNoRows {
+			bad(w, 503, "membership store unavailable")
+			return
+		}
+		applications := []string{}
+		if p.Role == "administrator" {
+			for name := range runtime.allowed {
+				applications = append(applications, name)
+			}
+			sort.Strings(applications)
+		}
+		respond(w, 200, map[string]any{"enabled": true, "partition": runtime.ID, "partition_uid": runtime.UID, "access": runtime.Access(p), "membership": own, "preprovisioned_applications": applications, "administrator": p.Role == "administrator"})
+	})
+	s.route(mux, "GET /api/v1/partition/members", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Gateway.Partition == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		members, err := s.Gateway.Partition.Members()
+		if err != nil {
+			bad(w, 503, "membership store unavailable")
+			return
+		}
+		respond(w, 200, members)
+	})
+	s.route(mux, "PUT /api/v1/partition/members/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Gateway.Partition == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		var body struct {
+			TTL int64 `json:"ttl_seconds"`
+		}
+		if !decode(w, r, &body) {
+			return
+		}
+		member, err := s.Gateway.Partition.SetMember(r.PathValue("name"), body.TTL)
+		if err != nil {
+			bad(w, 409, err.Error())
+			return
+		}
+		respond(w, 200, member)
+	})
+	s.route(mux, "DELETE /api/v1/partition/members/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Gateway.Partition == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		if err := s.Gateway.Partition.RemoveMember(r.PathValue("name")); err != nil {
+			bad(w, 409, "membership revocation unavailable")
+			return
+		}
+		respond(w, 200, map[string]bool{"revoked": true})
+	})
+	s.route(mux, "GET /api/v1/partition/assignments", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Gateway.Partition == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		owner := p.Name
+		if p.Role == "administrator" || p.Role == "auditor" {
+			owner = ""
+		}
+		assignments, err := s.Gateway.Partition.Assignments(owner)
+		if err != nil {
+			bad(w, 503, "assignment store unavailable")
+			return
+		}
+		respond(w, 200, assignments)
+	})
+	s.route(mux, "PUT /api/v1/partition/assignments/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Gateway.Partition == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		var body struct {
+			Owner string `json:"owner"`
+			TTL   int64  `json:"ttl_seconds"`
+		}
+		if !decode(w, r, &body) {
+			return
+		}
+		assignment, err := s.Gateway.Partition.Assign(r.PathValue("name"), body.Owner, body.TTL)
+		if err != nil {
+			bad(w, 409, err.Error())
+			return
+		}
+		respond(w, 200, assignment)
+	})
+	s.route(mux, "DELETE /api/v1/partition/assignments/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Gateway.Partition == nil {
+			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		if err := s.Gateway.Partition.Unassign(r.PathValue("name")); err != nil {
+			bad(w, 409, "assignment revocation unavailable")
+			return
+		}
+		respond(w, 200, map[string]bool{"revoked": true})
+	})
+
 	s.route(mux, "GET /api/v1/applications", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		runtime := s.Gateway.Partition
 		if runtime == nil {
@@ -223,9 +357,18 @@ func (s *Server) Handler() http.Handler {
 			bad(w, 503, "application registry unavailable")
 			return
 		}
+		if p.Role != "administrator" && p.Role != "auditor" {
+			filtered := []ApplicationGrant{}
+			for _, g := range grants {
+				if g.Owner == p.Name {
+					filtered = append(filtered, g)
+				}
+			}
+			grants = filtered
+		}
 		respond(w, 200, map[string]any{"partition": runtime.ID, "partition_uid": runtime.UID, "applications": grants, "experimental": true})
 	})
-	s.route(mux, "POST /api/v1/applications", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+	s.route(mux, "POST /api/v1/applications", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		runtime := s.Gateway.Partition
 		if runtime == nil {
 			bad(w, 404, "partition mode is not enabled")
@@ -238,6 +381,10 @@ func (s *Server) Handler() http.Handler {
 		if !decode(w, r, &body) {
 			return
 		}
+		if !runtime.CanManageApplication(p, body.Name) {
+			bad(w, 403, "only the assigned owner or administrator may admit this application")
+			return
+		}
 		grant, err := runtime.Register(body.Name, body.TTL)
 		if err != nil {
 			bad(w, 409, err.Error())
@@ -245,10 +392,14 @@ func (s *Server) Handler() http.Handler {
 		}
 		respond(w, 201, grant)
 	})
-	s.route(mux, "DELETE /api/v1/applications/{name}", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+	s.route(mux, "DELETE /api/v1/applications/{name}", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		runtime := s.Gateway.Partition
 		if runtime == nil {
 			bad(w, 404, "partition mode is not enabled")
+			return
+		}
+		if !runtime.CanManageApplication(p, r.PathValue("name")) {
+			bad(w, 403, "only the assigned owner or administrator may revoke this application")
 			return
 		}
 		if err := runtime.Revoke(r.PathValue("name")); err != nil {
@@ -270,7 +421,7 @@ func (s *Server) Handler() http.Handler {
 		respond(w, 200, map[string]any{"engine": EngineVersion, "pkcs11": "2.40 subset + 3.2 KEM subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
 	})
 	s.route(mux, "GET /api/v1/tokens", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
-		s.worker(w, p11.Request{Action: "tokens"}, false)
+		s.worker(w, p11.Request{Action: "tokens"}, false, p)
 	})
 	s.route(mux, "POST /api/v1/tokens", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
@@ -281,7 +432,7 @@ func (s *Server) Handler() http.Handler {
 		if !decode(w, r, &b) {
 			return
 		}
-		s.worker(w, p11.Request{Action: "init", Label: b.Label, PIN: b.PIN, SOPIN: b.SOPIN}, true)
+		s.worker(w, p11.Request{Action: "init", Label: b.Label, PIN: b.PIN, SOPIN: b.SOPIN}, true, p)
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/reset", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
@@ -297,7 +448,7 @@ func (s *Server) Handler() http.Handler {
 			bad(w, 400, "confirmation must equal token serial")
 			return
 		}
-		s.worker(w, p11.Request{Action: "init", Token: r.PathValue("serial"), Label: b.Label, PIN: b.PIN, SOPIN: b.SOPIN}, true)
+		s.worker(w, p11.Request{Action: "init", Token: r.PathValue("serial"), Label: b.Label, PIN: b.PIN, SOPIN: b.SOPIN}, true, p)
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/pin", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
@@ -307,7 +458,7 @@ func (s *Server) Handler() http.Handler {
 		if !decode(w, r, &b) {
 			return
 		}
-		s.worker(w, p11.Request{Action: "set-pin", Token: r.PathValue("serial"), PIN: b.PIN, NewPIN: b.NewPIN}, false)
+		s.worker(w, p11.Request{Action: "set-pin", Token: r.PathValue("serial"), PIN: b.PIN, NewPIN: b.NewPIN}, false, p)
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/recover", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
@@ -319,7 +470,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		s.runMu.Lock()
 		defer s.runMu.Unlock()
-		data, err := RunWorker(p11.Request{Action: "init-pin", Token: r.PathValue("serial"), SOPIN: b.SOPIN, NewPIN: b.NewPIN})
+		data, err := runWorkerAs(p11.Request{Action: "init-pin", Token: r.PathValue("serial"), SOPIN: b.SOPIN, NewPIN: b.NewPIN}, "", 0, &p)
 		if err != nil {
 			bad(w, 422, err.Error())
 			return
@@ -341,7 +492,7 @@ func (s *Server) Handler() http.Handler {
 		if !decode(w, r, &b) {
 			return
 		}
-		s.worker(w, p11.Request{Action: "inventory", Token: r.PathValue("serial"), PIN: b.PIN}, false)
+		s.worker(w, p11.Request{Action: "inventory", Token: r.PathValue("serial"), PIN: b.PIN}, false, p)
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/keys", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
@@ -355,7 +506,7 @@ func (s *Server) Handler() http.Handler {
 		if !decode(w, r, &b) {
 			return
 		}
-		s.worker(w, p11.Request{Action: "generate", Token: r.PathValue("serial"), PIN: b.PIN, Label: b.Label, Algorithm: b.Algorithm, Bits: b.Bits, ParameterSet: b.ParameterSet, Extractable: b.Extractable}, false)
+		s.worker(w, p11.Request{Action: "generate", Token: r.PathValue("serial"), PIN: b.PIN, Label: b.Label, Algorithm: b.Algorithm, Bits: b.Bits, ParameterSet: b.ParameterSet, Extractable: b.Extractable}, false, p)
 	})
 	s.route(mux, "POST /api/v1/tokens/{serial}/keys/{id}/destroy", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		var b struct {
@@ -369,7 +520,7 @@ func (s *Server) Handler() http.Handler {
 			bad(w, 400, "confirmation must equal key id")
 			return
 		}
-		s.worker(w, p11.Request{Action: "destroy", Token: r.PathValue("serial"), ID: b.Confirm, PIN: b.PIN}, false)
+		s.worker(w, p11.Request{Action: "destroy", Token: r.PathValue("serial"), ID: b.Confirm, PIN: b.PIN}, false, p)
 	})
 	s.route(mux, "GET /api/v1/policy", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		s.Store.mu.Lock()
@@ -638,7 +789,7 @@ func (s *Server) backupRoutes(mux *http.ServeMux) {
 		s.runMu.Lock()
 		defer s.runMu.Unlock()
 		var encrypted []byte
-		inventory, err := RunWorker(p11.Request{Action: "tokens"})
+		inventory, err := runWorkerAs(p11.Request{Action: "tokens"}, "", 0, &p)
 		if err != nil {
 			bad(w, 503, "cannot inventory token store before backup")
 			return
@@ -699,7 +850,7 @@ func (s *Server) backupRoutes(mux *http.ServeMux) {
 			bad(w, 500, "staging configuration failed")
 			return
 		}
-		stagedInventory, stageErr := runWorkerConfig(p11.Request{Action: "tokens"}, cfg)
+		stagedInventory, stageErr := runWorkerAs(p11.Request{Action: "tokens"}, cfg, 0, &p)
 		if stageErr != nil {
 			bad(w, 422, "restored token store failed engine validation")
 			return

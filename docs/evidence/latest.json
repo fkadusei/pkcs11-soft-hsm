@@ -514,5 +514,35 @@
       "390px layout without horizontal page overflow",
       "guide served at working-lab URL"
     ]
+  },
+  "partition_membership": {
+    "time": "2026-10-26T14:14:58.034176+00:00",
+    "context": "kind-agent-platform",
+    "namespace": "hsm-p1-membership-a47e748e",
+    "passed": [
+      "explicit membership gates every data route, including administrators; own authentication and scoped administration remain available",
+      "roles, endpoint ownership and cross-partition credentials enforced; endpoint custody cannot be transferred to an old mount holder",
+      "assigned owners self-admit only their own endpoints, see scoped grants and verify protected RSA results independently",
+      "membership removal stops its worker and stale multipart finalization; other owners remain usable and old assignments do not revive",
+      "grant lifetime is capped by membership and expiry blocks native finalization and management data reads",
+      "credential rotation invalidates old grants as well as bearer/cookie access; the new credential must explicitly readmit",
+      "attributed native audit contains partition/application/grant/owner metadata without PINs or credentials"
+    ],
+    "working_lab_mutated": false,
+    "scope": "Partition-local membership and immutable endpoint custody; socket mounts remain bearer capabilities; no central federation or per-key ACL claim",
+    "source_base": "ed17cb2f1b19f6ca0985c92c704a89c482a0d86a",
+    "note": "Candidate implementation based on this commit; CI qualifies the publication head separately.",
+    "browser_checks": [
+      "administrator membership, assignment and admission controls rendered without errors",
+      "auditor metadata view has no mutation forms",
+      "390px layout has no page overflow and all controls have labels",
+      "short desktop sidebar scrolls to sign-out; mobile and desktop sign-out verified"
+    ],
+    "regressions": {
+      "partition_groups": 10,
+      "classical_groups": 11,
+      "pqc_groups": 4,
+      "platform_recovery_groups": 15
+    }
   }
 }

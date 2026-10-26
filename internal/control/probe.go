@@ -144,7 +144,7 @@ func keyCounts(tokens []p11.DiscoveryToken) []KeyCount {
 	})
 	return out
 }
-func (s *Server) probe(w http.ResponseWriter, r *http.Request, _ Principal) {
+func (s *Server) probe(w http.ResponseWriter, r *http.Request, principal Principal) {
 	var input struct {
 		Token string `json:"token"`
 		PIN   string `json:"pin"`
@@ -165,7 +165,7 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request, _ Principal) {
 		bad(w, 503, "audit history unavailable")
 		return
 	}
-	data, err := RunProbeWorker(p11.Request{Action: "probe"})
+	data, err := runWorkerAs(p11.Request{Action: "probe"}, "", 45*time.Second, &principal)
 	if err != nil {
 		bad(w, 422, err.Error())
 		return
@@ -187,7 +187,7 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request, _ Principal) {
 			bad(w, 422, "initialized token not found")
 			return
 		}
-		inventory, e := RunProbeWorker(p11.Request{Action: "inventory", Token: input.Token, PIN: input.PIN})
+		inventory, e := runWorkerAs(p11.Request{Action: "inventory", Token: input.Token, PIN: input.PIN}, "", 45*time.Second, &principal)
 		input.PIN = ""
 		if e != nil {
 			bad(w, 422, e.Error())

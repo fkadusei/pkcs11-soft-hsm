@@ -237,3 +237,7 @@ The guide's marked command blocks are executable fixtures for `tests/qualify_joi
 ## Planned access changes do not change joining today
 
 Follow the commands above for the current trusted training model. Future application identities, partitions, key permissions and secure external interfaces are [planned](hsm-evolution.html), not an invitation service or an already available remote crypto endpoint. Joining grants and connection setup will be updated and requalified with each implemented milestone. Do not redeploy, share administrator credentials or expose the Unix socket to obtain the planned features.
+
+## Joining an opt-in P1 partition
+
+The default joining commands above retain their existing scope. In [P1 membership mode](partition-membership.html), the administrator must additionally grant explicit partition membership and assign an operating identity to its own preprovisioned endpoint. Auditors receive metadata membership only. Do not share socket mounts or assume a management credential authorizes native key use. Full recovery requires reviewed membership/assignment regrant and fresh admission; old credentials remain revoked. Kubernetes administration is trusted and is not an ordinary participant privilege.

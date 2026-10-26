@@ -180,7 +180,7 @@ func checkPlatformDB(path string, partition bool, immutable bool) (string, error
 	}
 	defer reference.DB.Close()
 	if partition {
-		if _, err = reference.DB.Exec(applicationGrantsSchema); err != nil {
+		if _, err = reference.DB.Exec(applicationGrantsSchema + ";" + membershipSchema); err != nil {
 			return "", err
 		}
 	}

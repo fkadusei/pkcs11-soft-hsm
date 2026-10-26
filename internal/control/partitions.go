@@ -24,6 +24,7 @@ type ApplicationGrant struct {
 	ExpiresAt    int64  `json:"expires_at"`
 	State        string `json:"state"`
 	Socket       string `json:"socket"`
+	Owner        string `json:"owner"`
 }
 type applicationWorker struct {
 	grant  ApplicationGrant
@@ -57,7 +58,7 @@ func NewPartitionRuntime(s *Store, id, base, module string, applications []strin
 		allowed[name] = true
 	}
 	// Bind persistent authority to this immutable partition. Never relabel a store.
-	if _, err := s.DB.Exec(applicationGrantsSchema); err != nil {
+	if _, err := s.DB.Exec(applicationGrantsSchema + ";" + membershipSchema); err != nil {
 		return nil, err
 	}
 	if _, err := s.DB.Exec("INSERT OR IGNORE INTO settings(name,value) VALUES('partition_id',?)", id); err != nil {
@@ -144,6 +145,10 @@ func (p *PartitionRuntime) Register(name string, ttl int64) (ApplicationGrant, e
 		stopApplication(w)
 		delete(p.workers, name)
 	}
+	binding, err := p.bindingLocked(name)
+	if err != nil {
+		return ApplicationGrant{}, err
+	}
 	secret, err := RandomSecret()
 	if err != nil {
 		return ApplicationGrant{}, err
@@ -159,8 +164,11 @@ func (p *PartitionRuntime) Register(name string, ttl int64) (ApplicationGrant, e
 	if err = os.Remove(socket); err != nil && !os.IsNotExist(err) {
 		return ApplicationGrant{}, err
 	}
-	grant := ApplicationGrant{Name: name, Partition: p.ID, PartitionUID: p.UID, Generation: generation, ExpiresAt: p.now().Unix() + ttl, State: "active", Socket: socket}
+	grant := ApplicationGrant{Name: name, Partition: p.ID, PartitionUID: p.UID, Generation: generation, Owner: binding.Owner, ExpiresAt: min(p.now().Unix()+ttl, binding.Expires), State: "active", Socket: socket}
 	if _, err = p.store.DB.Exec("INSERT INTO application_grants(name,generation,expires,state) VALUES(?,?,?,'active') ON CONFLICT(name) DO UPDATE SET generation=excluded.generation,expires=excluded.expires,state='active'", name, generation, grant.ExpiresAt); err != nil {
+		return ApplicationGrant{}, err
+	}
+	if _, err = p.store.DB.Exec("INSERT INTO application_lease_bindings(name,owner,member_generation,assignment_generation,credential_generation) VALUES(?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET owner=excluded.owner,member_generation=excluded.member_generation,assignment_generation=excluded.assignment_generation,credential_generation=excluded.credential_generation", name, binding.Owner, binding.Member, binding.Assignment, binding.Credential); err != nil {
 		return ApplicationGrant{}, err
 	}
 	cmd := exec.Command("p11-kit", "server", "--foreground", "--name", socket, "--provider", p.module, "pkcs11:")
@@ -246,7 +254,18 @@ func (p *PartitionRuntime) Grants() ([]ApplicationGrant, error) {
 		}
 		out = append(out, g)
 	}
-	return out, rows.Err()
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		_ = p.store.DB.QueryRow("SELECT owner FROM application_lease_bindings WHERE name=?", out[i].Name).Scan(&out[i].Owner)
+		if out[i].State == "active" && !p.bindingValidLocked(out[i].Name) {
+			out[i].State = "authority-invalidated"
+		}
+	}
+	return out, nil
 }
 func (p *PartitionRuntime) authorize(c Call) bool {
 	p.mu.Lock()
@@ -255,7 +274,7 @@ func (p *PartitionRuntime) authorize(c Call) bool {
 		return false
 	}
 	if c.Caller == "management" {
-		return c.Application == "" && subtle.ConstantTimeCompare([]byte(c.Admission), []byte(p.management)) == 1
+		return c.Application == "" && subtle.ConstantTimeCompare([]byte(c.Admission), []byte(p.management)) == 1 && p.principalLocked(Principal{Name: c.Principal, Role: c.PrincipalRole, hash: c.PrincipalHash, generation: c.PrincipalGeneration})
 	}
 	if c.Caller != "application" {
 		return false
@@ -278,7 +297,7 @@ func (p *PartitionRuntime) authorize(c Call) bool {
 	if p.store.DB.QueryRow("SELECT generation,expires,state FROM application_grants WHERE name=?", c.Application).Scan(&generation, &expires, &state) != nil {
 		return false
 	}
-	return state == "active" && expires > p.now().Unix() && generation == w.grant.Generation
+	return state == "active" && expires > p.now().Unix() && generation == w.grant.Generation && p.bindingValidLocked(c.Application)
 }
 func (p *PartitionRuntime) actor(c Call) string {
 	// Never include unverified client labels or admission capabilities in audit.
@@ -286,9 +305,12 @@ func (p *PartitionRuntime) actor(c Call) string {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		if worker := p.workers[c.Application]; worker != nil && subtle.ConstantTimeCompare([]byte(worker.secret), []byte(c.Admission)) == 1 {
-			return fmt.Sprintf("partition:%s:application:%s:grant:%s", p.ID, c.Application, worker.grant.Generation)
+			return fmt.Sprintf("partition:%s:application:%s:grant:%s", p.ID, c.Application, worker.grant.Generation) + ":owner:" + worker.grant.Owner
 		}
 		return "partition:" + p.ID + ":unverified"
+	}
+	if c.Caller == "management" && c.Principal != "" {
+		return "partition:" + p.ID + ":management:" + c.Principal
 	}
 	return "partition:" + p.ID + ":" + strings.TrimSuffix(c.Caller, "\n")
 }

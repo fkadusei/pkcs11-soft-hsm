@@ -27,10 +27,12 @@ func TestPartitionAdmissionAndPersistentBinding(t *testing.T) {
 	p.group = func(pid int) (int, error) { return pid, nil }
 	secret := strings.Repeat("a", 64)
 	w := &applicationWorker{grant: ApplicationGrant{Name: "signer", Generation: "generation", ExpiresAt: 200}, secret: secret, cmd: &exec.Cmd{Process: &os.Process{Pid: 42}}, done: make(chan struct{})}
+	binding := testAssignment(t, s, p, "signer")
 	p.workers["signer"] = w
 	if _, err = s.DB.Exec("INSERT INTO application_grants VALUES('signer','generation',200,'active')"); err != nil {
 		t.Fatal(err)
 	}
+	testBinding(t, s, "signer", binding)
 	good := Call{Function: "C_SignFinal", Caller: "application", Partition: "alpha", Application: "signer", Admission: secret, PID: 42}
 	if !p.authorize(good) {
 		t.Fatal("registered worker denied")
@@ -106,7 +108,7 @@ func TestPartitionRoutesAndSecretExclusion(t *testing.T) {
 	if w := call(operator, "POST", "/api/v1/applications", `{"name":"signer","ttl_seconds":60}`); w.Code != 403 {
 		t.Fatal(w.Code)
 	}
-	if w := call(admin, "POST", "/api/v1/applications", `{"name":"../other","ttl_seconds":60}`); w.Code != 409 {
+	if w := call(admin, "POST", "/api/v1/applications", `{"name":"../other","ttl_seconds":60}`); w.Code != 403 {
 		t.Fatal(w.Code)
 	}
 	if w := call(admin, "GET", "/api/v1/applications", ""); w.Code != 200 || strings.Contains(w.Body.String(), runtime.management) {
@@ -155,6 +157,9 @@ func TestPartitionRestoreRejectsSameNameDifferentAuthority(t *testing.T) {
 	}
 	secret, err := target.CreateIdentity("partition-admin", "administrator", 3600)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = b.SetMember("partition-admin", 3600); err != nil {
 		t.Fatal(err)
 	}
 	body, _ := json.Marshal(map[string]string{"archive": base64.StdEncoding.EncodeToString(archive), "identity": identity.String(), "confirm": "RESTORE"})

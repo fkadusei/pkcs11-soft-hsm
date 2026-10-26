@@ -108,3 +108,7 @@ An active duplicate registration returns 409. Restart and maintenance revoke gra
 ## Offline whole-platform recovery
 
 [Complete platform recovery](platform-recovery.html) uses trusted-host `hsm-server platform-backup` / `platform-restore` commands and the Kubernetes wrapper. It adds no HTTP authority-replacement route. Existing `/backups` and `/restores` remain token-store operations. Full recovery targets fresh storage, invalidates historical credentials/cookies/issues/grants and saves a new limited administrator credential. Kubernetes authority is separate from management roles.
+
+## Partition membership and ownership
+
+[Partition-local membership](partition-membership.html) gates data routes in opt-in P1 mode. Administrator identity/membership/admission controls and own credential recovery remain available without data membership; they do not grant implicit token access. The assigned operating owner can admit/revoke its endpoint. Fixed endpoint custody prevents unsafe transfers to another identity. Server-owned principal context also gates management workers. The default deployment remains unchanged. See OpenAPI for the seven new scope/membership/assignment operations.

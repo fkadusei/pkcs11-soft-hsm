@@ -32,7 +32,8 @@ def api(method,path,body=None,status=200,headers=HEADERS):
     r=requests.request(method,BASE+'/api/v1/'+path,json=body,headers=headers,timeout=90)
     if r.status_code != status:
         raise RuntimeError(f'{method} {path}: HTTP {r.status_code}: {r.text[:200]}')
-    from partition_support import readmit_after_maintenance
+    from partition_support import readmit_after_maintenance,grant_test_membership
+    grant_test_membership(BASE,HEADERS,method,path,body,r.status_code)
     readmit_after_maintenance(BASE,HEADERS,method,path)
     return r.json()
 

@@ -117,6 +117,7 @@ def main():
     kube(source,'create','-f','-',stdin=json.dumps(fixture).encode());kube(source,'rollout','status','deployment/hsm-lab','--timeout=120s');url=connect(source)
     data='/data' if mode=='legacy' else '/data/recovered';bootstrap=kube(source,'exec','deployment/hsm-lab','-c','hsm','--','cat',data+'/bootstrap-admin.key').decode().strip();sensitive.append(bootstrap)
     admin=api(url,bootstrap,'POST','identities',{'name':'recovery-admin','role':'administrator'},201)['credential'];operator=api(url,admin,'POST','identities',{'name':'recovery-operator','role':'operator'},201)['credential'];sensitive.extend([admin,operator])
+    if mode=='partition':api(url,admin,'PUT','partition/members/recovery-admin',{'ttl_seconds':86400})
     api(url,admin,'POST','onboarding/complete',{'retire_bootstrap':True});api(url,bootstrap,'GET','me',expected=401)
     pending=api(url,admin,'POST','credentials/rotate',{},201);sensitive.append(pending['credential'])
     cookie=api(url,None,'POST','session',{'token':admin},session=True);sensitive.append(cookie.split('=',1)[1])
@@ -125,7 +126,9 @@ def main():
     lockedpin=secrets.token_hex(12);sensitive.append(lockedpin);locked=api(url,admin,'POST','tokens',{'label':'lockout-proof','pin':lockedpin,'so_pin':so})['serial']
     keys={}
     for algorithm,parameters in [('RSA',{'bits':2048}),('EC',{'bits':256}),('AES',{'bits':256}),('HMAC',{'bits':256}),('ML-DSA',{'parameter_set':'65'}),('ML-KEM',{'parameter_set':'768'})]:keys[algorithm]=api(url,admin,'POST',f'tokens/{token}/keys',{'pin':pin,'label':'recover-'+algorithm,'algorithm':algorithm,**parameters})['id']
-    if mode=='partition':api(url,admin,'POST','applications',{'name':'signer','ttl_seconds':3600},201)
+    if mode=='partition':
+     api(url,admin,'PUT','partition/assignments/signer',{'owner':'recovery-admin','ttl_seconds':86400})
+     api(url,admin,'POST','applications',{'name':'signer','ttl_seconds':3600},201)
     body={'token':token,'pin':pin,'keys':keys};before=json.loads(native(source,PROOF_WRAPPED,body).splitlines()[-1]);inventory=api(url,admin,'POST',f'tokens/{token}/keys/inventory',{'pin':pin})
     native(source,LOCKOUT,{'token':locked,'pin':lockedpin,'failures':1})
     preferences={'enabled':True,'credential_enabled':True,'interval_days':30,'warning_days':7};api(url,admin,'PUT','reminders/preferences',preferences);api(url,admin,'POST','reminders/pins',{'token':token},201);pin_before=next(v for v in api(url,admin,'GET','reminders')['items'] if v['kind']=='token_pin')
@@ -150,11 +153,14 @@ def main():
     api(restored,None,'GET','me',cookie=cookie,expected=401);api(restored,pending['credential'],'POST','credentials/activate',{'issue_id':pending['issue_id']},401)
     identities=api(restored,recovered,'GET','identities');assert next(v for v in identities if v['name']=='recovery-operator')['status']=='revoked';assert next(v for v in identities if v['name']=='admin')['status']=='revoked'
     passed(mode,'fresh recovery administrator authenticates; archived credentials, bootstrap, cookie and pending issue cannot authenticate')
+    if mode=='partition':
+     assert all(m['state']=='revoked' for m in api(restored,recovered,'GET','partition/members'))
+     api(restored,recovered,'PUT','partition/members/recovery-admin',{'ttl_seconds':86400})
     history=api(restored,recovered,'GET','audit');assert any(e['id']==old_event['id'] and e['function']==old_event['function'] and e['status']==old_event['status'] for e in history);assert any(e['function']=='platform:cold-restore' for e in history)
     saved=json.loads(receipt.read_text());new=json.loads(restore_receipt.read_text());assert saved['manifest']['audit_through']==new['snapshot_audit_through']
     if mode=='partition':
      assert new['partition_uid']==saved['manifest']['partition_uid'];assert api(restored,recovered,'GET','applications')['applications'][0]['state']=='revoked'
-     native(target,PROOF_WRAPPED,body,success=False);api(restored,recovered,'POST','applications',{'name':'signer','ttl_seconds':3600},201)
+     native(target,PROOF_WRAPPED,body,success=False);api(restored,recovered,'PUT','partition/assignments/signer',{'owner':'recovery-admin','ttl_seconds':86400});api(restored,recovered,'POST','applications',{'name':'signer','ttl_seconds':3600},201)
      passed(mode,'partition UID and application configuration restored; native access requires fresh explicit admission')
     actual=api(restored,recovered,'POST',f'tokens/{token}/keys/inventory',{'pin':pin})
     shape=lambda values:sorted((v['id'],v['class'],v['type'],v['sensitive'],v['extractable'],v.get('parameter_set')) for v in values)

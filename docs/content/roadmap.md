@@ -65,4 +65,4 @@ This plan is not a claim of complete enterprise HSM software parity. [Hardware m
 
 ## P1 experimental implementation
 
-The [partition prototype](partitions.html) adds opt-in private stores and authority databases, registered application workers, per-call admission, expiry/revocation and partition-bound backups. It runs in disposable namespaces. Full central membership, per-key permissions, migration, performance budgets and remote native identity remain planned. The working deployment keeps its current local access model.
+The [partition prototype](partitions.html) adds opt-in private stores and authority databases, registered application workers, per-call admission, expiry/revocation and partition-bound backups. It runs in disposable namespaces. [Partition-local membership and console administration](partition-membership.html) are now implemented and tested, including owner-bound grants and custody tombstones. Full central membership, per-key permissions, migration, performance budgets and remote native identity remain planned. The working deployment keeps its current local access model.

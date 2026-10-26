@@ -7,6 +7,8 @@ root=Path(__file__).resolve().parents[1]
 source=(root/'internal/control/http.go').read_text()
 routes=re.findall(r's\.route\(mux,\s*"(GET|POST|PUT|DELETE) ([^"]+)",\s*"([^"]+)"',source)
 shapes={
+ '/api/v1/partition/members/{name}':{'ttl_seconds':'integer'},
+ '/api/v1/partition/assignments/{name}':{'owner':'string','ttl_seconds':'integer'},
  '/api/v1/applications':{'name':'string','ttl_seconds':'integer'},
  '/api/v1/probe':{'token':'string','pin':'string'},
  '/api/v1/tokens':{'label':'string','pin':'string','so_pin':'string'},
@@ -50,6 +52,9 @@ for method in ('get','post'):
 post=spec['paths']['/api/v1/applications']['post']['requestBody']['content']['application/json']['schema']
 post['required']=['name','ttl_seconds'];post['properties']['name']['pattern']='^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$'
 post['properties']['ttl_seconds'].update(minimum=1,maximum=86400)
+for path in ('/api/v1/partition/members/{name}','/api/v1/partition/assignments/{name}'):
+ schema=spec['paths'][path]['put']['requestBody']['content']['application/json']['schema']
+ schema['required']=list(schema['properties']);schema['properties']['ttl_seconds'].update(minimum=1,maximum=31536000)
 # Explicit probe response schemas describe evidence boundaries, not just routes.
 def obj(properties,required=()):
  return {'type':'object','properties':properties,'required':list(required),'additionalProperties':False}

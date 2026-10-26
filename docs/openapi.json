@@ -478,6 +478,291 @@
         }
       }
     },
+    "/api/v1/partition": {
+      "get": {
+        "summary": "GET partition",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/partition/members": {
+      "get": {
+        "summary": "GET partition/members",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/partition/members/{name}": {
+      "put": {
+        "summary": "PUT partition/members/{name}",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ttl_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 31536000
+                  }
+                },
+                "required": [
+                  "ttl_seconds"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "DELETE partition/members/{name}",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/partition/assignments": {
+      "get": {
+        "summary": "GET partition/assignments",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/partition/assignments/{name}": {
+      "put": {
+        "summary": "PUT partition/assignments/{name}",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "owner": {
+                    "type": "string"
+                  },
+                  "ttl_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 31536000
+                  }
+                },
+                "required": [
+                  "owner",
+                  "ttl_seconds"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "DELETE partition/assignments/{name}",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/applications": {
       "get": {
         "summary": "GET applications",
@@ -511,7 +796,7 @@
       },
       "post": {
         "summary": "POST applications",
-        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Experimental partition mode only; 404 when disabled. Socket mounts are deployment-issued bearer capabilities, not remote workload authentication.",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Experimental partition mode only; 404 when disabled. Socket mounts are deployment-issued bearer capabilities, not remote workload authentication.",
         "responses": {
           "400": {
             "description": "Invalid request"
@@ -569,7 +854,7 @@
     "/api/v1/applications/{name}": {
       "delete": {
         "summary": "DELETE applications/{name}",
-        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
         "responses": {
           "200": {
             "description": "Success; exact operation payload described in API guide"

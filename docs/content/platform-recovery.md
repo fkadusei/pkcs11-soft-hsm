@@ -16,7 +16,7 @@ A full-platform archive is not accepted by the console's token-store restore for
 
 Backup stops the selected single-writer deployment, obtains the same exclusive data lock used by the daemon, inventories engine tokens through an isolated policy gateway, and creates a consistent SQLite snapshot using `VACUUM INTO`. Engine objects and that database snapshot are encrypted together with the maintained age library. It resumes the original replica count after ciphertext transfer, digest verification and private receipt saving. Source keys, PINs and management credentials are not rotated. Sessions end; P1 application grants require explicit readmission after maintenance.
 
-Cold restore never overwrites or merges into a live store. It requires a new namespace and target directory. It restores archived keys/attributes, roles, policy, audit, lockouts, reminder dates and progress, then deliberately invalidates all archived management credentials, browser cookies, pending activation tickets and application grants. One explicitly selected individual administrator receives a newly saved **24-hour recovery credential**. Other identities keep their roles but remain revoked until an administrator reviews and reissues access. Bootstrap stays revoked and its plaintext file is not copied.
+Cold restore never overwrites or merges into a live store. It requires a new namespace and target directory. It restores archived keys/attributes, roles, policy, audit, lockouts, reminder dates and progress, then deliberately invalidates all archived management credentials, browser cookies, pending activation tickets, memberships, assignments and application grants. One explicitly selected individual administrator receives a newly saved **24-hour recovery credential**. Other identities keep their roles but remain revoked until an administrator reviews and reissues access. Bootstrap stays revoked and its plaintext file is not copied.
 
 This prevents an old snapshot from silently reviving an old credential. It does not reconstruct activity after the snapshot. Restored policy, PIN state, lockouts and history reflect that point in time; review them before opening access. Only a separate, approved cutover can replace the working deployment. This workflow performs no cutover.
 
@@ -127,7 +127,7 @@ Check reminder preferences, original PIN-change timestamps and progress in the r
 
 Inventory alone is insufficient. Select keys by stable token serial, object ID and class; never reuse an old session or object handle. Compare attributes and public-key fingerprints against independent records. Sign and verify outside the gateway; confirm a modified message/signature fails. Decrypt pre-backup authenticated ciphertext and reject altered ciphertext. For ML-KEM, decapsulate a pre-backup ciphertext and confirm the resulting protected secret through a MAC; never export it.
 
-For a recovered P1 application, inspect then explicitly admit its preprovisioned name using the new administrator credential:
+For a recovered P1 application, first inspect/regrant reviewed memberships and same-identity assignments through the [membership workflow](partition-membership.html). The recovery administrator also needs a membership before token data operations. Identity/custody lineage is retained; old memberships and assignments are revoked. Then explicitly admit its preprovisioned name using the new administrator credential:
 
 ```sh
 bin/hsmctl --url http://127.0.0.1:18086 --token-file "$RECOVERY_DIR/recovered-admin.key" request GET /api/v1/applications

@@ -127,6 +127,10 @@
       [
         "partitions",
         "P1 partition prototype"
+      ],
+      [
+        "partition-membership",
+        "Partition membership & access"
       ]
     ]
   },

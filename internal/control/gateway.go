@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -103,6 +104,9 @@ func runWorkerConfig(r p11.Request, config string) (json.RawMessage, error) {
 	return runWorkerTimeout(r, config, 0)
 }
 func runWorkerTimeout(r p11.Request, config string, timeout time.Duration) (json.RawMessage, error) {
+	return runWorkerAs(r, config, timeout, nil)
+}
+func runWorkerAs(r p11.Request, config string, timeout time.Duration, principal *Principal) (json.RawMessage, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -117,6 +121,9 @@ func runWorkerTimeout(r p11.Request, config string, timeout time.Duration) (json
 	cmd.Env = append(os.Environ(), "HSM_CALLER=management")
 	if os.Getenv("HSM_PARTITION") != "" {
 		cmd.Env = append(cmd.Env, "HSM_APPLICATION=", "HSM_ADMISSION="+os.Getenv("HSM_MANAGEMENT_ADMISSION"))
+	}
+	if principal != nil {
+		cmd.Env = append(cmd.Env, "HSM_PRINCIPAL="+principal.Name, "HSM_PRINCIPAL_ROLE="+principal.Role, "HSM_PRINCIPAL_HASH="+principal.hash, "HSM_PRINCIPAL_GENERATION="+strconv.FormatInt(principal.generation, 10))
 	}
 	if config != "" {
 		cmd.Env = append(cmd.Env, "SOFTHSM2_CONF="+config)

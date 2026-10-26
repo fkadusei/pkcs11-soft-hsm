@@ -6,6 +6,8 @@ For the opt-in isolation experiment, follow the [P1 partition prototype](partiti
 
 For disaster-recovery rehearsal, follow [complete platform recovery](platform-recovery.html): a consistent encrypted engine/management snapshot, fresh storage, reviewed access and verified key continuity.
 
+For opt-in P1 access, use [partition membership and console administration](partition-membership.html). Credentials, membership, application admission and token PINs have separate jobs.
+
 ## Your learning path
 
 Start with [the local lab](quickstart.html), then work through these stages. Each one adds a responsibility your application must handle.

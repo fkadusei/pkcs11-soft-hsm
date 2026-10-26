@@ -135,6 +135,11 @@ static CK_RV begin_call(const char *fn, CK_SLOT_ID slot, CK_SESSION_HANDLE sessi
     cJSON_AddStringToObject(msg, "partition", partition);
     cJSON_AddStringToObject(msg, "application", application ? application : "");
     cJSON_AddStringToObject(msg, "admission", admission ? admission : "");
+    const char *principal=getenv("HSM_PRINCIPAL"), *role=getenv("HSM_PRINCIPAL_ROLE"), *hash=getenv("HSM_PRINCIPAL_HASH"), *generation=getenv("HSM_PRINCIPAL_GENERATION");
+    cJSON_AddStringToObject(msg,"principal",principal?principal:"");
+    cJSON_AddStringToObject(msg,"principal_role",role?role:"");
+    cJSON_AddStringToObject(msg,"principal_hash",hash?hash:"");
+    cJSON_AddNumberToObject(msg,"principal_generation",generation?strtoll(generation,NULL,10):0);
   }
   int sent = send_json(fd, msg); cJSON_Delete(msg);
   cJSON *reply = sent ? receive_json(fd) : NULL;

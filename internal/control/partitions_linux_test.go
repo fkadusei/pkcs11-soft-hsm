@@ -32,11 +32,13 @@ func TestPartitionAuthorityLossAcrossPolicyLease(t *testing.T) {
 			p.now = func() time.Time { return time.Unix(clock.Load(), 0) }
 			p.group = func(int) (int, error) { return os.Getpid(), nil }
 			secret := strings.Repeat("a", 64)
+			binding := testAssignment(t, s, p, "signer")
 			p.workers["signer"] = &applicationWorker{grant: ApplicationGrant{Generation: "generation", ExpiresAt: 200}, secret: secret, cmd: &exec.Cmd{Process: &os.Process{Pid: os.Getpid()}}, done: make(chan struct{})}
 			_, err = s.DB.Exec("INSERT INTO application_grants VALUES('signer','generation',200,'active')")
 			if err != nil {
 				t.Fatal(err)
 			}
+			testBinding(t, s, "signer", binding)
 			if phase == "latency" {
 				s.Faults.LatencyMS = 150
 			}

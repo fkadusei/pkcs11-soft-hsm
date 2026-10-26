@@ -6,7 +6,7 @@ Blurb: Try the P1 registered-worker prototype in two private Kubernetes partitio
 
 This opt-in prototype gives each partition its own HSM container, PVC, engine configuration, management database and administrator domain. Within a partition, an administrator admits a registered application worker for a bounded lifetime. The native policy gateway checks its server-issued admission capability, live process group, partition and current registry generation for every call. Client-supplied environment names do not assign authority. Audit identifies partition, application and grant generation.
 
-This is an early P1 feasibility result, not completed production P1. Partition membership currently means separately issued identities in each partition's private authority database. There is no central cross-partition membership service. An application socket mount is a deployment-issued bearer capability: every process sharing that mount can act as that application. Workers inside one HSM container are trusted and share its UID; unrelated partitions use separate containers and storage. Per-key ownership/sharing, remote native authentication and workload identity are not delivered here. Platform administrators remain trusted.
+This is an early P1 feasibility result, not completed production P1. Identities and explicit membership leases are local to each partition's private authority database. [Partition-local memberships and console controls](partition-membership.html) are now implemented. There is no central cross-partition membership service. An application socket mount is a deployment-issued bearer capability: every process sharing that mount can act as that application. Workers inside one HSM container are trusted and share its UID; unrelated partitions use separate containers and storage. Per-key ownership/sharing, remote native authentication and workload identity are not delivered here. Platform administrators remain trusted.
 
 Use a Linux Kubernetes cluster with the built local images. The renderer creates **alpha** and **beta** only in an explicitly named `hsm-p1-*` namespace. It never mounts the working `hsm-lab` PVC or uses its saved credential. Do not enable this mode on the working store as a migration shortcut.
 
@@ -58,6 +58,8 @@ Expected: `partition: alpha`, `experimental: true` and an empty `applications` l
 
 ## Operator: provision before admission
 
+First follow [explicit membership and individual application ownership](partition-membership.html#operator-sequence). The administrator needs membership for data operations, and the endpoint must be assigned to an active individual operating member before admission. A saved credential alone is insufficient.
+
 Use the prototype console's token flow, or prompt for PINs without putting them in shell arguments:
 
 ```sh
@@ -71,14 +73,14 @@ Expected: a token serial. Save PINs in your approved secret store; they are dist
 
 ## Operator: admit, inspect and revoke
 
-Only a partition administrator can admit or revoke applications. The name must match a preprovisioned application socket mount (`signer` in this renderer). The service never accepts an arbitrary filesystem path. Lifetimes are 1–86400 seconds.
+The assigned operating owner or partition administrator can admit/revoke applications, after an administrator establishes explicit membership and fixed endpoint custody. The name must match a preprovisioned application socket mount (`signer` in this renderer). The service never accepts an arbitrary filesystem path. Lifetimes are 1–86400 seconds.
 
 ```sh
 printf '%s\n' '{"name":"signer","ttl_seconds":3600}' | bin/hsmctl --url http://127.0.0.1:18084 --token-file "$P1_PRIVATE/alpha.key" request POST /api/v1/applications -
 bin/hsmctl --url http://127.0.0.1:18084 --token-file "$P1_PRIVATE/alpha.key" request GET /api/v1/applications
 ```
 
-Expected: active grant, partition, generation, expiry and the server-side socket path. No admission secret is returned. The controller supplies that secret only to its trusted worker. Re-admitting an active application returns a conflict; revoke first. Expired registrations can be replaced explicitly. Grant expiration rejects calls; an expired idle worker can remain until readmission, revocation or maintenance, with count bounded by preprovisioned names.
+Expected: active grant, partition, assigned owner, generation, bounded expiry and the server-side socket path. No admission secret is returned. The controller supplies that secret only to its trusted worker. Re-admitting an active application returns a conflict; revoke first. Expired registrations can be replaced explicitly. Grant expiration rejects calls; an expired idle worker can remain until readmission, revocation or maintenance, with count bounded by preprovisioned names.
 
 ```sh
 bin/hsmctl --url http://127.0.0.1:18084 --token-file "$P1_PRIVATE/alpha.key" request DELETE /api/v1/applications/signer
