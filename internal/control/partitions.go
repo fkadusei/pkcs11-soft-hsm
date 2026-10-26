@@ -57,7 +57,7 @@ func NewPartitionRuntime(s *Store, id, base, module string, applications []strin
 		allowed[name] = true
 	}
 	// Bind persistent authority to this immutable partition. Never relabel a store.
-	if _, err := s.DB.Exec("CREATE TABLE IF NOT EXISTS application_grants(name TEXT PRIMARY KEY,generation TEXT NOT NULL,expires INTEGER NOT NULL,state TEXT NOT NULL)"); err != nil {
+	if _, err := s.DB.Exec(applicationGrantsSchema); err != nil {
 		return nil, err
 	}
 	if _, err := s.DB.Exec("INSERT OR IGNORE INTO settings(name,value) VALUES('partition_id',?)", id); err != nil {
@@ -66,6 +66,9 @@ func NewPartitionRuntime(s *Store, id, base, module string, applications []strin
 	var saved string
 	if err := s.DB.QueryRow("SELECT value FROM settings WHERE name='partition_id'").Scan(&saved); err != nil || saved != id {
 		return nil, errors.New("partition ID does not match this private store")
+	}
+	if err := s.SaveSetting("partition_applications", applications); err != nil {
+		return nil, err
 	}
 	// Friendly names are not unique across deployments. Bind recovery to a
 	// persistent random partition identity as well as the configured name.

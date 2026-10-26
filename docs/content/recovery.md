@@ -1,5 +1,7 @@
 Blurb: Keep the recovery identity separate, authenticate the archive before activation, and verify the recovered key.
 
+This page covers **token-store** recovery while retaining current management state. To recover identities, audit, retry counters, reminders, progress and partition authority as well, use [complete platform recovery](platform-recovery.html), which restores only into fresh storage and invalidates archived access. Full-platform archives cannot be uploaded to the token-store restore form.
+
 ## Generate a recovery identity
 
 On your host, not inside the token-store volume:

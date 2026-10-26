@@ -468,5 +468,51 @@
       "alerts": 0
     },
     "scope": "Exact authenticated loopback reminder invocation verified; existing heartbeat updated to request narrow approved execution. Next scheduled wake and OS notification delivery not yet observed."
+  },
+  "platform_recovery": {
+    "time": "2026-10-26T03:02:13.355144+00:00",
+    "context": "kind-agent-platform",
+    "passed": [
+      "legacy: online full backup is refused by the exclusive data lock",
+      "legacy: encrypted full snapshot exported; original PVC and individual access preserved after restart",
+      "legacy: fresh recovery administrator authenticates; archived credentials, bootstrap, cookie and pending issue cannot authenticate",
+      "legacy: RSA, EC, AES, HMAC, ML-DSA and ML-KEM keys retain attributes and pass continuity/independent verification",
+      "legacy: PIN timestamps, reminder preferences, learning progress and persistent lockout survive recovery",
+      "legacy: archived audit boundary retained with explicit recovery evidence; secret material absent from audit",
+      "legacy: corrupted archives and existing target stores are rejected without replacing recovered state",
+      "partition: online full backup is refused by the exclusive data lock",
+      "partition: encrypted full snapshot exported; original PVC and individual access preserved after restart",
+      "partition: fresh recovery administrator authenticates; archived credentials, bootstrap, cookie and pending issue cannot authenticate",
+      "partition: partition UID and application configuration restored; native access requires fresh explicit admission",
+      "partition: RSA, EC, AES, HMAC, ML-DSA and ML-KEM keys retain attributes and pass continuity/independent verification",
+      "partition: PIN timestamps, reminder preferences, learning progress and persistent lockout survive recovery",
+      "partition: archived audit boundary retained with explicit recovery evidence; secret material absent from audit",
+      "partition: corrupted archives and existing target stores are rejected without replacing recovered state"
+    ],
+    "working_lab_mutated": false,
+    "scope": "Cold recovery into new private legacy and P1 stores; six representative algorithm profiles; source credentials/PVC preserved; historical credentials invalidated only in recovered stores",
+    "source_base": "549df433cbb451bc22dca77bac3e6dd13450c2bd",
+    "note": "Candidate full-platform implementation based on this commit. Publication CI independently qualifies its exact head.",
+    "working_lab_rehearsal": {
+      "time": "2026-10-26T03:20:17.180589+00:00",
+      "working_pvc_preserved": true,
+      "working_credentials_and_pin_unchanged": true,
+      "initialized_tokens": 10,
+      "recovered_to_separate_pvc": true,
+      "old_management_credential_rejected_in_clone": true,
+      "new_recovery_credential_verified": true,
+      "existing_protected_key_independently_verified_in_source_and_clone": true,
+      "private_recovery_files_outside_checkout": true,
+      "filevault_on": true,
+      "archive_id": "083eecba042b7da985aa28b232ac6b33227dadabf6bdc4dee72e122773b96889",
+      "rehearsal_namespace_deleted": true,
+      "rehearsal_credential_removed": true
+    },
+    "browser_checks": [
+      "46-page generated documentation, links, anchors and offline search",
+      "platform-backup command search finds the runbook/API reference",
+      "390px layout without horizontal page overflow",
+      "guide served at working-lab URL"
+    ]
   }
 }

@@ -17,13 +17,14 @@ The preferred next direction is **enforced partitions and server-owned applicati
 | Individual credentials and onboarding | Implemented | Private saving, staged activation, rotation, expiry, revocation and [management recovery](credential-recovery.html) |
 | Joining and algorithm discovery | Implemented and qualified workflows | [Joining](join-existing-lab.html), [probe](probe.html), [external client](external-probe.html); network and client authorization remain separate |
 | PIN/credential reminders | Implemented, best effort | [Reminders](reminders.html): dates only, console notices and optional Codex desktop checks; no automatic secret rotation or guaranteed OS delivery |
+| Complete platform recovery | Implemented and tested in disposable legacy/P1 stores | [Offline full snapshots](platform-recovery.html), fresh-storage activation, preserved audit/lockouts/reminders, invalidated archived access and a new private administrator credential |
 | Audit and encrypted token recovery | Implemented with explicit boundaries | Local durable intent/completion; age-encrypted staged token recovery; no external audit witness or vendor recovery-domain equivalence |
 
 Automatic renewal, external secret-vault integration, identity federation, email/SMS delivery and unattended PIN rotation are not delivered by reminders.
 
 ## Preserve the current lab first
 
-Before future migration, record current images, token serials, key identifiers, attributes, policy and management-state version. Verify encrypted token recovery in separate disposable storage and keep recovery credentials outside the archive. The existing age archive covers engine objects, policy and a manifest; it is **not a complete backup of management identities, audit history, lockouts or reminder settings**. Migration must explicitly preserve and protect that state too.
+Before future migration, record current images, token serials, key identifiers, attributes, policy and management-state version. Verify encrypted token recovery in separate disposable storage and keep recovery credentials outside the archive. The original token-store age archive covers engine objects, policy and a manifest; it is **not a complete platform backup**. The new [offline platform archive](platform-recovery.html) also captures management state and supports cold recovery into fresh storage. It does not merge historical authority into a live deployment or perform migration/cutover.
 
 Build and test changes in disposable namespaces first. Retain the existing store as a restricted legacy partition during an approved migration, rather than deleting or reinitializing it. Never weaken non-extractable attributes for convenience. Maintenance restarts may invalidate application sessions; document reconnection and rollback before rollout.
 

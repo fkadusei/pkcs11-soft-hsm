@@ -39,7 +39,7 @@ Quorum would apply to defined sensitive operations. Distinct authorized approver
 | Acceptance | Verify independent crypto results, cross-scope denials, revocation, outages and recovery before expanding admission |
 | Rollback | Retain prior images/configuration and recovery evidence; return to a restricted legacy/isolated deployment without reopening unrestricted access |
 
-The age archive is an engine/policy recovery artifact, not a complete platform backup. It excludes current management identities and audit history. Future migration must define protection/recovery of SQLite authority, lockout and reminder metadata too. Copying an archive or increasing Kubernetes replicas is not a replication protocol.
+The original token-store age archive is an engine/policy recovery artifact, not a complete platform backup. The later [complete platform recovery](platform-recovery.html) workflow now captures SQLite authority, audit, lockout and reminder state too, with cold activation and archived access invalidated. Live authority migration/merging and production cutover still require their own design and acceptance. Copying an archive or increasing Kubernetes replicas is not a replication protocol.
 
 The preservation goal does not promise zero downtime. Controlled restarts, rediscovery and reconnection may be needed. Do not reset the working token/PVC to implement the plan. Hardware migration generates new protected keys and reissues certificates where required; the simulator archive is not a vendor cloning format.
 

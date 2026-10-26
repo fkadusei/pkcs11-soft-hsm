@@ -77,3 +77,7 @@ make status
 ```
 
 The checkout’s private `.lab/management-profile.json` holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit `HSM_CREDENTIAL_FILE` takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run `make start` to establish the website connection after reboot, and reconfigure the path after rotation or recovery.
+
+## When the whole data store is lost
+
+This administrator-recovery workflow assumes the existing PVC/database still exists. For lost storage, use [complete platform recovery](platform-recovery.html) into a new PVC. Archived credentials, cookies, tickets and grants stay disabled; the selected individual administrator receives a privately saved replacement. Do not point the working management profile at a rehearsal instance.

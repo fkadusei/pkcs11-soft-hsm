@@ -42,6 +42,40 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && (os.Args[1] == "platform-backup" || os.Args[1] == "platform-restore") {
+		fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
+		data := fs.String("data-dir", "/data", "offline existing source data directory")
+		recipient := fs.String("recipient", "", "public age X25519 recipient")
+		output := fs.String("output", "", "new encrypted archive output")
+		archive := fs.String("archive", "", "encrypted platform archive")
+		identity := fs.String("identity-file", "", "private age identity file")
+		target := fs.String("target-dir", "", "new nonexistent cold-recovery directory")
+		administrator := fs.String("administrator", "", "existing individual administrator to recover")
+		credential := fs.String("credential-output", "", "new private credential output outside data directory")
+		confirm := fs.String("confirm", "", "RESTORE_PLATFORM confirmation for cold recovery")
+		_ = fs.Parse(os.Args[2:])
+		if fs.NArg() != 0 {
+			log.Fatal("unexpected positional arguments")
+		}
+		var result any
+		var e error
+		if os.Args[1] == "platform-backup" {
+			result, e = control.BackupPlatform(*data, *recipient, *output)
+		} else {
+			if *confirm != "RESTORE_PLATFORM" {
+				log.Fatal("confirm must equal RESTORE_PLATFORM")
+			}
+			result, e = control.RestorePlatform(control.PlatformRestoreOptions{Archive: *archive, IdentityFile: *identity, Target: *target, Administrator: *administrator, CredentialOutput: *credential})
+		}
+		if e != nil {
+			log.Fatal(e)
+		}
+		if e = json.NewEncoder(os.Stdout).Encode(result); e != nil {
+			log.Fatal(e)
+		}
+		return
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "worker" {
 		var r p11.Request
 		if json.NewDecoder(io.LimitReader(os.Stdin, 1<<20)).Decode(&r) != nil {
@@ -113,7 +147,7 @@ func main() {
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, syscall.SIGTERM, syscall.SIGINT)
 	go func() { <-done; _ = httpServer.Close(); _ = gateway.Stop() }()
-	log.Print("HSM Lab ready; bootstrap credential stored privately in /data/bootstrap-admin.key")
+	log.Print("HSM Lab ready; use individual credentials after onboarding (bootstrap is initial provisioning only)")
 	if err = httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

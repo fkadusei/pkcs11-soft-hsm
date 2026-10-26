@@ -104,3 +104,7 @@ These implemented routes are active only with opt-in [partition mode](partitions
 | `DELETE /api/v1/applications/{name}` | Administrator; persist revocation and terminate the registered process group |
 
 An active duplicate registration returns 409. Restart and maintenance revoke grants; readmission is explicit. Application mounts are bearer capabilities issued by the trusted deployment operator, not remote workload authentication. Native expiry/revocation checks and actual-outcome audit semantics are described in the prototype guide. These routes do not add per-key ACLs or public cryptographic endpoints.
+
+## Offline whole-platform recovery
+
+[Complete platform recovery](platform-recovery.html) uses trusted-host `hsm-server platform-backup` / `platform-restore` commands and the Kubernetes wrapper. It adds no HTTP authority-replacement route. Existing `/backups` and `/restores` remain token-store operations. Full recovery targets fresh storage, invalidates historical credentials/cookies/issues/grants and saves a new limited administrator credential. Kubernetes authority is separate from management roles.

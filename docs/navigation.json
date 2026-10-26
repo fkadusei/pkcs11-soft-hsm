@@ -109,6 +109,10 @@
         "Backup & restore"
       ],
       [
+        "platform-recovery",
+        "Complete platform recovery"
+      ],
+      [
         "operations",
         "Monitoring & upgrades"
       ],

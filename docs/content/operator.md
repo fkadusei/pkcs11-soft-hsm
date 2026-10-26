@@ -4,6 +4,8 @@ Already have an administrator running the service? Follow [Join an existing lab]
 
 For the opt-in isolation experiment, follow the [P1 partition prototype](partitions.html): separate stores and administrator domains, registered application admission, revocation and verification. The default working lab remains on its existing access model.
 
+For disaster-recovery rehearsal, follow [complete platform recovery](platform-recovery.html): a consistent encrypted engine/management snapshot, fresh storage, reviewed access and verified key continuity.
+
 ## Your learning path
 
 | Stage | Practice | Completion evidence |
