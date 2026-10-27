@@ -102,7 +102,9 @@ def main():
   api('PUT',f'key-policy/keys/{rsa_key["id"]}/grants/signer',{'ttl_seconds':3600},secret=users['alice']);api('PUT',f'key-policy/keys/{mldsa["id"]}/grants/signer',{'ttl_seconds':3600},secret=users['alice'])
   body={'token':token,'pin':pin,'visible':[rsa_key['object_id'],mldsa['object_id']],'rsa':rsa_key['object_id'],'mldsa':mldsa['object_id']};native(body);native({'token':token,'pin':pin,'visible':[]},'client-other');passed('RSA/ML-DSA signing verifies independently; unrelated objects are hidden even with the same token PIN')
   example=subprocess.run(base+['exec','-i','deployment/'+deployment,'-c','client','--','python3','-c',(ROOT/'examples/key-policy/sign.py').read_text()],input=json.dumps({'token':token,'pin':pin,'object_id':rsa_key['object_id']})+'\n',capture_output=True,text=True,timeout=60);assert example.returncode==0,'documented RSA example failed'
-  visible=api('GET','key-policy/keys',secret=users['alice']);assert {k['id'] for k in visible}=={rsa_key['id'],mldsa['id']};api('POST',f'tokens/{token}/keys/{rsa_key["object_id"]}/destroy',{'pin':pin,'confirm':rsa_key['object_id']},secret=users['alice'],expected=422);passed('management discovery is scoped and legacy deletion cannot bypass sign-only policy')
+  api('PUT','key-policy/keys/'+('0'*64)+'/grants/signer',{'ttl_seconds':3600},secret=users['alice'],expected=409)
+  assert any(e['actor']=='alice:operator' and e['rv']==409 and not e.get('logical_key_id') for e in api('GET','audit',secret=users['alice'])),'unknown-key denial hidden from API audit'
+  visible=api('GET','key-policy/keys',secret=users['alice']);assert {k['id'] for k in visible}=={rsa_key['id'],mldsa['id']};api('POST',f'tokens/{token}/keys/{rsa_key["object_id"]}/destroy',{'pin':pin,'confirm':rsa_key['object_id']},secret=users['alice'],expected=422);passed('management discovery is scoped; legacy deletion is denied; unknown-key denials remain visible')
   def revoke_reissue():
    api('DELETE',f'key-policy/keys/{rsa_key["id"]}/grants/signer',secret=users['alice']);api('PUT',f'key-policy/keys/{rsa_key["id"]}/grants/signer',{'ttl_seconds':3600},secret=users['alice'])
   held_sign(body,revoke_reissue)

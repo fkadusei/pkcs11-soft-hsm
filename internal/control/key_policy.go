@@ -368,6 +368,14 @@ func (s *Store) keyAudit(id int64, c Call) error {
 	if keyID == "" {
 		return nil
 	}
+	// Unknown client selectors stay general denial events. Never persist arbitrary
+	// path values as key identities or hide those events behind an invalid mapping.
+	if _, err := s.logicalKey("id=?", keyID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
 	_, err := s.DB.Exec("INSERT INTO key_operation_audit VALUES(?,?,?)", id, keyID, c.KeyEpoch)
 	return err
 }

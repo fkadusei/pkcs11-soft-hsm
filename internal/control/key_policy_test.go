@@ -147,3 +147,34 @@ func TestP2FreshStoreAndRecycledOwner(t *testing.T) {
 		t.Fatal("recycled owner granted key")
 	}
 }
+
+func TestP2UnknownSelectorKeepsDenialVisible(t *testing.T) {
+	s, _, owner, _ := p2Fixture(t)
+	id, err := s.Intent(owner.Name, "HTTP PUT key grant", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.keyAudit(id, Call{ProvisionID: "invalid-client-selector"}); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Complete(id, "denied", 403, "unknown key"); err != nil {
+		t.Fatal(err)
+	}
+	events, err := s.Events(10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	visible := s.p2VisibleEvents(owner, events)
+	found := false
+	for _, event := range visible {
+		if event.ID == id {
+			found = true
+			if event.LogicalKeyID != "" {
+				t.Fatal("unknown path value persisted as trusted key identity")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("unknown-key denial hidden from audit")
+	}
+}
