@@ -38,11 +38,11 @@ For **each signing algorithm**, the harness tests:
 
 1. Per-key revocation after operations initialize.
 2. Revocation and reissue before old operations resume; the changed epoch must deny those operations.
-3. Grant expiry and reissue; renewal must not revive an old initialization.
+3. Service-confirmed grant expiry before old operations resume; renewal occurs only after all 32 are denied.
 4. Revocation while policy calls are delayed in flight. Runtime telemetry must show at least eight active calls before mutation.
 5. Logical retirement. Old engine objects remain, but no further use is authorized; a replacement gets a new identity.
 
-Each case requires 32 numeric `CKR_ACTION_PROHIBITED` (`0x1b`) failures, zero successful victim operations, logical-key denial attribution and clean session closure. The same-endpoint and peer-endpoint workloads must each verify **80 signatures after acknowledgement**, in addition to eight before it. This distinguishes per-key access loss from stopping an entire application worker.
+Each case requires 32 numeric `CKR_ACTION_PROHIBITED` (`0x1b`) failures, zero successful victim operations, logical-key denial attribution and clean session closure. Expiry is checked before renewal so a changed epoch cannot mask missing expiry enforcement. The same-endpoint and peer-endpoint workloads must each verify **80 signatures after acknowledgement**, in addition to eight before it. This distinguishes per-key access loss from stopping an entire application worker.
 
 A separate 32-client stale-attribute test confirms that a cached handle cannot continue reading metadata after revocation. Fresh discovery compares exact grant sets and excludes the separate owner's objects despite a shared token PIN. A new initialization is required after renewed access; close/reopen a session whose backend operation remains initialized after a denied call.
 
@@ -75,7 +75,7 @@ The receipt contains source/profile hashes, image identities, OS/architecture, r
 
 ## Operator: interpret results and recover
 
-A permission acknowledgement marks the start of the post-change assertions. Expiry/reissue acknowledgement time includes the intentional wait for the deadline; it is not API latency. It does not undo effects completed earlier. In-flight tests recheck authority before execution and completion; rejected finalization leaves an unresolved backend operation until session closure. Transport failure during a global outage is recorded separately from a per-key policy denial.
+A permission acknowledgement marks the start of the post-change assertions. Expiry acknowledgement time includes the intentional wait for the service-confirmed deadline; it is not API latency. It does not undo effects completed earlier. In-flight tests recheck authority before execution and completion; rejected finalization leaves an unresolved backend operation until session closure. Transport failure during a global outage is recorded separately from a per-key policy denial.
 
 Use authenticated `GET /api/v1/runtime` for active calls, sessions, registered workers, child processes, zombies, cgroup memory/CPU and policy readiness. Use `GET /api/v1/audit` for recent logical-key outcomes; its current view is bounded to 250 events, so the harness captures denial attribution before releasing continuity traffic. The receipt is not a full audit export or an externally witnessed integrity proof.
 
@@ -86,4 +86,4 @@ The existing working deployment remains in its current access model. This profil
 
 ## Recorded local qualification
 
-The recorded ARM64 run passed **19 acceptance groups**, six measured cohorts and 13 permission/outage cases. Its worst measured P99 was **302 ms** against the predeclared 5000 ms laboratory gate. Cleanup was observed within the 10-second gate, and pod recovery took about 33 seconds against 120 seconds. These values describe the linked source/image-bound receipt, not a capacity SLA or an improvement claim against another run.
+The recorded ARM64 run passed **19 acceptance groups**, six measured cohorts and 13 permission/outage cases. Its worst measured P99 was **330 ms** against the predeclared 5000 ms laboratory gate. Cleanup was observed within the 10-second gate, and pod recovery took about 33 seconds against 120 seconds. These values describe the linked source/image-bound receipt, not a capacity SLA or an improvement claim against another run.

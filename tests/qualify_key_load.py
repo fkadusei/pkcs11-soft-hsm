@@ -145,9 +145,15 @@ def main():
    def reissue(key):revoke(key);grant(key)
    key_case(workflow,'revoke/reissue epoch',reissue)
    expiring=grant(targets[workflow],profile['expiry_seconds'])
-   def expiry_reissue(key):
-    time.sleep(max(0,expiring['expires_at']-time.time()+.2));grant(key)
-   key_case(workflow,'expiry/reissue epoch',expiry_reissue)
+   def expire(key):
+    time.sleep(max(0,expiring['expires_at']-time.time()+.2))
+    # Confirm the service's state before renewal: a new epoch must not mask
+    # missing expiry enforcement or host/server wall-clock differences.
+    deadline=time.monotonic()+5
+    while next(g for g in api('GET',f'key-policy/keys/{key["id"]}/grants') if g['application']=='loader')['state']!='expired':
+     if time.monotonic()>deadline:raise RuntimeError('service did not confirm key-grant expiry')
+     time.sleep(.1)
+   key_case(workflow,'per-key expiry',expire,grant)
    key_case(workflow,'in-flight delayed revocation',revoke,grant,delayed=True)
    def retire(key):api('DELETE','key-policy/keys/'+key['id'])
    def replace(key):targets[workflow]=new_key(workflow);grant(targets[workflow])

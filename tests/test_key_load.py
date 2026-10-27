@@ -41,6 +41,7 @@ class KeyLoadEvidenceTests(unittest.TestCase):
   spec=importlib.util.spec_from_file_location('render_p2_load',ROOT/'scripts/render_load_report.py');renderer=importlib.util.module_from_spec(spec);spec.loader.exec_module(renderer)
   receipt=json.loads((ROOT/'docs/assets/p2-load-report.json').read_text())
   self.assertEqual(receipt['verdict'],'PASS');self.assertEqual(len(receipt['measurements']),6);self.assertEqual(len(receipt['faults']),13)
+  self.assertEqual({f['workflow'] for f in receipt['faults'] if f['case']=='per-key expiry'},{'RSA','ML-DSA'})
   html=renderer.render(receipt);self.assertEqual((ROOT/'docs/assets/p2-load-report.html').read_text(),html)
   self.assertIn('Permission and outage barriers',html);self.assertIn('P2 load qualification evidence',html)
   self.assertIn('p2-load-qualification.html',html);self.assertEqual(receipt['baseline']['memory_limit_bytes'],receipt['profile']['target_memory_bytes'])
