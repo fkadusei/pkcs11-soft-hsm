@@ -81,15 +81,16 @@ The image build performs compilation and documentation generation in containers;
 - Enforced legacy PKCS#11 gateway with explicit unsupported entrypoints and no unwrapped fallback.
 - RSA, ECDSA/ECDH, AES-GCM/wrapping, SHA-256/384, HMAC, and random generation.
 - Token/key lifecycle, role-separated management, persistent PIN retry limits, and audit intent/completion.
+- Opt-in private P1 partitions and fresh-store P2 logical key identities, finite RSA/ML-DSA sign grants, console administration and complete cold recovery; [P2 guide](docs/content/key-permissions.md).
 - age-encrypted quiesced backup and authenticated staged restore, preserving current management/audit state.
 - Latency, token-unavailable, session-limit, audit-outage, and restart drills.
 - Offline searchable documentation: six navigation groups, separate developer/operator paths, labs, architecture, threat model, API, decisions, evidence, and hardware migration.
 
 ## Planning state
 
-We plan stronger application identity and partitions, per-key permissions, independently witnessed audit, quorum/recovery custody, opt-in secure external access and qualified failover. The current lab stays local and single-instance. The management API and cryptographic interface remain separate; a general HTTPS crypto API is an open design choice, not an existing endpoint.
+P1 membership/application identity and a bounded P2 sign-only prototype are implemented and tested on disposable storage. General per-key permissions, independently witnessed audit, quorum/recovery custody, opt-in secure external access, production migration and qualified failover remain planned. The current lab stays local and single-instance. The management API and cryptographic interface remain separate; a general HTTPS crypto API is an open design choice, not an existing endpoint.
 
-See the [roadmap](docs/content/roadmap.md) and [HSM evolution plan](docs/content/hsm-evolution.md) for alternatives, acceptance gates and the preservation/rollback contract. These are documentation of planned work, not runtime changes or HSM-parity claims. New milestones will ship matching guides, labs and evidence.
+See the [roadmap](docs/content/roadmap.md) and [HSM evolution plan](docs/content/hsm-evolution.md) for alternatives, acceptance gates and the preservation/rollback contract. The roadmap distinguishes tested prototypes from remaining production gates; it does not activate them in the working lab or claim HSM parity. New milestones will ship matching guides, labs and evidence.
 
 ## Explicit limits
 
@@ -100,6 +101,8 @@ The pinned engine's RSA-OAEP profile accepts **SHA-1/MGF1-SHA1 with an empty lab
 ## Project map
 
 `gateway/` owns the native boundary; `internal/control/` owns management/policy/persistence/recovery; `internal/p11/` owns isolated management workers; `cmd/` provides service/CLI; `web/` provides the console; `deploy/` and `scripts/` provide deployment/build/qualification; `examples/` provides application workflows; `docs/content/` is the documentation source and `docs/site/` its generated offline output.
+
+P2 uses a read-only `file-object-ref-v1` vendor metadata extension to the pinned SoftHSM source, without changing cryptographic primitives or token-file format. It is not standard `CKA_UNIQUE_ID`. Run `python3 tests/qualify_keys.py --context kind-agent-platform` for the disposable functional/recovery profile.
 
 The vendored PKCS#11 header retains its upstream license. Dependency notices and source versions are documented in `THIRD_PARTY.md`.
 

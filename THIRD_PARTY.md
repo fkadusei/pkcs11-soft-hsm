@@ -4,9 +4,9 @@ Cryptographic primitives remain in established upstream libraries. The project d
 
 | Component | Source/version | License and use |
 |---|---|---|
-| SoftHSM | 2.7.0, checksum in `deploy/versions.env` | BSD license; engine built from upstream source, installed into HSM image |
+| SoftHSM | PQC revision `9ad87341`, checksum in `deploy/versions.env` | BSD license retained; built with local read-only `file-object-ref-v1` metadata extension (`scripts/patch_softhsm_object_ref.py`), installed into HSM image |
 | OpenSSL | Debian trixie package | Apache 2.0; backend and independent command-line checks |
-| p11-kit | 0.26.2 official release archive | BSD licenses retained; existing RPC byte-array serializers extended for two AES wrapping mechanisms |
+| p11-kit | Development revision `b4e0b5ac`, checksum in `deploy/versions.env` | BSD licenses retained; narrow AES wrapping/PQC serializer compatibility patch |
 | PKCS#11 header | SoftHSM 2.7.0 upstream `pkcs11.h` | Unlimited copy/distribution exception retained in `gateway/pkcs11.h` |
 | Go PKCS#11 wrapper | Version in `go.mod` | BSD license; application/management bindings |
 | SQLite Go driver | Version in `go.mod` | MIT; SQLite persistence |
