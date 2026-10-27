@@ -208,6 +208,10 @@
         "P1 load & failure qualification"
       ],
       [
+        "p2-load-qualification",
+        "P2 load & permission failures"
+      ],
+      [
         "credential-verification",
         "Credential verification"
       ],

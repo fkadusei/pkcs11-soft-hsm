@@ -24,10 +24,13 @@ def resources_clean(report,expected_workers):
  return report['active_calls']==0 and report['sessions']==0 and report['zombies']==0 and report['processes']==1+expected_workers and len(report['workers'])==expected_workers and sum(w['live_processes'] for w in report['workers'])==expected_workers
 
 class Cohort:
- def __init__(self,base,config,container='client'):
-  self.child=subprocess.Popen(base+['exec','-i','deployment/hsm-p1-alpha','-c',container,'--','python3','/opt/tests/load_client.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
-  self.child.stdin.write(json.dumps(config)+'\n');self.child.stdin.flush();self.ready=self.line(90)
-  if self.ready.get('event')!='ready':raise RuntimeError('load generator setup failed')
+ def __init__(self,base,config,container='client',program='/opt/tests/load_client.py'):
+  self.child=subprocess.Popen(base+['exec','-i','deployment/hsm-p1-alpha','-c',container,'--','python3',program],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+  try:
+   self.child.stdin.write(json.dumps(config)+'\n');self.child.stdin.flush();self.ready=self.line(90)
+   if self.ready.get('event')!='ready':raise RuntimeError('load generator setup failed')
+  except BaseException:
+   self.close();raise
  def line(self,timeout):
   if not select.select([self.child.stdout],[],[],timeout)[0]:raise RuntimeError('load generator deadline exceeded')
   raw=self.child.stdout.readline()

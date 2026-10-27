@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P2 load &amp; permission failures · HSM Lab</title><meta name="description" content="Qualify P2 signing permissions under concurrent use, verify unaffected keys after access loss, and inspect reproducible load/failure receipts."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html" aria-current="page">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Evidence</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Evidence</span><h1>P2 load &amp; permission failures</h1><p>Qualify P2 signing permissions under concurrent use, verify unaffected keys after access loss, and inspect reproducible load/failure receipts.</p></header><p><span class="status implemented">IMPLEMENTED · TESTED · BOUNDED P2 LAB PROFILE</span></p>
+<h2 id="what-this-profile-establishes">What this profile establishes<a class="headerlink" href="#what-this-profile-establishes" title="Permanent link">&para;</a></h2>
+<p>This profile exercises the opt-in <a href="key-permissions.html">P2 sign-only boundary</a> in a <strong>new disposable Kubernetes namespace</strong>. It measures RSA-2048/SHA-256 PKCS#1 and ML-DSA-65 signing at 1, 8 and 32 independent client processes, with ten operations each. Both workflows verify signatures outside the HSM and reject changed messages. It does not authorize additional algorithms or key lifecycle operations.</p>
+<p>Permission-change cases hold 32 victim clients while eight clients using another key on the <strong>same endpoint</strong> and eight clients on a separate owner's endpoint remain connected. Every continuity client verifies one signature before acknowledgement and ten afterward. The victim and surviving keys share a token PIN and readable label; authorization must come from logical identities and grants.</p>
+<p>The <a href="assets/p2-load-report.html">HTML evidence table</a> and <a href="assets/p2-load-report.json">JSON receipt</a> preserve one local run. CI uploads a separate receipt for its exact commit and platform. The historical <a href="p1-load-qualification.html">P1 report</a> describes a different profile and resource envelope.</p>
+<h2 id="declared-scope-and-gates">Declared scope and gates<a class="headerlink" href="#declared-scope-and-gates" title="Permanent link">&para;</a></h2>
+<p>The version-controlled profile is <code>tests/profiles/p2-lab.json</code>:</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Declared laboratory gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workflows</td>
+<td>RSA-2048/SHA-256 PKCS#1 and ML-DSA-65 signing</td>
+</tr>
+<tr>
+<td>Measured concurrency</td>
+<td>1, 8, 32 independent client processes; 10 operations each; six complete cohorts</td>
+</tr>
+<tr>
+<td>Failure barrier</td>
+<td>32 victim + 8 same-endpoint + 8 peer-endpoint connections</td>
+</tr>
+<tr>
+<td>HSM target</td>
+<td>2 CPU cores, 1 GiB memory</td>
+</tr>
+<tr>
+<td>Each separate generator container</td>
+<td>2 CPU cores, 2 GiB memory</td>
+</tr>
+<tr>
+<td>P99 native API workflow</td>
+<td>At most 5000 ms; provisional gate, not a production SLA</td>
+</tr>
+<tr>
+<td>Cohort deadline</td>
+<td>180 seconds</td>
+</tr>
+<tr>
+<td>Permission acknowledgement</td>
+<td>At most 30 seconds</td>
+</tr>
+<tr>
+<td>Cleanup</td>
+<td>At most 10 seconds; no active calls, sessions, provider children or zombies</td>
+</tr>
+<tr>
+<td>Post-cohort resource growth</td>
+<td>At most 64 MiB cgroup memory and eight Go goroutines above baseline</td>
+</tr>
+<tr>
+<td>Pod recovery</td>
+<td>At most 120 seconds</td>
+</tr>
+</tbody>
+</table></div>
+<p>Native workflow latency includes signature initialization, buffer-size query and output retrieval through the gateway. Key discovery, login and attribute checks are setup. Independent verification is outside the native timer and inside verified-workflow throughput. First-use effects can appear in the first operation. Nearest-rank P95/P99 with ten samples are effectively the maximum; these are not confidence intervals. The audited runtime sampler runs every 0.5 seconds and contributes to the workload.</p>
+<p>This is a bounded laboratory profile, not sustained capacity, a tenant-isolation certification, a hardware comparison or full P2 production promotion. The 48-connection barriers do not qualify 48 distinct application workers. Go/Java P2 clients, broader permissions, storage/host power-loss durability, independently witnessed audit and migration remain separate gates.</p>
+<h2 id="failure-and-isolation-cases">Failure and isolation cases<a class="headerlink" href="#failure-and-isolation-cases" title="Permanent link">&para;</a></h2>
+<p>For <strong>each signing algorithm</strong>, the harness tests:</p>
+<ol>
+<li>Per-key revocation after operations initialize.</li>
+<li>Revocation and reissue before old operations resume; the changed epoch must deny those operations.</li>
+<li>Grant expiry and reissue; renewal must not revive an old initialization.</li>
+<li>Revocation while policy calls are delayed in flight. Runtime telemetry must show at least eight active calls before mutation.</li>
+<li>Logical retirement. Old engine objects remain, but no further use is authorized; a replacement gets a new identity.</li>
+</ol>
+<p>Each case requires 32 numeric <code>CKR_ACTION_PROHIBITED</code> (<code>0x1b</code>) failures, zero successful victim operations, logical-key denial attribution and clean session closure. The same-endpoint and peer-endpoint workloads must each verify <strong>80 signatures after acknowledgement</strong>, in addition to eight before it. This distinguishes per-key access loss from stopping an entire application worker.</p>
+<p>A separate 32-client stale-attribute test confirms that a cached handle cannot continue reading metadata after revocation. Fresh discovery compares exact grant sets and excludes the separate owner's objects despite a shared token PIN. A new initialization is required after renewed access; close/reopen a session whose backend operation remains initialized after a denied call.</p>
+<p>Thirty-two clients per algorithm also attempt attribute change, copy, destruction, import with a reused selector, wrapping, unwrapping, derivation and arbitrary key-pair generation. All eight must return <code>0x1b</code>, even while the disposable lab's general import/extractability toggles are enabled. Protected private attributes remain unavailable. Toggles are reset before permission-change tests.</p>
+<p>Global outages have a different contract: a <strong>simulated audit outage</strong> and an <strong>actual private policy-socket removal</strong> must deny all 32 initialized operations. They do not claim unaffected keys remain available. Pod recovery must preserve logical IDs, public fingerprints, selectors and retirement state, invalidate native admission, and require explicit readmission before independently verified signing resumes. These checks complement the separate <a href="platform-recovery.html">complete cold-recovery qualification</a>; this load profile does not perform live backup cutover.</p>
+<h2 id="developer-reproduce-the-profile">Developer: reproduce the profile<a class="headerlink" href="#developer-reproduce-the-profile" title="Permanent link">&para;</a></h2>
+<p>From the checkout, build and load the local images using your selected cluster context. The source gate needs the development toolchain described in the <a href="developer.html">developer path</a>; the host qualification harness uses Python standard libraries and kubectl:</p>
+<div class="codehilite"><pre><span></span><code>./scripts/build-images.sh
+kind<span class="w"> </span>load<span class="w"> </span>docker-image<span class="w"> </span>hsm-lab/server:local<span class="w"> </span>hsm-lab/client:local<span class="w"> </span>--name<span class="w"> </span>agent-platform
+make<span class="w"> </span>check
+python3<span class="w"> </span>tests/qualify_key_load.py<span class="w"> </span>--context<span class="w"> </span>kind-agent-platform
+</code></pre></div>
+
+<p>Use the matching kind cluster name/context on your machine. The saved context shortcut is <code>make qualify-p2-load</code>; it reads <code>.lab/kube-context</code>. The harness creates only its own <code>hsm-p1-key-load-*</code> namespace with separate PVC/socket volumes, synthetic credentials and PINs. It does not use the working lab's management profile or mount its PVC. Shared cluster contention remains possible; choose a suitable lab window.</p>
+<p>Expected: six <code>MEASURE P2</code> lines, the complete permission/outage/cleanup groups, a <code>PASS</code> receipt at <code>outputs/p2-load-qualification.json</code>, and deletion of the owned namespace. Missing clients, unexpected errors, unverified signatures, incomplete fault coverage, missing telemetry, resource violations or stale success make the command exit nonzero and retain a <code>FAIL</code> receipt. Partial evidence never becomes PASS.</p>
+<p>Generate a standalone offline report from any receipt:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>scripts/render_load_report.py<span class="w"> </span>outputs/p2-load-qualification.json<span class="w"> </span>outputs/p2-load-report.html
+</code></pre></div>
+
+<p>The receipt contains source/profile hashes, image identities, OS/architecture, resource measurements, sample counts, return codes, acknowledgement times, continuity counts, cleanup and limitations. It excludes PINs, credentials, signatures, private key material and plaintext request templates. Inputs reach generators through stdin, never command arguments. Error diagnostics retain classes/return codes without secret-bearing exception text.</p>
+<h2 id="operator-interpret-results-and-recover">Operator: interpret results and recover<a class="headerlink" href="#operator-interpret-results-and-recover" title="Permanent link">&para;</a></h2>
+<p>A permission acknowledgement marks the start of the post-change assertions. Expiry/reissue acknowledgement time includes the intentional wait for the deadline; it is not API latency. It does not undo effects completed earlier. In-flight tests recheck authority before execution and completion; rejected finalization leaves an unresolved backend operation until session closure. Transport failure during a global outage is recorded separately from a per-key policy denial.</p>
+<p>Use authenticated <code>GET /api/v1/runtime</code> for active calls, sessions, registered workers, child processes, zombies, cgroup memory/CPU and policy readiness. Use <code>GET /api/v1/audit</code> for recent logical-key outcomes; its current view is bounded to 250 events, so the harness captures denial attribution before releasing continuity traffic. The receipt is not a full audit export or an externally witnessed integrity proof.</p>
+<p>If a run fails, inspect <code>failures</code>, <code>measurements</code>, <code>faults</code> and <code>cleanup</code> in its receipt. Do not raise thresholds after a failure and relabel the same run as qualification. Diagnose the failure, retain meaningful failed evidence, fix the cause and rerun the complete profile. The harness resets ordinary exercises in its disposable instance and removes its namespace on exit; namespace cleanup failure makes the receipt FAIL. Never reset the working lab to repair a disposable test.</p>
+<p>The existing working deployment remains in its current access model. This profile is not permission to enable P2 on existing storage, change PINs/credentials, publish external listeners or increase replicas against a shared SoftHSM/SQLite store.</p>
+<h2 id="recorded-local-qualification">Recorded local qualification<a class="headerlink" href="#recorded-local-qualification" title="Permanent link">&para;</a></h2>
+<p>The recorded ARM64 run passed <strong>19 acceptance groups</strong>, six measured cohorts and 13 permission/outage cases. Its worst measured P99 was <strong>302 ms</strong> against the predeclared 5000 ms laboratory gate. Cleanup was observed within the 10-second gate, and pod recovery took about 33 seconds against 120 seconds. These values describe the linked source/image-bound receipt, not a capacity SLA or an improvement claim against another run.</p><nav class="pager" aria-label="Page navigation"><a href="p1-load-qualification.html"><small>Previous</small><b>P1 load &amp; failure qualification</b></a><a class="next" href="credential-verification.html"><small>Next</small><b>Credential verification</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#what-this-profile-establishes">What this profile establishes</a></li>
+<li><a href="#declared-scope-and-gates">Declared scope and gates</a></li>
+<li><a href="#failure-and-isolation-cases">Failure and isolation cases</a></li>
+<li><a href="#developer-reproduce-the-profile">Developer: reproduce the profile</a></li>
+<li><a href="#operator-interpret-results-and-recover">Operator: interpret results and recover</a></li>
+<li><a href="#recorded-local-qualification">Recorded local qualification</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

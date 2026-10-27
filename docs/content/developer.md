@@ -80,3 +80,8 @@ The [HSM evolution plan](hsm-evolution.html) proposes application identities, pa
 ## Use P2 sign-only keys
 
 The [P2 per-key guide](key-permissions.html) covers trusted logical identities, explicit application signing grants, runnable independent RSA verification, ML-DSA qualification, denial handling and cleanup. Enable it only on fresh disposable P1 stores; existing examples retain their current access model.
+
+
+## Qualify P2 under concurrent use
+
+The [P2 load/failure profile](p2-load-qualification.html) measures six RSA/ML-DSA cohorts and checks per-key access loss while other keys keep signing. Reproduce it in disposable Kubernetes storage; preserve source-bound receipts and independent verification.

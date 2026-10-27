@@ -104,7 +104,7 @@ The pinned SoftHSM backend lacks `CKA_UNIQUE_ID`. A narrow, read-only **vendor m
 
 Every exposed function/table entry remains gateway-owned. This profile allows transport/session/login/discovery, authorized metadata reads and the two signing mechanisms. Application lifecycle operations and unsupported functions fail closed. Generic import/extractability lab toggles cannot grant P2 permissions. No direct engine fallback is available to client containers.
 
-Next gates: independent review, Go/Java P2 workflows, more algorithms/permissions, larger load/failure qualification and a separately approved migration path. The historical P1 load report is not P2 performance evidence. This release does not activate P2 in the working lab.
+Next gates: independent review, Go/Java P2 workflows, more algorithms/permissions, sustained/target-environment load qualification and a separately approved migration path. The historical P1 load report is not P2 performance evidence. This release does not activate P2 in the working lab.
 
 ## Troubleshooting and cleanup
 
@@ -122,3 +122,8 @@ Stop your prototype port-forward with Ctrl-C. Remove only the disposable namespa
 ```sh
 kubectl --context "$P1_CONTEXT" delete namespace "$P1_NAMESPACE"
 ```
+
+
+## Concurrent permission qualification
+
+The [bounded P2 load/failure profile](p2-load-qualification.html) adds 1/8/32-client signing, per-key revocation/expiry/reissue/retirement, same-endpoint and peer-endpoint continuity, stale-handle denials and global outage/restart checks. Its resource envelope and evidence are separate from P1. Broader algorithms, Go/Java P2 integration, independent review and production migration remain open.

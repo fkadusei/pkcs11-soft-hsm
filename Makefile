@@ -1,4 +1,4 @@
-.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc foundation docs check test build cli external-probe reminders
+.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc qualify-p2-load foundation docs check test build cli external-probe reminders
 
 images:
 	./scripts/build-images.sh
@@ -32,6 +32,8 @@ qualify:
 	./scripts/qualify-k8s.sh
 qualify-pqc:
 	./scripts/qualify-pqc-k8s.sh
+qualify-p2-load:
+	python3 tests/qualify_key_load.py --context "$$(cat .lab/kube-context)"
 foundation:
 	./scripts/qualify-k8s.sh --foundation
 docs:

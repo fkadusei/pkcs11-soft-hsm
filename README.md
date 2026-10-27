@@ -81,7 +81,7 @@ The image build performs compilation and documentation generation in containers;
 - Enforced legacy PKCS#11 gateway with explicit unsupported entrypoints and no unwrapped fallback.
 - RSA, ECDSA/ECDH, AES-GCM/wrapping, SHA-256/384, HMAC, and random generation.
 - Token/key lifecycle, role-separated management, persistent PIN retry limits, and audit intent/completion.
-- Opt-in private P1 partitions and fresh-store P2 logical key identities, finite RSA/ML-DSA sign grants, console administration and complete cold recovery; [P2 guide](docs/content/key-permissions.md).
+- Opt-in private P1 partitions and fresh-store P2 logical key identities, finite RSA/ML-DSA sign grants, console administration and complete cold recovery; [P2 guide](docs/content/key-permissions.md) and [load/failure qualification](docs/content/p2-load-qualification.md).
 - age-encrypted quiesced backup and authenticated staged restore, preserving current management/audit state.
 - Latency, token-unavailable, session-limit, audit-outage, and restart drills.
 - Offline searchable documentation: six navigation groups, separate developer/operator paths, labs, architecture, threat model, API, decisions, evidence, and hardware migration.

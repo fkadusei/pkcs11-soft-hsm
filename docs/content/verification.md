@@ -109,3 +109,8 @@ The [declared laboratory profile](p1-load-qualification.html) covers 12 workload
 Run `python3 tests/qualify_keys.py --context kind-agent-platform` against current images. The disposable profile records `outputs/p2-qualification.json` and exercises trusted identity, independent RSA/ML-DSA signing, native bypass denials, expiry/sharing, retirement, restart, audit and complete cold recovery. CI runs the same profile. This is bounded functional evidence, not full P2 promotion or load qualification. See [P2 scope](key-permissions.html).
 
 The recorded [local P2 functional report](assets/p2-qualification.json) contains nine passing groups, scoped source digests and browser checks. CI independently reruns the profile and uploads its result for the tested commit.
+
+
+## P2 load and failure qualification
+
+Run `python3 tests/qualify_key_load.py --context YOUR_CONTEXT` for the complete [P2 laboratory profile](p2-load-qualification.html). It requires six complete measured cohorts, all permission/failure barriers, independent signature verification, runtime coverage and bounded cleanup. The local [HTML report](assets/p2-load-report.html) and [JSON receipt](assets/p2-load-report.json) record source/image identities; CI runs the same profile separately.

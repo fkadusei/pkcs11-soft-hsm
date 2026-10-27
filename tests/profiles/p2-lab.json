@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "p2-sign-only-load-lab-v1",
+  "concurrency": [1, 8, 32],
+  "workflows": ["RSA", "ML-DSA"],
+  "iterations_per_client": 10,
+  "continuity_clients": 8,
+  "continuity_iterations": 10,
+  "target_cpu_cores": 2,
+  "target_memory_bytes": 1073741824,
+  "generator_cpu_cores": 2,
+  "generator_memory_bytes": 2147483648,
+  "max_p99_native_ms": 5000,
+  "max_cohort_seconds": 180,
+  "cleanup_seconds": 10,
+  "max_cleanup_memory_growth_bytes": 67108864,
+  "max_cleanup_goroutine_growth": 8,
+  "max_mutation_ack_seconds": 30,
+  "expiry_seconds": 30,
+  "max_pod_recovery_seconds": 120,
+  "scope": "Fresh P2 sign-only-v1 stores only; 32 victim plus 8 same-endpoint and 8 peer-endpoint connections at failure barriers. Provisional lab gates declared before measurement, not a production SLA or full P2 promotion. Missing coverage, metrics, unexpected errors or post-ack success fail qualification."
+}

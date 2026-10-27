@@ -1,0 +1,1376 @@
+{
+  "version": 1,
+  "kind": "p2",
+  "profile": {
+    "version": 1,
+    "name": "p2-sign-only-load-lab-v1",
+    "concurrency": [
+      1,
+      8,
+      32
+    ],
+    "workflows": [
+      "RSA",
+      "ML-DSA"
+    ],
+    "iterations_per_client": 10,
+    "continuity_clients": 8,
+    "continuity_iterations": 10,
+    "target_cpu_cores": 2,
+    "target_memory_bytes": 1073741824,
+    "generator_cpu_cores": 2,
+    "generator_memory_bytes": 2147483648,
+    "max_p99_native_ms": 5000,
+    "max_cohort_seconds": 180,
+    "cleanup_seconds": 10,
+    "max_cleanup_memory_growth_bytes": 67108864,
+    "max_cleanup_goroutine_growth": 8,
+    "max_mutation_ack_seconds": 30,
+    "expiry_seconds": 30,
+    "max_pod_recovery_seconds": 120,
+    "scope": "Fresh P2 sign-only-v1 stores only; 32 victim plus 8 same-endpoint and 8 peer-endpoint connections at failure barriers. Provisional lab gates declared before measurement, not a production SLA or full P2 promotion. Missing coverage, metrics, unexpected errors or post-ack success fail qualification."
+  },
+  "time": "2026-10-27T18:07:47.978360+00:00",
+  "context": "kind-agent-platform",
+  "namespace": "hsm-p1-key-load-f49b90bc",
+  "source_base": "6a331250da67a1a04f0aa05dcd64655fefcde62e",
+  "working_tree_dirty": true,
+  "measurements": [
+    {
+      "workflow": "RSA",
+      "clients": 1,
+      "samples": 10,
+      "p50_native_ms": 10.364125,
+      "p95_native_ms": 14.4745,
+      "p99_native_ms": 14.4745,
+      "max_native_ms": 14.4745,
+      "wall_seconds": 0.12002879101783037,
+      "setup_seconds": 0.17410224996274337,
+      "verified_workflows_per_second": 83.31334436680689,
+      "generator_child_cpu_seconds": 0.047920000000000004,
+      "generator_maxrss_kib": 24320,
+      "target_cpu_seconds": 0.060130999999999935,
+      "sampled_memory_peak_bytes": 16359424,
+      "sampler_samples": 1,
+      "sampler_errors": 0
+    },
+    {
+      "workflow": "RSA",
+      "clients": 8,
+      "samples": 80,
+      "p50_native_ms": 55.405584,
+      "p95_native_ms": 64.655334,
+      "p99_native_ms": 71.767917,
+      "max_native_ms": 71.767917,
+      "wall_seconds": 0.6022797920159064,
+      "setup_seconds": 0.7360943760140799,
+      "verified_workflows_per_second": 132.82863058086326,
+      "generator_child_cpu_seconds": 0.421366,
+      "generator_maxrss_kib": 24332,
+      "target_cpu_seconds": 0.462194,
+      "sampled_memory_peak_bytes": 29687808,
+      "sampler_samples": 2,
+      "sampler_errors": 0
+    },
+    {
+      "workflow": "RSA",
+      "clients": 32,
+      "samples": 320,
+      "p50_native_ms": 201.032916,
+      "p95_native_ms": 280.438708,
+      "p99_native_ms": 293.30675,
+      "max_native_ms": 297.7805,
+      "wall_seconds": 2.29026670899475,
+      "setup_seconds": 3.6983357099816203,
+      "verified_workflows_per_second": 139.72171832356383,
+      "generator_child_cpu_seconds": 1.8184930000000001,
+      "generator_maxrss_kib": 24440,
+      "target_cpu_seconds": 2.1729789999999998,
+      "sampled_memory_peak_bytes": 76021760,
+      "sampler_samples": 5,
+      "sampler_errors": 0
+    },
+    {
+      "workflow": "ML-DSA",
+      "clients": 1,
+      "samples": 10,
+      "p50_native_ms": 7.292417,
+      "p95_native_ms": 10.364708,
+      "p99_native_ms": 10.364708,
+      "max_native_ms": 10.364708,
+      "wall_seconds": 0.12407966697355732,
+      "setup_seconds": 0.11211508302949369,
+      "verified_workflows_per_second": 80.59338200940775,
+      "generator_child_cpu_seconds": 0.083539,
+      "generator_maxrss_kib": 23820,
+      "target_cpu_seconds": 0.05871499999999941,
+      "sampled_memory_peak_bytes": 18817024,
+      "sampler_samples": 1,
+      "sampler_errors": 0
+    },
+    {
+      "workflow": "ML-DSA",
+      "clients": 8,
+      "samples": 80,
+      "p50_native_ms": 42.611084,
+      "p95_native_ms": 51.785,
+      "p99_native_ms": 59.889667,
+      "max_native_ms": 59.889667,
+      "wall_seconds": 0.5118337509920821,
+      "setup_seconds": 0.5162563340272754,
+      "verified_workflows_per_second": 156.30075165019272,
+      "generator_child_cpu_seconds": 0.7119770000000001,
+      "generator_maxrss_kib": 24048,
+      "target_cpu_seconds": 0.4601959999999998,
+      "sampled_memory_peak_bytes": 31195136,
+      "sampler_samples": 2,
+      "sampler_errors": 0
+    },
+    {
+      "workflow": "ML-DSA",
+      "clients": 32,
+      "samples": 320,
+      "p50_native_ms": 208.295583,
+      "p95_native_ms": 295.061167,
+      "p99_native_ms": 301.999333,
+      "max_native_ms": 305.462459,
+      "wall_seconds": 2.5201532089849934,
+      "setup_seconds": 2.4684967509820126,
+      "verified_workflows_per_second": 126.97640717203932,
+      "generator_child_cpu_seconds": 2.989596,
+      "generator_maxrss_kib": 24128,
+      "target_cpu_seconds": 2.215839000000001,
+      "sampled_memory_peak_bytes": 81973248,
+      "sampler_samples": 5,
+      "sampler_errors": 0
+    }
+  ],
+  "checks": [
+    "identical token PIN and labels do not reveal keys outside either application grant set",
+    "all six declared P2 signing cohorts independently verify and meet provisional lab gates",
+    "both algorithms reject eight lifecycle bypasses in 32 clients each, even with global import/extractability lab toggles enabled; private attributes remain unavailable",
+    "RSA per-key revocation: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "RSA revoke/reissue epoch: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "RSA expiry/reissue epoch: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "RSA in-flight delayed revocation: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "RSA logical retirement: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "ML-DSA per-key revocation: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "ML-DSA revoke/reissue epoch: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "ML-DSA expiry/reissue epoch: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "ML-DSA in-flight delayed revocation: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "ML-DSA logical retirement: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "RSA stale attribute handle: all 32 denied; unaffected same/peer endpoint keys each verify 80 post-ack signatures",
+    "per-key churn returns sessions, providers, zombies, memory and goroutines to bounded baseline",
+    "simulated audit outage denies all 32 initialized P2 operations",
+    "actual policy socket outage denies all 32 initialized P2 operations",
+    "pod recovery preserves logical IDs, references, fingerprints and retirement; fresh admission restores verified P2 signing",
+    "native signing audit is attributed to logical keys; receipt excludes private inputs"
+  ],
+  "failures": [],
+  "cleanup": [
+    {
+      "label": "initial scopes",
+      "seconds": 0.005434582941234112,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 20926464,
+        "memory_current_bytes": 13860864,
+        "memory_peak_bytes": 15933440,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 0.475213,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 12,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA-1",
+      "seconds": 0.003995999926701188,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 21581824,
+        "memory_current_bytes": 14565376,
+        "memory_peak_bytes": 17039360,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 0.604928,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 12,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA-8",
+      "seconds": 0.00422312505543232,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 22712320,
+        "memory_current_bytes": 15937536,
+        "memory_peak_bytes": 30691328,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 1.530915,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 12,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA-32",
+      "seconds": 0.003977792104706168,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24080384,
+        "memory_current_bytes": 18075648,
+        "memory_peak_bytes": 76513280,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 5.983666,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA-1",
+      "seconds": 0.0041008328553289175,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 23306240,
+        "memory_current_bytes": 17281024,
+        "memory_peak_bytes": 76513280,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 6.09867,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA-8",
+      "seconds": 0.004299916094169021,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 23543808,
+        "memory_current_bytes": 17518592,
+        "memory_peak_bytes": 76513280,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 6.982412,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA-32",
+      "seconds": 0.004167207982391119,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24985600,
+        "memory_current_bytes": 19378176,
+        "memory_peak_bytes": 82427904,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 11.230333,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "forbidden RSA",
+      "seconds": 0.0058331668842583895,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24608768,
+        "memory_current_bytes": 20049920,
+        "memory_peak_bytes": 82427904,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 13.923703,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "forbidden ML-DSA",
+      "seconds": 0.0061851670034229755,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24977408,
+        "memory_current_bytes": 20639744,
+        "memory_peak_bytes": 82427904,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 16.417919,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA per-key revocation",
+      "seconds": 0.00777475000359118,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24563712,
+        "memory_current_bytes": 21090304,
+        "memory_peak_bytes": 104452096,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 21.472743,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA revoke/reissue epoch",
+      "seconds": 0.005156167084351182,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24526848,
+        "memory_current_bytes": 21749760,
+        "memory_peak_bytes": 105164800,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 26.377704,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA expiry/reissue epoch",
+      "seconds": 0.006407041801139712,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24903680,
+        "memory_current_bytes": 23064576,
+        "memory_peak_bytes": 105852928,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 31.855398,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA in-flight delayed revocation",
+      "seconds": 0.0052614170126616955,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24358912,
+        "memory_current_bytes": 23379968,
+        "memory_peak_bytes": 106852352,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 36.825881,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA logical retirement",
+      "seconds": 0.007223917171359062,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24330240,
+        "memory_current_bytes": 24604672,
+        "memory_peak_bytes": 107872256,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 42.077218,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA per-key revocation",
+      "seconds": 0.004458667011931539,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24662016,
+        "memory_current_bytes": 25657344,
+        "memory_peak_bytes": 109965312,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 47.186987,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA revoke/reissue epoch",
+      "seconds": 0.004752958193421364,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24821760,
+        "memory_current_bytes": 26247168,
+        "memory_peak_bytes": 110571520,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 52.238318,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA expiry/reissue epoch",
+      "seconds": 0.004625957924872637,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24645632,
+        "memory_current_bytes": 26968064,
+        "memory_peak_bytes": 111726592,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 57.491665,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA in-flight delayed revocation",
+      "seconds": 0.004618459148332477,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24682496,
+        "memory_current_bytes": 28139520,
+        "memory_peak_bytes": 112193536,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 62.432079,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "ML-DSA logical retirement",
+      "seconds": 0.005857666954398155,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24383488,
+        "memory_current_bytes": 28549120,
+        "memory_peak_bytes": 113467392,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 67.37445,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "RSA stale attribute handle",
+      "seconds": 0.004011667100712657,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24543232,
+        "memory_current_bytes": 30203904,
+        "memory_peak_bytes": 114765824,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 72.385773,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "per-key-failures",
+      "seconds": 0.005945042008534074,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 24248320,
+        "memory_current_bytes": 29192192,
+        "memory_peak_bytes": 114765824,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 72.516104,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "simulated audit outage",
+      "seconds": 0.004574374994263053,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 25051136,
+        "memory_current_bytes": 30457856,
+        "memory_peak_bytes": 114765824,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 75.049701,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 13,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 51,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 52,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "post-recovery",
+      "seconds": 0.008883582893759012,
+      "metrics": {
+        "version": 1,
+        "os": "linux",
+        "architecture": "arm64",
+        "go_version": "go1.27.1",
+        "goroutines": 11,
+        "processes": 3,
+        "zombies": 0,
+        "summed_rss_bytes": 22876160,
+        "memory_current_bytes": 14422016,
+        "memory_peak_bytes": 17580032,
+        "memory_limit_bytes": 1073741824,
+        "cpu_seconds": 0.332592,
+        "cpu_limit_cores": 2,
+        "cgroup_pids_current": 12,
+        "metric_coverage": "container-cgroup-v2",
+        "active_calls": 0,
+        "pending_open": 0,
+        "sessions": 0,
+        "session_processes": 0,
+        "policy_ready": true,
+        "workers": [
+          {
+            "application": "loader",
+            "pid": 18,
+            "live_processes": 1,
+            "zombies": 0
+          },
+          {
+            "application": "peer",
+            "pid": 20,
+            "live_processes": 1,
+            "zombies": 0
+          }
+        ]
+      }
+    }
+  ],
+  "faults": [
+    {
+      "workflow": "RSA",
+      "case": "per-key revocation",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.010075541911646724,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "RSA",
+      "case": "revoke/reissue epoch",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.013072708155959845,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "RSA",
+      "case": "expiry/reissue epoch",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 24.19899620790966,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "RSA",
+      "case": "in-flight delayed revocation",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.004482208983972669,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": true
+    },
+    {
+      "workflow": "RSA",
+      "case": "logical retirement",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.006650417111814022,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "per-key revocation",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.005928749917075038,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "revoke/reissue epoch",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.014742207946255803,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "expiry/reissue epoch",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 24.140763000119478,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "in-flight delayed revocation",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.004898207960650325,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": true
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "logical retirement",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.006949458038434386,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "RSA",
+      "case": "stale attribute handle",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        27
+      ],
+      "acknowledgement_seconds": 0.004632457857951522,
+      "same_endpoint_post_ack_verified": 80,
+      "peer_endpoint_post_ack_verified": 80,
+      "pre_ack_verified_per_endpoint": 8,
+      "inflight_policy_barrier": false
+    },
+    {
+      "workflow": "RSA",
+      "case": "simulated audit outage",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        48
+      ],
+      "acknowledgement_seconds": 0.0055944169871509075,
+      "global_outage": true
+    },
+    {
+      "workflow": "RSA",
+      "case": "actual policy socket outage",
+      "clients": 32,
+      "post_ack_successes": 0,
+      "return_values": [
+        48
+      ],
+      "acknowledgement_seconds": 0.0909806250128895,
+      "global_outage": true
+    }
+  ],
+  "working_lab_mutated": false,
+  "verdict": "PASS",
+  "profile_sha256": "cabf8ab490f1fb51608f2daa051e5d4677232e8154a1b0fd4f53604e4e0dd9fd",
+  "source_file_sha256": {
+    "internal/control/backup.go": "sha256:6920fa57511f6e455ebfd8a53af0748881298b7722011f4cfe209bfdc773f49f",
+    "internal/control/commands.go": "sha256:27686d540cc02a86b70017c6de03c6f67a53e31aba9c2b440f45b460f16e17b2",
+    "internal/control/control_test.go": "sha256:da8cf1b3799ddb26b3580e9fd04191502f90ca49569102386c189b2867c77bc5",
+    "internal/control/credentials.go": "sha256:3cc85f8e76533f1344509f41089f6040486637a78d2f2b036a15d82a1bcda5f7",
+    "internal/control/credentials_http.go": "sha256:3748324619862880b69f37e2d3dd43e318c2479f13e0dd378cd50938d262ec12",
+    "internal/control/credentials_test.go": "sha256:7305c4ce931ec16b4fffa2080680669d6355bef987c2324cc86e371d440b4ff2",
+    "internal/control/gateway.go": "sha256:2919a41ffaec852712fd5245337833c4796f68757d359e1db763c60212d320c2",
+    "internal/control/http.go": "sha256:e05755892211564f278dfda21de0d17e6224940aadc685d47e21aa10028368e6",
+    "internal/control/key_policy.go": "sha256:fa9f05bb40a2bd968ea01f4e3c044bcf8edbe8ec981665ec01a834d14074cda0",
+    "internal/control/key_policy_test.go": "sha256:0b5fb9b1b70cf3f728f9b64254e9bd2ea22435edbc763b25f759858a835ee1ef",
+    "internal/control/membership.go": "sha256:04d8ecea1f18d9f10ce7332cb96fd39dd9bde54a3a0c422a7cc855c2e65dd5e8",
+    "internal/control/membership_test.go": "sha256:61fbeeda3978c0296ccf9b9c248477439726336374a3cfe48ea303b7f4f9387d",
+    "internal/control/partitions.go": "sha256:251d4ef90f270fe00132ca5c0132ac8df2a4f9724ca01fe1122e776340758067",
+    "internal/control/partitions_linux_test.go": "sha256:67390441fbf6c7ee847b88ead26e32e629e70f49f88444d4cd07d05d26164dcc",
+    "internal/control/partitions_test.go": "sha256:7f8bcb95cb63c5b76d0b66e55db08e58a9a0df5fbba8e5ab2a73dc14a473aab1",
+    "internal/control/peer_linux.go": "sha256:94a421cedf123ba366c57f055c16d75c0262a371965ce8c1041ad263c79ab6c8",
+    "internal/control/peer_other.go": "sha256:ebd86de96030ecac7df385373bfa4f058f892e22e4729a03bb4ee8af811b1a46",
+    "internal/control/platform.go": "sha256:9bb1310800481b7a202a4b46905d942e97f71e370529bea40e97a2ac92c58a0d",
+    "internal/control/platform_activate_darwin.go": "sha256:0b315b6bcff201ca6bc93356a245e23f954a9685ec2c38b89736315d59b4eff0",
+    "internal/control/platform_activate_linux.go": "sha256:4042452120841f9bf7ac6d144a1ea69928506cf0686aa661cebbdb3d6accb98c",
+    "internal/control/platform_activate_other.go": "sha256:9210ea7c3a87bdef482780f48ed89be79705c70f3efdae5e495efd2a3de67392",
+    "internal/control/platform_restore.go": "sha256:d52a02d22b4d199475a2e83b3b1f984f8df7ec00101eff546a1c3b6da7d40292",
+    "internal/control/platform_test.go": "sha256:3fc2ef815067baeafc269ccf8759204bbaec6cadce090d89ee2f5e7e29bdd063",
+    "internal/control/policy.go": "sha256:8a6c74adf0788ee215b5bed6fc3ef4cf7c9571f9dd670455e3239c8da019148b",
+    "internal/control/policy_linux_test.go": "sha256:226a86a026d9269e465d3c7d1e9135814995ba27fd130b91fb1019ab6b3722f8",
+    "internal/control/probe.go": "sha256:466315cd0cb3b34549a0b3b9db8f12a0c392bcb6bf63251640f7416014637fba",
+    "internal/control/probe_test.go": "sha256:82f050b80497ae7d726312a7c95c4977b92487000386fc35e73b1f7c44fb31b5",
+    "internal/control/reaper_linux.go": "sha256:a8cd4d79d3f919e5fca007468e2b74ce8dbbe314b438fd5d418c443b5b85130c",
+    "internal/control/reaper_other.go": "sha256:63c1fcb9ce95234e73ad40c136fd038ddf0999b53ffc40a0921eed566d4c3b1b",
+    "internal/control/recovery.go": "sha256:1c3437146cb99bde6b8f8d8c43ab10cab1bfee058553a09d517e82d4558c9008",
+    "internal/control/reminders.go": "sha256:3791e8a0575ebcd4b34f6a58c5b5d99a2a556d352b8fadaa2749e501b23a3401",
+    "internal/control/reminders_test.go": "sha256:231d17570f68ff54dce0dc4dd9cdd8783429c262cb39cf7b22b407a7c2a0ea04",
+    "internal/control/runtime.go": "sha256:f4d83e5a76135d77823310917bb8ae6d82af56db28973ab845c236deca6a3644",
+    "internal/control/runtime_linux.go": "sha256:926056e1d283283fa7c872b60451b182ba8a173c71f8748f82246e696e95389c",
+    "internal/control/runtime_linux_test.go": "sha256:e1e614ec68779853625c712c091104ed460d6462a3695d613ffd761e0a45069a",
+    "internal/control/runtime_other.go": "sha256:d255a86f46e1adf81416f4c0c09e597cb558270b8ce54d960c4cb77089f4e3fd",
+    "internal/control/runtime_test.go": "sha256:2c8e66ae45c65c3139ed8fda883614098206e4c1249568c4cb2fd1785073d87b",
+    "internal/control/store.go": "sha256:5b833cb3522daaebf4806b5553300d142858c4c9c6336493708fe8e7a9106b47",
+    "cmd/hsm-server/main.go": "sha256:b6a3f35e1cbbe8b01f920b4da487158d63cb0d91907c47b83894d494f644a2d2",
+    "internal/p11/worker.go": "sha256:25e13ff4869bb64fca525573867e9e018c07b683ce52899dd16c9dc86d087275",
+    "gateway/gateway.c": "sha256:887102dbb89f0829bbcde57ffbb577796569916ed1eca6153e72b1e262a0930b",
+    "gateway/wrappers.inc": "sha256:b99d65a30510570ed5536c4eff9fa97cb3695e52b2ff6dba3e421a42d3a18364",
+    "scripts/generate_gateway.py": "sha256:2d1b2b044017d09c8c6b06927732cdf1b8a4a56024cc3647e39de063fd42c9b7",
+    "scripts/patch_softhsm_object_ref.py": "sha256:1c66fa281aaa9702e214639efdd4bb3d6f77d1ef71d5231ea29e29064cabb7f0",
+    "scripts/partition_lab.py": "sha256:7c1e639eb7b27b15e17ebd990e4cff4c77b1c87d0c7fd8a6217bc50b75960658",
+    "Dockerfile": "sha256:2b7e31d06c32b50f9614773e1eadd78acc9196e17804bd901d353d328c8053f0",
+    "go.mod": "sha256:ab9a24c85b33c2d232ed52ce5ccaa28e6d4ce497497af1651050bec33a91c3ae",
+    "go.sum": "sha256:838cb546a92752dffa0b3627d1e084edf0561fb79ec5000aa8c3a2c8328f0206",
+    "deploy/versions.env": "sha256:4547ab4c2736cab320158f1ecc14ea784636e5cdd31ddb323aa3bb51715b3a4c",
+    "tests/key_load_client.py": "sha256:a69f4929c09ed27dfc1ca241780ae813c1f35e07bae5ff3177055215d8d60a3f",
+    "tests/load_client.py": "sha256:399a83f4c6ccd5d17e75a584b411394c473f3bdd4d9b19245e7b69a1e16f1934",
+    "tests/qualify_key_load.py": "sha256:790443fb7de0dc80a159f44e4ea38d64aaff3df5dc4342014c481e1a61dcfd63",
+    "tests/qualify_load.py": "sha256:a1fe72d3b194c081312403dda72e18dcba5dd65dffc9f3795c62512f8db157cf",
+    "examples/pqc/p11.py": "sha256:0662036f686127e07e150f77c02dae2c26c68bb124dd9c05f961f021f08aa8bf",
+    "examples/pqc/demo.py": "sha256:60ebde0a3e1a35c921c9ff8dda10fd1f196cdcc5db5c100b62aadab7dc277822",
+    "tests/profiles/p2-lab.json": "sha256:cabf8ab490f1fb51608f2daa051e5d4677232e8154a1b0fd4f53604e4e0dd9fd"
+  },
+  "container_images": {
+    "client": "sha256:8b8714d3961ede47f8ad9f51264273470a1229f8f237200baa065f7b770ab060",
+    "client-other": "sha256:8b8714d3961ede47f8ad9f51264273470a1229f8f237200baa065f7b770ab060",
+    "hsm": "docker.io/library/import-2026-10-27@sha256:40dd150a9580a1564aa3f64fc5f32b27e27d0ec3b57ebc919c8d8adb259804cc"
+  },
+  "baseline": {
+    "version": 1,
+    "os": "linux",
+    "architecture": "arm64",
+    "go_version": "go1.27.1",
+    "goroutines": 11,
+    "processes": 3,
+    "zombies": 0,
+    "summed_rss_bytes": 20926464,
+    "memory_current_bytes": 13623296,
+    "memory_peak_bytes": 15933440,
+    "memory_limit_bytes": 1073741824,
+    "cpu_seconds": 0.476456,
+    "cpu_limit_cores": 2,
+    "cgroup_pids_current": 12,
+    "metric_coverage": "container-cgroup-v2",
+    "active_calls": 0,
+    "pending_open": 0,
+    "sessions": 0,
+    "session_processes": 0,
+    "policy_ready": true,
+    "workers": [
+      {
+        "application": "loader",
+        "pid": 51,
+        "live_processes": 1,
+        "zombies": 0
+      },
+      {
+        "application": "peer",
+        "pid": 52,
+        "live_processes": 1,
+        "zombies": 0
+      }
+    ]
+  },
+  "openssl": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
+  "pod_recovery_seconds": 32.930974582908675,
+  "logical_keys_preserved": 6,
+  "retired_keys_preserved": 2
+}

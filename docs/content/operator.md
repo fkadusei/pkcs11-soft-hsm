@@ -82,3 +82,8 @@ Continue the current local, single-instance workflow. The [roadmap](roadmap.html
 ## Operate the P2 prototype
 
 Use [P2 per-key signing access](key-permissions.html) for fresh-store provisioning, owner/grant administration in the console, expiry/revocation, retirement and full cold recovery. The working lab remains in its current mode; no migration or PIN change is performed.
+
+
+## P2 permission failures under load
+
+Use [P2 load and permission-failure qualification](p2-load-qualification.html) for acknowledgement barriers, unaffected-key continuity, lifecycle denials, global outages, cleanup and restart evidence. It has its own declared resource envelope and does not migrate the working lab.

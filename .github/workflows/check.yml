@@ -35,6 +35,7 @@ jobs:
       - run: python3 tests/qualify_keys.py --context kind-hsm-ci
       - run: python3 tests/qualify_membership.py --context kind-hsm-ci
       - run: python3 tests/qualify_load.py --context kind-hsm-ci
+      - run: python3 tests/qualify_key_load.py --context kind-hsm-ci
       - run: make stop
         if: always()
       - uses: actions/upload-artifact@v4
