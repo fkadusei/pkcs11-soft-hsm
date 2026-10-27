@@ -17,7 +17,7 @@ static CK_FUNCTION_LIST_3_2_PTR backend32;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static void *engine;
 static int initialized;
-typedef struct Operation { CK_SESSION_HANDLE session; CK_MECHANISM_TYPE mechanism[5]; struct Operation *next; } Operation;
+typedef struct Operation { CK_SESSION_HANDLE session; CK_MECHANISM_TYPE mechanism[5]; char sign_ref[257]; char sign_epoch[65]; struct Operation *next; } Operation;
 static Operation *operations;
 static int family(const char *fn) {
   if(!strncmp(fn,"C_Encrypt",9))return 0;
@@ -41,7 +41,7 @@ static int remember_mechanism(const char *fn,CK_SESSION_HANDLE session,CK_MECHAN
 static void forget_session(CK_SESSION_HANDLE session,int all) {
   Operation **p=&operations;while(*p){if(all||(*p)->session==session){Operation *old=*p;*p=old->next;free(old);}else p=&(*p)->next;}
 }
-typedef struct { int fd; int extractable; int imports; int locked; CK_MECHANISM_TYPE mechanisms[128]; size_t count; } Lease;
+typedef struct { char key_epoch[65]; int fd; int extractable; int imports; int locked; CK_MECHANISM_TYPE mechanisms[128]; size_t count; } Lease;
 
 static int allowed_mechanism(Lease *lease, CK_MECHANISM_TYPE mechanism) {
   for (size_t i=0; i<lease->count; i++) if (lease->mechanisms[i]==mechanism) return 1;
@@ -101,8 +101,19 @@ static int send_json(int fd, cJSON *msg) {
   return send(fd, "\n", 1, MSG_NOSIGNAL) == 1;
 }
 
+#define CKA_HSM_BACKEND_REF (CKA_VENDOR_DEFINED + 0x48534d01UL)
+static int key_policy_enabled(void){const char *mode=getenv("HSM_KEY_POLICY");return mode&&*mode;}
+static Operation *operation_context(CK_SESSION_HANDLE session){for(Operation *p=operations;p;p=p->next)if(p->session==session)return p;return NULL;}
+static CK_RV backend_reference(CK_SESSION_HANDLE session,CK_OBJECT_HANDLE object,char output[257],CK_OBJECT_CLASS *klass){
+  unsigned char reference[128];CK_ATTRIBUTE attributes[2]={{CKA_HSM_BACKEND_REF,reference,sizeof(reference)},{CKA_CLASS,klass,sizeof(*klass)}};
+  /* The private backend extension deliberately accepts one attribute per call. */
+  CK_RV rv=backend->C_GetAttributeValue(session,object,attributes,1);if(rv!=CKR_OK)return rv;
+  if(attributes[0].ulValueLen==0||attributes[0].ulValueLen>128)return CKR_ATTRIBUTE_TYPE_INVALID;
+  rv=backend->C_GetAttributeValue(session,object,&attributes[1],1);if(rv!=CKR_OK)return rv;
+  static const char hex[]="0123456789abcdef";for(CK_ULONG i=0;i<attributes[0].ulValueLen;i++){output[2*i]=hex[reference[i]>>4];output[2*i+1]=hex[reference[i]&15];}output[2*attributes[0].ulValueLen]=0;return CKR_OK;
+}
 static CK_RV begin_call(const char *fn, CK_SLOT_ID slot, CK_SESSION_HANDLE session,
-                        CK_MECHANISM_TYPE mechanism, long user_type, Lease *lease) {
+                        CK_MECHANISM_TYPE mechanism, long user_type, Lease *lease, CK_OBJECT_HANDLE object) {
   memset(lease,0,sizeof(*lease)); lease->fd = -1;
   const char *path = getenv("HSM_POLICY_SOCKET");
   if (!path || strlen(path) >= sizeof(((struct sockaddr_un*)0)->sun_path)) return CKR_DEVICE_ERROR;
@@ -141,11 +152,22 @@ static CK_RV begin_call(const char *fn, CK_SLOT_ID slot, CK_SESSION_HANDLE sessi
     cJSON_AddStringToObject(msg,"principal_hash",hash?hash:"");
     cJSON_AddNumberToObject(msg,"principal_generation",generation?strtoll(generation,NULL,10):0);
   }
+  if(key_policy_enabled()){
+    char reference[257]="";CK_OBJECT_CLASS klass=CKO_VENDOR_DEFINED;CK_RV object_error=CKR_OK;
+    const char *epoch="";
+    if(object!=CK_INVALID_HANDLE){object_error=backend_reference(session,object,reference,&klass);}
+    else if(family(fn)==2){Operation *context=operation_context(session);if(context){strcpy(reference,context->sign_ref);epoch=context->sign_epoch;klass=CKO_PRIVATE_KEY;}}
+    cJSON_AddStringToObject(msg,"key_policy",getenv("HSM_KEY_POLICY"));
+    cJSON_AddStringToObject(msg,"object_ref",reference);cJSON_AddNumberToObject(msg,"object_class",klass);cJSON_AddNumberToObject(msg,"object_error",object_error);cJSON_AddStringToObject(msg,"key_epoch",epoch);
+    const char *id=getenv("HSM_KEY_PROVISION_ID"),*nonce=getenv("HSM_KEY_PROVISION_NONCE");
+    cJSON_AddStringToObject(msg,"provision_id",id?id:"");cJSON_AddStringToObject(msg,"provision_nonce",nonce?nonce:"");
+  }
   int sent = send_json(fd, msg); cJSON_Delete(msg);
   cJSON *reply = sent ? receive_json(fd) : NULL;
   cJSON *rv = reply ? cJSON_GetObjectItem(reply, "rv") : NULL;
   CK_RV result = cJSON_IsNumber(rv) ? (CK_RV)rv->valuedouble : CKR_DEVICE_ERROR;
   if (result == CKR_OK) {
+    cJSON *epoch=cJSON_GetObjectItem(reply,"key_epoch");if(cJSON_IsString(epoch)&&strlen(epoch->valuestring)==64)strcpy(lease->key_epoch,epoch->valuestring);
     lease->extractable = cJSON_IsTrue(cJSON_GetObjectItem(reply, "allow_extractable"));
     lease->imports = cJSON_IsTrue(cJSON_GetObjectItem(reply, "allow_import"));
     lease->locked = cJSON_IsTrue(cJSON_GetObjectItem(reply, "locked"));
@@ -293,5 +315,17 @@ static CK_RV list_mechanisms(CK_SLOT_ID slot, CK_MECHANISM_TYPE_PTR output, CK_U
   free(items);return rv;
 }
 
+static CK_RV remember_sign_key(CK_SESSION_HANDLE session,CK_OBJECT_HANDLE key,Lease *lease){
+ if(!key_policy_enabled())return CKR_OK;Operation *context=operation_context(session);if(!context)return CKR_HOST_MEMORY;CK_OBJECT_CLASS klass;
+ CK_RV rv=backend_reference(session,key,context->sign_ref,&klass);if(rv!=CKR_OK)return rv;strcpy(context->sign_epoch,lease->key_epoch);return CKR_OK;
+}
+static CK_RV p2_find_objects(CK_SESSION_HANDLE session,CK_OBJECT_HANDLE_PTR output,CK_ULONG capacity,CK_ULONG_PTR count){
+ if(!count||capacity>4096||(capacity&&!output))return CKR_ARGUMENTS_BAD;*count=0;
+ while(*count<capacity){CK_OBJECT_HANDLE found[32];CK_ULONG n=0;CK_ULONG wanted=capacity-*count;if(wanted>32)wanted=32;
+  CK_RV rv=backend->C_FindObjects(session,found,wanted,&n);if(rv!=CKR_OK)return rv;if(n==0)return CKR_OK;
+  for(CK_ULONG i=0;i<n;i++){Lease check;CK_RV allowed=begin_call("C_P2Discover",session_slot(session),session,(CK_MECHANISM_TYPE)-1,-1,&check,found[i]);if(allowed==CKR_OK){allowed=finish_call(&check,CKR_OK,0,0);if(allowed!=CKR_OK)return allowed;output[(*count)++]=found[i];}else if(allowed!=CKR_ACTION_PROHIBITED)return allowed;}
+ }
+ return CKR_OK;
+}
 /* Generated, typed wrappers cover every legacy function-table entry. */
 #include "wrappers.inc"

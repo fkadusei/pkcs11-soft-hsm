@@ -28,8 +28,16 @@ type Call struct {
 	PrincipalRole       string `json:"principal_role"`
 	PrincipalHash       string `json:"principal_hash"`
 	PrincipalGeneration int64  `json:"principal_generation"`
+	KeyPolicy           string `json:"key_policy"`
+	ObjectRef           string `json:"object_ref"`
+	ObjectClass         uint64 `json:"object_class"`
+	ObjectError         uint64 `json:"object_error"`
+	KeyEpoch            string `json:"key_epoch"`
+	ProvisionID         string `json:"provision_id"`
+	ProvisionNonce      string `json:"provision_nonce"`
 }
 type Reply struct {
+	KeyEpoch         string   `json:"key_epoch,omitempty"`
 	RV               uint64   `json:"rv"`
 	AllowExtractable bool     `json:"allow_extractable"`
 	AllowImport      bool     `json:"allow_import"`
@@ -72,6 +80,9 @@ func (s *Store) ServePolicy(path string) (net.Listener, error) {
 func (s *Store) decide(c Call) (uint64, string) {
 	if s.partition != nil && !s.partition.authorize(c) {
 		return pkcs11.CKR_ACTION_PROHIBITED, "application admission denied"
+	}
+	if rv, reason, _ := s.keyDecision(c); rv != 0 {
+		return rv, reason
 	}
 	if s.quiesced {
 		return pkcs11.CKR_DEVICE_ERROR, "maintenance barrier"
@@ -148,18 +159,22 @@ func (s *Store) policyConnection(conn net.Conn) {
 	rv, reason := s.decide(c)
 	actor := c.Caller + ":" + strconv.Itoa(c.PID)
 	if s.partition != nil {
-		if rv == pkcs11.CKR_ACTION_PROHIBITED {
+		if !s.partition.authorize(c) {
 			actor = "partition:" + s.partition.ID + ":unverified"
 		} else {
 			actor = s.partition.actor(c)
 		}
 	}
 	id, auditErr := s.Intent(actor, c.Function, c.Token, c.Mechanism)
+	if auditErr == nil {
+		auditErr = s.keyAudit(id, c)
+	}
 	if auditErr != nil {
 		rv = pkcs11.CKR_DEVICE_ERROR
 		reason = "audit intent unavailable"
 	}
-	reply := Reply{RV: rv, AllowExtractable: s.Policy.AllowExtractable, AllowImport: s.Policy.AllowImport, Mechanisms: append([]uint64(nil), s.Policy.Mechanisms...)}
+	initialKeyEpoch := s.keyEpoch(c)
+	reply := Reply{KeyEpoch: initialKeyEpoch, RV: rv, AllowExtractable: s.Policy.AllowExtractable, AllowImport: s.Policy.AllowImport, Mechanisms: s.p2FunctionMechanisms(c, append([]uint64(nil), s.Policy.Mechanisms...))}
 	if c.Function == "C_GetTokenInfo" {
 		var n int
 		if s.DB.QueryRow("SELECT failures FROM lockouts WHERE token=? AND user_type=1", c.Token).Scan(&n) == nil {
@@ -192,7 +207,8 @@ func (s *Store) policyConnection(conn net.Conn) {
 		time.Sleep(time.Duration(delay) * time.Millisecond)
 	}
 	// Recheck after injected latency: revocation must not turn a delayed lease into permission.
-	if s.partition != nil && !s.partition.authorize(c) {
+	keyRV, _, currentKeyEpoch := s.keyDecision(c)
+	if keyRV != 0 || currentKeyEpoch != initialKeyEpoch || s.partition != nil && !s.partition.authorize(c) {
 		_ = s.Complete(id, "denied", pkcs11.CKR_ACTION_PROHIBITED, "application authority lost before execution")
 		_ = json.NewEncoder(conn).Encode(Reply{RV: pkcs11.CKR_ACTION_PROHIBITED})
 		return
@@ -247,7 +263,8 @@ func (s *Store) policyConnection(conn net.Conn) {
 			delete(s.sessionBirth, c.PID)
 		}
 	}
-	authorityLost := s.partition != nil && !s.partition.authorize(c)
+	keyRV, _, currentKeyEpoch = s.keyDecision(c)
+	authorityLost := keyRV != 0 || currentKeyEpoch != initialKeyEpoch || s.partition != nil && !s.partition.authorize(c)
 	completionReason := ""
 	if authorityLost {
 		completionReason = "application authority lost during execution; result withheld; inspect actual outcome"

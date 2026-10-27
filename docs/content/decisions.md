@@ -53,3 +53,8 @@ Use staged credential issuance with a 15-minute activation window, default 90-da
 Secure external-system access is a product goal, with separate management and cryptographic contracts. Preserve loopback by default. Harden and qualify an external management deployment; decide independently whether native crypto transport or optional narrow HTTPS crypto operations meet the application requirements. Existing OpenAPI stays an inventory of current routes.
 
 Adopt incrementally: test in disposable state, preserve the working store as restricted legacy state during approved migration, retain current authority/audit/lockout/reminder data, and define rollback before expansion. Each milestone includes synchronized guides, labs, diagrams, limits and evidence. No current keys, PINs, credentials, permissions or listener bindings are changed by this planning decision.
+
+
+## P2: immutable store binding and fail-closed signing
+
+The current backend does not implement standard `CKA_UNIQUE_ID`. P2 binds server-owned logical identities to read-only store-assigned file-object references through an explicit vendor extension. Mutable `CKA_ID`/labels and persisted handles are never authority. Fresh-store-only provisioning avoids unsafe enrollment; non-signing lifecycle operations are denied and retirement preserves objects. Full cold recovery keeps registry and objects together and revokes historical grants. See [the P2 guide](key-permissions.html).

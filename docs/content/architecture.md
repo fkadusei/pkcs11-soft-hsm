@@ -48,3 +48,8 @@ The shared probe API performs discovery and object-metadata reads through isolat
 ## Planned architecture is separate
 
 The diagram above describes the implementation. The [planned authority flow](hsm-evolution.html#planned-authority-flow) is a separate, explicitly undelivered view: authenticated application admission, partition/key scopes, approval policy and independent audit witnessing. The preferred partition/worker direction needs a transport and privilege-boundary prototype. Do not read it as evidence that native callers already carry individual management identities.
+
+
+## Opt-in P2 key authority
+
+In a fresh private P1 partition, `HSM_KEY_POLICY=sign-only-v1` adds a logical-key registry and grants in the same authority database. The trusted management worker provisions immutable sensitive/non-extractable signing pairs and binds their engine-assigned file references to server-generated logical IDs. The C gateway resolves each object handle through the read-only `file-object-ref-v1` backend extension before policy authorization. No durable PKCS#11 handles, client selectors or labels confer authority. Per-call grant checks and captured initialization epochs enforce revocation/expiry; lifecycle calls default deny. Full cold recovery preserves registry and objects together while revoking historical authority. See [P2 scope, deployment and evidence](key-permissions.html).

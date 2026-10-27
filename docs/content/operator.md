@@ -77,3 +77,8 @@ Use [PIN and credential reminders](reminders.html) for a personal 30-day rotatio
 ## Operate the current lab during planning
 
 Continue the current local, single-instance workflow. The [roadmap](roadmap.html) does not authorize publishing the listener, raising replicas, resetting storage or changing existing PINs/credentials. Before future rollout, verify separate recovery of engine and management state, test candidates in disposable storage, retain a restricted legacy partition and agree a rollback/reconnection procedure. [External exposure](hsm-evolution.html#secure-external-access-gate) is opt-in only after its controls pass qualification.
+
+
+## Operate the P2 prototype
+
+Use [P2 per-key signing access](key-permissions.html) for fresh-store provisioning, owner/grant administration in the console, expiry/revocation, retirement and full cold recovery. The working lab remains in its current mode; no migration or PIN change is performed.

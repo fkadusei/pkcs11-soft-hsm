@@ -7,6 +7,8 @@ root=Path(__file__).resolve().parents[1]
 source=(root/'internal/control/http.go').read_text()
 routes=re.findall(r's\.route\(mux,\s*"(GET|POST|PUT|DELETE) ([^"]+)",\s*"([^"]+)"',source)
 shapes={
+ '/api/v1/key-policy/keys':{'token':'string','pin':'string','owner':'string','algorithm':'string','label':'string'},
+ '/api/v1/key-policy/keys/{id}/grants/{application}':{'ttl_seconds':'integer'},
  '/api/v1/partition/members/{name}':{'ttl_seconds':'integer'},
  '/api/v1/partition/assignments/{name}':{'owner':'string','ttl_seconds':'integer'},
  '/api/v1/applications':{'name':'string','ttl_seconds':'integer'},
@@ -42,7 +44,7 @@ for method,path,permission in routes:
   for name in ('pin','so_pin','new_pin','identity'):
    if name in props:props[name]['writeOnly']=True
   op['requestBody']={'required':True,'content':{'application/json':{'schema':{'type':'object','additionalProperties':False,'properties':props}}}}
- if method=='POST' and path in ('/api/v1/identities','/api/v1/applications'):op['responses']['201']={'description':'Created resource; identity credentials are returned only for identity creation'};op['responses'].pop('200')
+ if method=='POST' and path in ('/api/v1/identities','/api/v1/applications','/api/v1/key-policy/keys'):op['responses']['201']={'description':'Created resource; identity credentials are returned only for identity creation'};op['responses'].pop('200')
  spec['paths'].setdefault(path,{})[method.lower()]=op
 # Experimental admission is opt-in and partition-local; the default profile returns 404.
 for method in ('get','post'):
@@ -76,6 +78,26 @@ spec['components']['schemas']={
  'ProbeUsage':obj({'through_audit_id':integer,'retained_records':integer,'first_record_at':string,'last_record_at':string,'entries':arr(ref('ProbeUsageEntry'))},('through_audit_id','retained_records','first_record_at','last_record_at','entries')),
  'ProbeReport':obj({'version':integer,'generated_at':string,'engine':string,'tokens':arr(ref('ProbeToken')),'policy_mechanisms':arr(ref('ProbeMechanism')),'key_types':arr(ref('ProbeKeyCount')),'usage':ref('ProbeUsage'),'notes':arr(string)},('version','generated_at','engine','tokens','policy_mechanisms','key_types','usage','notes')),
 }
+spec['components']['schemas'].update({
+ 'LogicalKey':obj({**{name:string for name in ('id','token','owner','algorithm','object_id','label','state','public_fingerprint')},'version':integer,'created_at':integer,'can_manage':boolean},('id','token','owner','algorithm','object_id','label','state','public_fingerprint','version','created_at','can_manage')),
+ 'KeySignGrant':obj({'key_id':string,'application':string,'subject':string,'generation':integer,'expires_at':integer,'revoked_at':{'type':['integer','null']},'state':string},('key_id','application','subject','generation','expires_at','revoked_at','state')),
+})
+for path,method,code,schema in [
+ ('/api/v1/key-policy/keys','get','200',arr(ref('LogicalKey'))),
+ ('/api/v1/key-policy/keys','post','201',ref('LogicalKey')),
+ ('/api/v1/key-policy/keys/{id}/grants','get','200',arr(ref('KeySignGrant'))),
+ ('/api/v1/key-policy/keys/{id}/grants/{application}','put','200',ref('KeySignGrant'))]:
+ spec['paths'][path][method]['responses'][code]={'description':'Experimental P2 sign-only profile; see per-key guide for authority and recovery boundaries.','content':{'application/json':{'schema':schema}}}
+for path,methods in spec['paths'].items():
+ if path.startswith('/api/v1/key-policy'):
+  for op in methods.values():
+   op['description']+=' Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.'
+   op['responses']['404']={'description':'P2 disabled (mode endpoint instead returns enabled=false)'}
+create=spec['paths']['/api/v1/key-policy/keys']['post']['requestBody']['content']['application/json']['schema']
+create['required']=['token','pin','owner','algorithm','label'];create['properties']['algorithm']['enum']=['RSA','ML-DSA']
+create['properties']['label'].update({'minLength':1,'maxLength':128})
+grant=spec['paths']['/api/v1/key-policy/keys/{id}/grants/{application}']['put']['requestBody']['content']['application/json']['schema']
+grant['required']=['ttl_seconds'];grant['properties']['ttl_seconds'].update({'minimum':1,'maximum':86400})
 for method in ('get','post'):
  spec['paths']['/api/v1/probe'][method]['responses']['200']={'description':'Named live capabilities, scoped key metadata and all-retained-history use; execution/query/historical ambiguity counts are separate.','content':{'application/json':{'schema':ref('ProbeReport')}}}
 spec['paths']['/api/v1/probe']['post']['requestBody']['content']['application/json']['schema']['required']=['token','pin']

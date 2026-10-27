@@ -106,7 +106,7 @@ func runWorkerConfig(r p11.Request, config string) (json.RawMessage, error) {
 func runWorkerTimeout(r p11.Request, config string, timeout time.Duration) (json.RawMessage, error) {
 	return runWorkerAs(r, config, timeout, nil)
 }
-func runWorkerAs(r p11.Request, config string, timeout time.Duration, principal *Principal) (json.RawMessage, error) {
+func runWorkerAs(r p11.Request, config string, timeout time.Duration, principal *Principal, provision ...string) (json.RawMessage, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -124,6 +124,9 @@ func runWorkerAs(r p11.Request, config string, timeout time.Duration, principal 
 	}
 	if principal != nil {
 		cmd.Env = append(cmd.Env, "HSM_PRINCIPAL="+principal.Name, "HSM_PRINCIPAL_ROLE="+principal.Role, "HSM_PRINCIPAL_HASH="+principal.hash, "HSM_PRINCIPAL_GENERATION="+strconv.FormatInt(principal.generation, 10))
+	}
+	if len(provision) == 2 {
+		cmd.Env = append(cmd.Env, "HSM_KEY_PROVISION_ID="+provision[0], "HSM_KEY_PROVISION_NONCE="+provision[1])
 	}
 	if config != "" {
 		cmd.Env = append(cmd.Env, "SOFTHSM2_CONF="+config)

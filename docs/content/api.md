@@ -116,3 +116,8 @@ An active duplicate registration returns 409. Restart and maintenance revoke gra
 ## Runtime metadata
 
 `GET /api/v1/runtime` is authenticated read access, additionally membership-scoped in P1. It exposes process/group/session counts, Linux container-cgroup-v2 resource counters and broker readiness; command lines, environment and secret material are excluded. Unsupported metric coverage stays explicit. See [the runtime contract](p1-load-qualification.html#runtime-telemetry).
+
+
+## Experimental P2 key policy
+
+See [the per-key signing guide](key-permissions.html) for the fresh-store boundary and runnable workflow. `GET /api/v1/key-policy` reports whether the profile is enabled. `GET/POST /api/v1/key-policy/keys` lists visible logical keys or provisions RSA-2048/ML-DSA-65 for an active operating owner (security role). `GET /api/v1/key-policy/keys/{id}/grants` returns visible grant metadata. Owners/administrators use `PUT/DELETE /api/v1/key-policy/keys/{id}/grants/{application}` to grant/revoke signing; PUT accepts `ttl_seconds` 1–86400. `DELETE /api/v1/key-policy/keys/{id}` retires use and preserves physical objects. No API supplies crypto privileges to an auditor. All routes require authenticated role/membership checks and mandatory audit; native operations independently enforce the same key registry. Token-only backup/restore is forbidden in P2.

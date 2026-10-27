@@ -18,10 +18,10 @@ class PlatformRecoveryTests(unittest.TestCase):
   self.assertEqual(pod['volumes'][0]['persistentVolumeClaim']['claimName'],'target-data');self.assertEqual(container['command'],['sleep','86400'])
  def test_recovered_partition_keeps_application_mounts_separate(self):
   base={'items':[{'kind':'Deployment','metadata':{'name':'hsm-lab','namespace':'source'},'spec':{'template':{'spec':{'containers':[{'name':'hsm','volumeMounts':[{'name':'data','mountPath':'/data'},{'name':'gateway','mountPath':'/run/gateway'}]},{'name':'client','volumeMounts':[{'name':'gateway','mountPath':'/run/gateway'}]}],'volumes':[{'name':'data','persistentVolumeClaim':{'claimName':'hsm-data'}},{'name':'gateway','emptyDir':{}},{'name':'client-tmp','emptyDir':{}}]}}}}]}
-  before=copy.deepcopy(base);result=helper.recovered_resources(base,'hsm-recovery-test',{'partition':'alpha','applications':['signer','encryptor']})
+  before=copy.deepcopy(base);result=helper.recovered_resources(base,'hsm-recovery-test',{'partition':'alpha','applications':['signer','encryptor'],'key_policy':'sign-only-v1'})
   self.assertEqual(base,before);deployment=result['items'][0];self.assertEqual(deployment['metadata']['namespace'],'hsm-recovery-test')
   pod=deployment['spec']['template']['spec'];hsm,one,two=pod['containers']
-  self.assertIn({'name':'HSM_DATA','value':'/data/recovered'},hsm['env']);self.assertIn({'name':'HSM_PARTITION','value':'alpha'},hsm['env'])
+  self.assertIn({'name':'HSM_KEY_POLICY','value':'sign-only-v1'},hsm['env']);self.assertIn({'name':'HSM_DATA','value':'/data/recovered'},hsm['env']);self.assertIn({'name':'HSM_PARTITION','value':'alpha'},hsm['env'])
   self.assertNotEqual(one['volumeMounts'][0]['name'],two['volumeMounts'][0]['name'])
   self.assertTrue(one['volumeMounts'][0]['readOnly']);self.assertNotIn('gateway',[v['name'] for v in pod['volumes']])
  def test_kubectl_concatenated_json_is_decoded_without_dependencies(self):

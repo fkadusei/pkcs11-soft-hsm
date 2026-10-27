@@ -59,6 +59,7 @@ def recovered_resources(base,namespace,receipt):
   item=copy.deepcopy(original);item['metadata']['namespace']=namespace
   if item['kind']=='Deployment':
    pod=item['spec']['template']['spec'];hsm,client=pod['containers'];hsm['env']=[{'name':'HSM_DATA','value':'/data/recovered'}]
+   if receipt.get('key_policy'):hsm['env'].append({'name':'HSM_KEY_POLICY','value':receipt['key_policy']})
    if receipt.get('partition'):
     apps=receipt['applications']
     hsm['env'] += [{'name':'HSM_PARTITION','value':receipt['partition']},{'name':'HSM_APPLICATIONS','value':','.join(apps)}]

@@ -6,7 +6,7 @@ Blurb: Grant explicit partition membership, assign fixed application custody, an
 
 The opt-in [P1 deployment](partitions.html) now has partition-local user membership, application ownership, finite admission grants and a **Partitions & access** console view. Management data routes require an active membership in addition to the existing management role. Native applications are bound to an individual operating owner, current membership/assignment versions and credential generation. The gateway checks that authority before each call, after injected delay and on completion.
 
-The working default deployment stays on its existing local access model. Its console explains that partition mode is disabled; this feature does not migrate its keys or create memberships there. Each partition still has a private management database and console URL. Central identity federation, a global partition directory, per-key ACLs, authenticated remote native transport and production migration remain planned.
+The working default deployment stays on its existing local access model. Its console explains that partition mode is disabled; this feature does not migrate its keys or create memberships there. Each partition still has a private management database and console URL. Central identity federation, a global partition directory, general per-key permissions, authenticated remote native transport and production migration remain planned. The separate [P2 sign-only prototype](key-permissions.html) now provides bounded RSA/ML-DSA grants on fresh stores.
 
 ## Authority and custody
 

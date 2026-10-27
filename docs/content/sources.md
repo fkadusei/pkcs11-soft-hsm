@@ -27,3 +27,8 @@ A successful check describes the recorded engine, transport, client bindings, ar
 - [OpenSSL ML-DSA](https://docs.openssl.org/3.5/man7/EVP_SIGNATURE-ML-DSA/): pure signatures and context parameters.
 - [PKCS#11 3.2 specification](https://docs.oasis-open.org/pkcs11/pkcs11-spec/v3.2/pkcs11-spec-v3.2.html): native KEM functions and parameter-set attributes.
 - [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final): standardized ML-KEM and ML-DSA algorithms. Using them does not certify the simulator.
+
+
+## Local backend metadata extension
+
+The pinned SoftHSM source is built with `scripts/patch_softhsm_object_ref.py`, providing `file-object-ref-v1`, a read-only vendor attribute for persistent file-object references. This is not `CKA_UNIQUE_ID`, changes no cryptographic primitive or token-store format, and is advertised separately in `/api/v1/status`. See [P2 binding and limits](key-permissions.html#implementation-and-remaining-qualification).

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P2 per-key signing access · HSM Lab</title><meta name="description" content="Provision trusted logical signing keys, grant finite application access, verify RSA and ML-DSA, and rehearse full recovery in a fresh P2 partition."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html" aria-current="page">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Developer Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Developer Guide</span><h1>P2 per-key signing access</h1><p>Provision trusted logical signing keys, grant finite application access, verify RSA and ML-DSA, and rehearse full recovery in a fresh P2 partition.</p></header><p><span class="status implemented">IMPLEMENTED · EXPERIMENTAL P2</span></p>
+<h2 id="scope-and-boundary">Scope and boundary<a class="headerlink" href="#scope-and-boundary" title="Permanent link">&para;</a></h2>
+<p>P2 <code>sign-only-v1</code> is an opt-in profile for <strong>fresh private P1 stores</strong>. It supports managed RSA-2048 with SHA-256 PKCS#1 signatures and ML-DSA-65. It adds per-key ownership, finite sign grants, metadata discovery, retirement, audit attribution and complete cold recovery. It does not migrate or enroll existing keys. The original working lab retains its existing access model.</p>
+<p>This bounded prototype is not general per-key authorization for every algorithm. EC, AES, HMAC, KEM, import/export, arbitrary generation, copy, derivation, wrapping, attribute changes and physical deletion are denied in this profile. The legacy lab retains its separately qualified algorithms, including ML-KEM. Go and Java P2 integration are not yet qualified; the native Python RSA/ML-DSA path is the current evidence boundary.</p>
+<h2 id="identities-and-authorization">Identities and authorization<a class="headerlink" href="#identities-and-authorization" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logical key ID</td>
+<td>Server-generated durable identity for management and audit</td>
+</tr>
+<tr>
+<td>Engine object reference</td>
+<td>Immutable store-assigned file-object identity, bound privately to the registry</td>
+</tr>
+<tr>
+<td><code>CKA_ID</code>, <code>CKA_LABEL</code></td>
+<td>Discovery selectors; neither is authority</td>
+</tr>
+<tr>
+<td>Owner</td>
+<td>Individual identity incarnation, not a reusable username alone</td>
+</tr>
+<tr>
+<td>Sign grant</td>
+<td>One logical key and assigned endpoint, bound to the recipient's identity and current authority generations</td>
+</tr>
+<tr>
+<td>Token PIN</td>
+<td>PKCS#11 login, separate from management roles, membership and grants</td>
+</tr>
+</tbody>
+</table></div>
+<p>An application needs active partition membership, assignment, admission <strong>and</strong> a current per-key sign grant. Knowing a token PIN does not reveal unrelated objects. A key owner or administrator can grant, revoke or retire a key. Security officers/administrators provision managed keys for active operating owners. Auditors see metadata and evidence without signing privileges. Sharing signing access does not give the recipient permission to administer that key.</p>
+<p>Grants last 1–86400 seconds, capped by current membership, assignment and credential expiry. A sign grant may be staged before admission; native use still requires a current admission grant. Renewal increments their generation. Revocation, expiry, retirement and changed membership/assignment/credential authority deny use. An initialized signing operation captures the grant epoch; revoke/reissue cannot revive it. Close and reopen the session, then initialize a new operation after access is explicitly restored. A denied finalization does not cancel the backend operation. A completed operation cannot be undone by later revocation.</p>
+<p>Application socket mounts remain deployment-issued bearer capabilities. Every process with a mount can act as its assigned application. Kubernetes, Docker and host administrators remain trusted. This does not introduce an authenticated remote native endpoint or make the service safe to publish publicly.</p>
+<h2 id="operator-create-a-fresh-p2-deployment">Operator: create a fresh P2 deployment<a class="headerlink" href="#operator-create-a-fresh-p2-deployment" title="Permanent link">&para;</a></h2>
+<p>Follow <a href="partitions.html">P1 prerequisites</a>, choosing a <strong>new</strong> namespace:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">P1_CONTEXT</span><span class="o">=</span>kind-agent-platform
+<span class="nv">P1_NAMESPACE</span><span class="o">=</span>hsm-p1-key-demo
+python3<span class="w"> </span>scripts/partition_lab.py<span class="w"> </span>--namespace<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span>--key-policy<span class="w"> </span>&gt;<span class="w"> </span>/tmp/hsm-p2-demo.json
+kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>/tmp/hsm-p2-demo.json
+kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deployment/hsm-p1-alpha<span class="w"> </span>--timeout<span class="o">=</span>120s
+kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span>port-forward<span class="w"> </span>--address<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>service/hsm-p1-alpha<span class="w"> </span><span class="m">18084</span>:8080
+</code></pre></div>
+
+<p>Build/load current images first if needed. The renderer provisions separate alpha/beta stores; these examples use alpha. Do not set <code>HSM_KEY_POLICY</code> on an existing engine store. Initial enablement refuses nonempty token storage. The persisted setting subsequently requires the same mode at startup; removing the environment flag cannot silently restore legacy access.</p>
+<p>Use <a href="partitions.html#operator-save-prototype-access-privately">private credential saving</a>, <a href="onboarding.html">individual onboarding</a>, then <a href="partition-membership.html">membership and endpoint assignment</a>. Provision a token before admitting the application. In the examples below, <code>P2_ADMIN</code> is the private administrator credential file, <code>P2_OWNER</code> the owner's credential file, and <code>P2_URL=http://127.0.0.1:18084</code>. The owner <code>application-owner</code> has active membership; <code>signer</code> is assigned and admitted to that owner. Use your actual individual administrator name when granting its membership.</p>
+<p>Check the selected instance explicitly:</p>
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_ADMIN</span><span class="s2">&quot;</span><span class="w"> </span>request<span class="w"> </span>GET<span class="w"> </span>/api/v1/key-policy
+</code></pre></div>
+
+<p>Expected: <code>enabled: true</code>, <code>mode: sign-only-v1</code>, <code>experimental: true</code>. The ordinary working lab returns <code>enabled: false</code>.</p>
+<h2 id="provision-and-grant-a-signing-key">Provision and grant a signing key<a class="headerlink" href="#provision-and-grant-a-signing-key" title="Permanent link">&para;</a></h2>
+<p>Open <strong>Per-key access</strong> in the partition console. A security role can choose an initialized token, active individual owner, label and RSA-2048 or ML-DSA-65. Enter the token PIN only when requested. The console clears PIN fields after submission. Record the returned logical ID, object selector and public fingerprint.</p>
+<p>The equivalent API is <code>POST /api/v1/key-policy/keys</code>, with <code>token</code>, <code>pin</code>, <code>owner</code>, <code>algorithm</code> (<code>RSA</code> or <code>ML-DSA</code>) and <code>label</code>. Supply this JSON through a private owner-only file or stdin; never place a PIN or management credential in command arguments/history. Sensitive, non-extractable, non-modifiable, non-copyable, non-destroyable attributes are enforced on generated keys. Failed/uncertain provisioning remains pending and quarantined; inspect evidence before retrying rather than assuming nothing was generated.</p>
+<p>Set <code>P2_KEY</code> to the returned logical ID; it is metadata:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;%s\n&#39;</span><span class="w"> </span><span class="s1">&#39;{&quot;ttl_seconds&quot;:900}&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_OWNER</span><span class="s2">&quot;</span><span class="w"> </span>request<span class="w"> </span>PUT<span class="w"> </span><span class="s2">&quot;/api/v1/key-policy/keys/</span><span class="nv">$P2_KEY</span><span class="s2">/grants/signer&quot;</span><span class="w"> </span>-
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_OWNER</span><span class="s2">&quot;</span><span class="w"> </span>request<span class="w"> </span>GET<span class="w"> </span>/api/v1/key-policy/keys
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_OWNER</span><span class="s2">&quot;</span><span class="w"> </span>request<span class="w"> </span>GET<span class="w"> </span><span class="s2">&quot;/api/v1/key-policy/keys/</span><span class="nv">$P2_KEY</span><span class="s2">/grants&quot;</span>
+</code></pre></div>
+
+<p>Expected: an active sign grant with application, recipient, expiry and generation; visible logical-key metadata. Select a key in the console to inspect grants, renew/revoke them, or retire the key after typing its logical ID. A recipient can see a shared key but cannot administer it.</p>
+<h2 id="developer-independently-verify-the-first-operation">Developer: independently verify the first operation<a class="headerlink" href="#developer-independently-verify-the-first-operation" title="Permanent link">&para;</a></h2>
+<p>The runnable example <code>examples/key-policy/sign.py</code> reads JSON <code>{ "token": "serial", "pin": "private value", "object_id": "selector" }</code> from stdin and uses configurable <code>PKCS11_MODULE</code> (default <code>/opt/p11-kit-client.so</code>). Prepare an owner-only connection file outside the checkout using your private editor. Do not include the management credential. The selector is the returned <code>object_id</code>, not the logical ID.</p>
+<p>For a trusted operator running inside the disposable client container:</p>
+<div class="codehilite"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>deployment/hsm-p1-alpha<span class="w"> </span>-c<span class="w"> </span>client<span class="w"> </span>--<span class="w"> </span>python3<span class="w"> </span>/opt/examples/key-policy/sign.py<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_CONNECTION_FILE</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Expected: <code>PASS RSA signature verified independently; modified message rejected.</code> Signing runs through p11-kit and the policy gateway; verification uses Python cryptography outside the HSM. No private key is extracted. For ML-DSA-65, the qualification client reconstructs public DER and invokes OpenSSL <code>pkeyutl -verify -rawin</code> independently; it also exercises the actual native sign interface. Use the <a href="pqc.html">PQC guide</a> for public-key encoding, while respecting P2's restricted parameter set.</p>
+<p>To verify the whole guide's bounded profile on disposable storage:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>tests/qualify_keys.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_CONTEXT</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>The test creates its own credentials/PINs privately and namespaces, then cleans them up. Its JSON result is <code>outputs/p2-qualification.json</code>. It tests independent RSA/ML-DSA verification, unrelated-object hiding, native lifecycle denials, expiry, grant sharing, retirement, initialized-operation revocation, pod restart, logical audit, and complete cold recovery. The working namespace and credentials are not inputs.</p>
+<h2 id="revoke-retire-and-recover">Revoke, retire and recover<a class="headerlink" href="#revoke-retire-and-recover" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P2_OWNER</span><span class="s2">&quot;</span><span class="w"> </span>request<span class="w"> </span>DELETE<span class="w"> </span><span class="s2">&quot;/api/v1/key-policy/keys/</span><span class="nv">$P2_KEY</span><span class="s2">/grants/signer&quot;</span>
+</code></pre></div>
+
+<p>Expected: further discovery/signing is denied. A stale handle is insufficient. An operation initialized before revocation must fail; granting again requires closing/reopening the session and a new initialization. Expiry produces the same absence of authority. Inspect <strong>Audit trail</strong> or <code>GET /api/v1/audit</code>: per-key records include <code>logical_key_id</code>; PINs, credentials, plaintext and raw templates are excluded.</p>
+<p><code>DELETE /api/v1/key-policy/keys/{id}</code> retires the logical key and blocks use while <strong>preserving physical objects</strong>. Retirement is not erasure. There is no reactivation endpoint. Token reset is blocked for tokens with registered keys, including retired/pending records. Token-only backup and restore return HTTP 403; use <a href="platform-recovery.html">complete platform recovery</a> so the registry and objects stay together.</p>
+<p>Full cold recovery preserves logical IDs, public fingerprints, engine bindings and retirement state. It restores into new storage and revokes archived credentials, memberships, assignments, admission and key grants. Recover individual credentials, renew the same custody identity's membership/assignment, admit the endpoint, then explicitly regrant signing. Changing an endpoint's owner is still forbidden. Keep recovery credentials outside the archive and never replace live storage to test recovery.</p>
+<h2 id="implementation-and-remaining-qualification">Implementation and remaining qualification<a class="headerlink" href="#implementation-and-remaining-qualification" title="Permanent link">&para;</a></h2>
+<p>The pinned SoftHSM backend lacks <code>CKA_UNIQUE_ID</code>. A narrow, read-only <strong>vendor metadata extension</strong> <code>file-object-ref-v1</code> exposes its persistent <code>ObjectFile</code> filename to the trusted gateway. Its attribute is <code>CKA_VENDOR_DEFINED + 0x48534d01</code>; it is not a standard unique-ID implementation. Session/database objects cannot supply this binding and fail closed. The gateway resolves handles to this reference internally; client labels and selectors never create registry authority. The extension changes no cryptographic primitive or token-file format. <code>/api/v1/status</code> advertises it separately from the pinned engine-source version.</p>
+<p>Every exposed function/table entry remains gateway-owned. This profile allows transport/session/login/discovery, authorized metadata reads and the two signing mechanisms. Application lifecycle operations and unsupported functions fail closed. Generic import/extractability lab toggles cannot grant P2 permissions. No direct engine fallback is available to client containers.</p>
+<p>Next gates: independent review, Go/Java P2 workflows, more algorithms/permissions, larger load/failure qualification and a separately approved migration path. The historical P1 load report is not P2 performance evidence. This release does not activate P2 in the working lab.</p>
+<h2 id="troubleshooting-and-cleanup">Troubleshooting and cleanup<a class="headerlink" href="#troubleshooting-and-cleanup" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP 403 on data routes</td>
+<td>Current partition membership and management role</td>
+</tr>
+<tr>
+<td>Empty native discovery</td>
+<td>Current admission, per-key grant, token serial and user login</td>
+</tr>
+<tr>
+<td><code>CKR_ACTION_PROHIBITED</code> (<code>0x1b</code>)</td>
+<td>Grant expiry/generation, retirement or operation outside sign-only profile</td>
+</tr>
+<tr>
+<td>Mechanism unavailable</td>
+<td>P2 exposes only SHA-256 RSA PKCS#1 and ML-DSA; policy must also allow them</td>
+</tr>
+<tr>
+<td>Pending key</td>
+<td>Inspect audit and quarantine evidence; no automatic enrollment/activation shortcut</td>
+</tr>
+<tr>
+<td>Startup refuses mode</td>
+<td>Restore required P2 setting; do not remove the policy flag or reuse existing storage</td>
+</tr>
+</tbody>
+</table></div>
+<p>Stop your prototype port-forward with Ctrl-C. Remove only the disposable namespace you selected:</p>
+<div class="codehilite"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>delete<span class="w"> </span>namespace<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$P1_NAMESPACE</span><span class="s2">&quot;</span>
+</code></pre></div><nav class="pager" aria-label="Page navigation"><a href="objects.html"><small>Previous</small><b>Keys, objects &amp; attributes</b></a><a class="next" href="mechanisms.html"><small>Next</small><b>Cryptographic mechanisms</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#scope-and-boundary">Scope and boundary</a></li>
+<li><a href="#identities-and-authorization">Identities and authorization</a></li>
+<li><a href="#operator-create-a-fresh-p2-deployment">Operator: create a fresh P2 deployment</a></li>
+<li><a href="#provision-and-grant-a-signing-key">Provision and grant a signing key</a></li>
+<li><a href="#developer-independently-verify-the-first-operation">Developer: independently verify the first operation</a></li>
+<li><a href="#revoke-retire-and-recover">Revoke, retire and recover</a></li>
+<li><a href="#implementation-and-remaining-qualification">Implementation and remaining qualification</a></li>
+<li><a href="#troubleshooting-and-cleanup">Troubleshooting and cleanup</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

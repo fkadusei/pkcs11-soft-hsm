@@ -35,16 +35,17 @@ type Principal struct {
 	generation int64
 }
 type Event struct {
-	ID        int64  `json:"id"`
-	At        string `json:"at"`
-	Actor     string `json:"actor"`
-	Function  string `json:"function"`
-	Token     string `json:"token"`
-	Mechanism uint64 `json:"mechanism"`
-	Status    string `json:"status"`
-	RV        uint64 `json:"rv"`
-	Reason    string `json:"reason"`
-	Executed  *bool  `json:"executed"`
+	LogicalKeyID string `json:"logical_key_id,omitempty"`
+	ID           int64  `json:"id"`
+	At           string `json:"at"`
+	Actor        string `json:"actor"`
+	Function     string `json:"function"`
+	Token        string `json:"token"`
+	Mechanism    uint64 `json:"mechanism"`
+	Status       string `json:"status"`
+	RV           uint64 `json:"rv"`
+	Reason       string `json:"reason"`
+	Executed     *bool  `json:"executed"`
 }
 type Store struct {
 	DB           *sql.DB
@@ -59,6 +60,7 @@ type Store struct {
 	sessions     map[int]map[uint64]string
 	sessionBirth map[int]uint64
 	partition    *PartitionRuntime
+	keyPolicy    bool
 }
 
 func DefaultPolicy() Policy {

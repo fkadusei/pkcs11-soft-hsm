@@ -102,3 +102,10 @@ Seven dedicated [membership acceptance groups](partition-membership.html#qualifi
 ## P1 load and failure qualification
 
 The [declared laboratory profile](p1-load-qualification.html) covers 12 workload cohorts and 14 failure/cleanup groups. The [standalone report](assets/p1-load-report.html) and [JSON receipt](assets/p1-load-report.json) preserve local measurements, resource limits and source/image identities. CI runs the same complete profile and uploads a separate receipt. Partial diagnostics never count as qualification. Initial failed cleanup evidence is retained as historical observations; no performance improvement is inferred from before/after timings.
+
+
+## P2 qualification
+
+Run `python3 tests/qualify_keys.py --context kind-agent-platform` against current images. The disposable profile records `outputs/p2-qualification.json` and exercises trusted identity, independent RSA/ML-DSA signing, native bypass denials, expiry/sharing, retirement, restart, audit and complete cold recovery. CI runs the same profile. This is bounded functional evidence, not full P2 promotion or load qualification. See [P2 scope](key-permissions.html).
+
+The recorded [local P2 functional report](assets/p2-qualification.json) contains nine passing groups, scoped source digests and browser checks. CI independently reruns the profile and uploads its result for the tested commit.

@@ -104,6 +104,9 @@ func decodePlatformManifest(raw []byte) (PlatformManifest, error) {
 	if m.Partition != "" && !validPlatformApplications(m.Applications) || m.Partition == "" && len(m.Applications) != 0 {
 		return m, errors.New("invalid partition application configuration")
 	}
+	if m.KeyPolicy != "" && (m.KeyPolicy != keyPolicyMode || m.Partition == "") {
+		return m, errors.New("incompatible key-policy manifest")
+	}
 	if len(m.Files) == 0 || len(m.Files) > 20001 || len(m.Tokens) > 10000 {
 		return m, errors.New("platform collection limit exceeded")
 	}
@@ -312,6 +315,9 @@ func restorePlatform(options PlatformRestoreOptions, validate platformValidator)
 			return receipt, errors.New("partition application configuration differs from manifest")
 		}
 	}
+	if p2ModeFromDB(s.DB) != manifest.KeyPolicy {
+		return receipt, errors.New("key policy and manifest differ")
+	}
 	if e = ValidatePolicy(s.Policy); e != nil {
 		return receipt, e
 	}
@@ -342,6 +348,12 @@ func restorePlatform(options PlatformRestoreOptions, validate platformValidator)
 	if _, e = tx.Exec("UPDATE identity_lifecycle SET generation=generation+1,revoked_at=COALESCE(revoked_at,?)", now); e != nil {
 		tx.Rollback()
 		return receipt, e
+	}
+	if manifest.KeyPolicy != "" {
+		if _, e = tx.Exec("UPDATE key_sign_grants SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))"); e != nil {
+			tx.Rollback()
+			return receipt, e
+		}
 	}
 	if manifest.Partition != "" {
 		for _, statement := range []string{"UPDATE partition_memberships SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))", "UPDATE application_assignments SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))", "DELETE FROM application_lease_bindings"} {
@@ -381,7 +393,7 @@ func restorePlatform(options PlatformRestoreOptions, validate platformValidator)
 	}
 	// If activation fails, saved credentials refer only to private staged data that
 	// is removed. Refuse overwriting outputs on retry; operators inspect the receipt.
-	receipt = PlatformReceipt{ArchiveID: manifest.ID, ArchiveSHA256: hex.EncodeToString(hash.Sum(nil)), RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: options.Target, Administrator: meta, Partition: manifest.Partition, PartitionUID: manifest.PartitionUID, Applications: manifest.Applications, SnapshotAuditThrough: manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true}
+	receipt = PlatformReceipt{ArchiveID: manifest.ID, ArchiveSHA256: hex.EncodeToString(hash.Sum(nil)), RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: options.Target, Administrator: meta, Partition: manifest.Partition, PartitionUID: manifest.PartitionUID, Applications: manifest.Applications, KeyPolicy: manifest.KeyPolicy, SnapshotAuditThrough: manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true}
 	raw, e := json.MarshalIndent(receipt, "", "  ")
 	if e != nil {
 		return receipt, e

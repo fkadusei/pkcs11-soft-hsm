@@ -111,7 +111,7 @@ func (s *Server) route(mux *http.ServeMux, pattern, permission string, fn func(h
 			return
 		}
 		// A completion observer records the actual HTTP result without logging request bodies.
-		recorder := &statusWriter{headers: make(http.Header), status: 200}
+		recorder := &statusWriter{headers: make(http.Header), status: 200, auditID: id}
 		fn(recorder, r, p)
 		reason := ""
 		identityLost := scope != nil && !s.Store.currentPrincipal(p)
@@ -140,6 +140,7 @@ func (s *Server) route(mux *http.ServeMux, pattern, permission string, fn func(h
 }
 
 type statusWriter struct {
+	auditID int64
 	headers http.Header
 	body    bytes.Buffer
 	status  int
@@ -412,6 +413,136 @@ func (s *Server) Handler() http.Handler {
 
 	s.route(mux, "GET /api/v1/me", "read", func(w http.ResponseWriter, r *http.Request, p Principal) { respond(w, 200, p) })
 	s.route(mux, "GET /api/v1/runtime", "read", s.serveRuntime)
+
+	s.route(mux, "GET /api/v1/key-policy", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		respond(w, 200, map[string]any{"enabled": s.Store.keyPolicy, "mode": "sign-only-v1", "backend_binding": "file-object-ref-v1", "experimental": true})
+	})
+	s.route(mux, "GET /api/v1/key-policy/keys", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if !s.Store.keyPolicy {
+			bad(w, 404, "P2 is not enabled")
+			return
+		}
+		keys, err := s.Store.logicalKeys(p)
+		if err != nil {
+			bad(w, 503, "key registry unavailable")
+			return
+		}
+		respond(w, 200, keys)
+	})
+	s.route(mux, "POST /api/v1/key-policy/keys", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if !s.Store.keyPolicy {
+			bad(w, 404, "P2 is not enabled")
+			return
+		}
+		var body struct {
+			Token     string `json:"token"`
+			PIN       string `json:"pin"`
+			Owner     string `json:"owner"`
+			Algorithm string `json:"algorithm"`
+			Label     string `json:"label"`
+		}
+		if !decode(w, r, &body) {
+			return
+		}
+		s.runMu.Lock()
+		defer s.runMu.Unlock()
+		key, nonce, err := s.Store.beginLogicalKey(p, body.Token, body.Owner, body.Algorithm, body.Label)
+		if err != nil {
+			bad(w, 409, err.Error())
+			return
+		}
+		if err = s.attachKeyAudit(w, key.ID); err != nil {
+			bad(w, 503, "key audit unavailable")
+			return
+		}
+		request := p11.Request{Action: "generate-managed", Token: body.Token, PIN: body.PIN, Algorithm: body.Algorithm, Label: body.Label}
+		if body.Algorithm == "RSA" {
+			request.Bits = 2048
+		} else {
+			request.ParameterSet = "65"
+		}
+		data, err := runWorkerAs(request, "", 45*time.Second, &p, key.ID, nonce)
+		body.PIN = ""
+		if err != nil {
+			bad(w, 422, "key generation did not activate registry binding; pending objects remain quarantined; inspect audit")
+			return
+		}
+		key, err = s.Store.activateLogicalKey(key.ID, data)
+		if err != nil {
+			bad(w, 503, "key created but registry activation uncertain; inspect pending evidence before retry")
+			return
+		}
+		respond(w, 201, key)
+	})
+	s.route(mux, "GET /api/v1/key-policy/keys/{id}/grants", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if !s.Store.keyPolicy {
+			bad(w, 404, "P2 is not enabled")
+			return
+		}
+		grants, err := s.Store.keyGrants(p, r.PathValue("id"))
+		if err != nil {
+			bad(w, 403, "visible logical key required")
+			return
+		}
+		respond(w, 200, grants)
+	})
+	s.route(mux, "PUT /api/v1/key-policy/keys/{id}/grants/{application}", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if !s.Store.keyPolicy {
+			bad(w, 404, "P2 is not enabled")
+			return
+		}
+		var body struct {
+			TTL int64 `json:"ttl_seconds"`
+		}
+		if !decode(w, r, &body) {
+			return
+		}
+		if err := s.attachKeyAudit(w, r.PathValue("id")); err != nil {
+			bad(w, 503, "key audit unavailable")
+			return
+		}
+		grant, err := s.Store.grantKey(p, r.PathValue("id"), r.PathValue("application"), body.TTL)
+		if err != nil {
+			bad(w, 409, err.Error())
+			return
+		}
+		respond(w, 200, grant)
+	})
+	s.route(mux, "DELETE /api/v1/key-policy/keys/{id}/grants/{application}", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if !s.Store.keyPolicy {
+			bad(w, 404, "P2 is not enabled")
+			return
+		}
+		if err := s.attachKeyAudit(w, r.PathValue("id")); err != nil {
+			bad(w, 503, "key audit unavailable")
+			return
+		}
+		if err := s.Store.revokeKey(p, r.PathValue("id"), r.PathValue("application")); err != nil {
+			bad(w, 403, "owned logical key required")
+			return
+		}
+		respond(w, 200, map[string]bool{"revoked": true})
+	})
+	s.route(mux, "DELETE /api/v1/key-policy/keys/{id}", "operate", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if !s.Store.keyPolicy {
+			bad(w, 404, "P2 is not enabled")
+			return
+		}
+		key, err := s.Store.logicalKey("id=?", r.PathValue("id"))
+		if err != nil || !s.Store.keyOwner(p, key) {
+			bad(w, 403, "owned logical key required")
+			return
+		}
+		if err = s.attachKeyAudit(w, key.ID); err != nil {
+			bad(w, 503, "key audit unavailable")
+			return
+		}
+		if _, err = s.Store.DB.Exec("UPDATE logical_keys SET state='retired',version=version+1 WHERE id=?", key.ID); err != nil {
+			bad(w, 503, "retirement unavailable")
+			return
+		}
+		respond(w, 200, map[string]bool{"retired": true, "physical_objects_preserved": true})
+	})
 	s.route(mux, "GET /api/v1/status", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		ready := s.Gateway.Ready() && policyReady()
 		s.Store.mu.Lock()
@@ -421,7 +552,7 @@ func (s *Server) Handler() http.Handler {
 		for _, sessions := range s.Store.sessions {
 			n += len(sessions)
 		}
-		respond(w, 200, map[string]any{"engine": EngineVersion, "pkcs11": "2.40 subset + 3.2 KEM subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
+		respond(w, 200, map[string]any{"backend_extensions": []string{"file-object-ref-v1"}, "key_policy": s.Store.keyPolicy, "engine": EngineVersion, "pkcs11": "2.40 subset + 3.2 KEM subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
 	})
 	s.route(mux, "GET /api/v1/tokens", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		s.worker(w, p11.Request{Action: "tokens"}, false, p)
@@ -587,7 +718,7 @@ func (s *Server) Handler() http.Handler {
 			bad(w, 503, "audit unavailable")
 			return
 		}
-		respond(w, 200, events)
+		respond(w, 200, s.Store.p2VisibleEvents(p, events))
 	})
 	s.route(mux, "GET /api/v1/identities", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		users, err := s.Store.Credentials()
@@ -783,6 +914,10 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) backupRoutes(mux *http.ServeMux) {
 	s.route(mux, "POST /api/v1/backups", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Store.keyPolicy {
+			bad(w, 403, "P2 requires a complete offline platform archive; token-only backup is disabled")
+			return
+		}
 		var b struct {
 			Recipient string `json:"recipient"`
 		}
@@ -814,6 +949,10 @@ func (s *Server) backupRoutes(mux *http.ServeMux) {
 		respond(w, 200, map[string]string{"archive": base64.StdEncoding.EncodeToString(encrypted), "format": "age", "engine": EngineVersion})
 	})
 	s.route(mux, "POST /api/v1/restores", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		if s.Store.keyPolicy {
+			bad(w, 403, "P2 requires full cold recovery; token-only activation is disabled")
+			return
+		}
 		var b struct {
 			Archive  string `json:"archive"`
 			Identity string `json:"identity"`
@@ -912,4 +1051,12 @@ func (s *Server) backupRoutes(mux *http.ServeMux) {
 		}
 		respond(w, 200, map[string]any{"restored": true, "manifest": manifest, "sessions_invalidated": true})
 	})
+}
+
+func (s *Server) attachKeyAudit(w http.ResponseWriter, id string) error {
+	recorder, ok := w.(*statusWriter)
+	if !ok {
+		return fmt.Errorf("audit observer required")
+	}
+	return s.Store.keyAudit(recorder.auditID, Call{ProvisionID: id})
 }

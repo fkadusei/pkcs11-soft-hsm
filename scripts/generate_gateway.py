@@ -36,7 +36,9 @@ for fn, signature in decls:
     slot = 'slot_id' if 'slot_id' in args else f'session_slot({session})' if session != '0' else '(CK_SLOT_ID)-1'
     mechanism = 'mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1' if 'mechanism' in args else 'type' if fn == 'C_GetMechanismInfo' else f'operation_mechanism("{fn}", session)' if session!='0' else '(CK_MECHANISM_TYPE)-1'
     user = 'user_type' if fn == 'C_Login' else 'session_user(session)' if fn == 'C_SetPIN' else '-1'
-    lines = [f'CK_RV {fn}({signature}) {{', '  pthread_mutex_lock(&lock);', '  if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }', '  Lease lease;', f'  CK_RV rv = begin_call("{fn}", {slot}, {session}, {mechanism}, {user}, &lease);', '  if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }']
+    object_targets={'C_GetAttributeValue':'object','C_SetAttributeValue':'object','C_GetObjectSize':'object','C_CopyObject':'object','C_DestroyObject':'object','C_SignInit':'key','C_VerifyInit':'key','C_EncryptInit':'key','C_DecryptInit':'key','C_DeriveKey':'base_key','C_WrapKey':'key','C_UnwrapKey':'unwrapping_key'}
+    object_handle=object_targets.get(fn,'CK_INVALID_HANDLE')
+    lines = [f'CK_RV {fn}({signature}) {{', '  pthread_mutex_lock(&lock);', '  if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }', '  Lease lease;', f'  CK_RV rv = begin_call("{fn}", {slot}, {session}, {mechanism}, {user}, &lease, {object_handle});', '  if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }']
     call_args = args[:]
     allocations = []
     if fn not in unsupported and session!='0' and any(fn.startswith('C_'+x) for x in ('Encrypt','Decrypt','Sign','Verify','Digest')) and not fn.endswith('Init'):
@@ -66,6 +68,8 @@ for fn, signature in decls:
         lines.append('  rv = CKR_FUNCTION_NOT_SUPPORTED;')
     elif fn == 'C_GetMechanismList':
         lines.append('  rv = list_mechanisms(slot_id, mechanism_list, count, &lease);')
+    elif fn == 'C_FindObjects':
+        lines.append('  if (rv == CKR_OK) rv = key_policy_enabled() ? p2_find_objects(session,object,max_object_count,object_count) : backend->C_FindObjects(session,object,max_object_count,object_count);')
     elif fn in kem:
         target = 'encapsulate' if fn == 'C_EncapsulateKey' else 'backend32->C_DecapsulateKey'
         lines.append(f'  if (rv == CKR_OK) rv = {target}({", ".join(call_args)});')
@@ -78,6 +82,7 @@ for fn, signature in decls:
     if fn == 'C_CloseAllSessions':lines.append('  if (rv == CKR_OK) forget_closed_sessions();')
     if fn in ('C_EncryptInit','C_DecryptInit','C_SignInit','C_VerifyInit','C_DigestInit'):
         lines.append(f'  if (rv == CKR_OK && mechanism && !remember_mechanism("{fn}",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;')
+    if fn == 'C_SignInit': lines.append('  if (rv == CKR_OK) rv = remember_sign_key(session,key,&lease);')
     if fn == 'C_GetInfo': lines.append('  if (rv == CKR_OK) { info->cryptokiVersion.major = 3; info->cryptokiVersion.minor = 2; memset(info->libraryDescription, \' \', 32); memcpy(info->libraryDescription, "HSM Lab Policy Gateway", 22); }')
     if fn == 'C_GetTokenInfo': lines.append('  if (rv == CKR_OK) { info->flags &= ~CKF_PROTECTED_AUTHENTICATION_PATH; if (lease.locked) info->flags |= CKF_USER_PIN_LOCKED; }')
     if fn == 'C_GetSlotInfo': lines.append('  if (rv == CKR_OK) info->flags &= ~CKF_HW_SLOT;')

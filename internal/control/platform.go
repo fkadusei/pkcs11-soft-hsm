@@ -50,6 +50,7 @@ type PlatformManifest struct {
 	Partition    string         `json:"partition,omitempty"`
 	PartitionUID string         `json:"partition_uid,omitempty"`
 	Applications []string       `json:"applications,omitempty"`
+	KeyPolicy    string         `json:"key_policy,omitempty"`
 	Tokens       []p11.Token    `json:"tokens"`
 	Files        []PlatformFile `json:"files"`
 }
@@ -69,6 +70,7 @@ type PlatformReceipt struct {
 	Partition              string             `json:"partition,omitempty"`
 	PartitionUID           string             `json:"partition_uid,omitempty"`
 	Applications           []string           `json:"applications,omitempty"`
+	KeyPolicy              string             `json:"key_policy,omitempty"`
 	SnapshotAuditThrough   int64              `json:"snapshot_audit_through"`
 	CredentialsInvalidated bool               `json:"credentials_invalidated"`
 	SessionsInvalidated    bool               `json:"sessions_invalidated"`
@@ -181,6 +183,14 @@ func checkPlatformDB(path string, partition bool, immutable bool) (string, error
 	defer reference.DB.Close()
 	if partition {
 		if _, err = reference.DB.Exec(applicationGrantsSchema + ";" + membershipSchema); err != nil {
+			return "", err
+		}
+	}
+	if _, exists := actual["table:logical_keys"]; exists {
+		if !partition {
+			return "", errors.New("key policy requires a private partition")
+		}
+		if _, err = reference.DB.Exec(keyPolicySchema); err != nil {
 			return "", err
 		}
 	}
@@ -445,6 +455,10 @@ func backupPlatform(dir, recipient, output string, validate platformValidator) (
 		if e = s.DB.QueryRow("SELECT value FROM settings WHERE name='partition_applications'").Scan(&raw); e != nil || json.Unmarshal([]byte(raw), &manifest.Applications) != nil || !validPlatformApplications(manifest.Applications) {
 			return manifest, errors.New("partition application configuration missing; start the current partition version before backup")
 		}
+	}
+	manifest.KeyPolicy = p2ModeFromDB(s.DB)
+	if manifest.KeyPolicy != "" && manifest.KeyPolicy != keyPolicyMode {
+		return manifest, errors.New("incompatible key policy")
 	}
 	manifest.ID, e = RandomSecret()
 	if e != nil {

@@ -1,0 +1,52 @@
+{
+  "time": "2026-10-27T01:58:29.638386+00:00",
+  "context": "kind-agent-platform",
+  "passed": [
+    "server-owned logical identities are distinct from repeated labels and PKCS object selectors",
+    "RSA/ML-DSA signing verifies independently; unrelated objects are hidden even with the same token PIN",
+    "management discovery is scoped and legacy deletion cannot bypass sign-only policy",
+    "revoke/reissue does not revive an initialized operation; a new initialization is required",
+    "sharing grants only one selected key; recipients cannot administer it; expired grants hide and deny use",
+    "retirement removes native visibility while preserving objects; token-only restore is rejected",
+    "persistent logical identities, backend bindings and fingerprints survive pod restart with explicit P1 readmission",
+    "logical key audit attribution excludes PINs and credential values",
+    "full cold recovery preserves keys, registry and retirement; revokes archived credentials and key grants; explicit authority reissue restores verified signing"
+  ],
+  "working_lab_mutated": false,
+  "scope": "P2 RSA-2048/ML-DSA-65 sign-only prototype; fresh P1 store; lifecycle default-deny; host administrators trusted",
+  "backend_extension": "file-object-ref-v1",
+  "qualified_algorithms": [
+    "RSA-2048 / CKM_SHA256_RSA_PKCS",
+    "ML-DSA-65 / CKM_ML_DSA"
+  ],
+  "source": {
+    "gateway/gateway.c": "sha256:887102dbb89f0829bbcde57ffbb577796569916ed1eca6153e72b1e262a0930b",
+    "gateway/wrappers.inc": "sha256:b99d65a30510570ed5536c4eff9fa97cb3695e52b2ff6dba3e421a42d3a18364",
+    "internal/control/key_policy.go": "sha256:6333a566a7d8465e92688e4993cb6be8f23c3fa32c568a7bef535e678c019a84",
+    "internal/p11/worker.go": "sha256:25e13ff4869bb64fca525573867e9e018c07b683ce52899dd16c9dc86d087275",
+    "scripts/patch_softhsm_object_ref.py": "sha256:1c66fa281aaa9702e214639efdd4bb3d6f77d1ef71d5231ea29e29064cabb7f0",
+    "tests/qualify_keys.py": "sha256:63056f3135247ced514d327e8d7c73a0c7a00a84a91f8a41753b5cdb74e98026",
+    "examples/key-policy/sign.py": "sha256:c26d0d5cbc4c9e4b92f129878a059062b8ef9a13edabf5bf9e7d3e1eb89e1798"
+  },
+  "browser": {
+    "checks": [
+      "administrator key inventory and grant controls",
+      "auditor metadata with no mutation forms",
+      "390px console and guide without horizontal document overflow",
+      "light and dark theme rendering and persisted selection",
+      "mobile guide navigation and error-code search"
+    ],
+    "console_widths": [
+      1280,
+      390
+    ],
+    "guide_width": 390,
+    "private_values_recorded": false
+  },
+  "limitations": [
+    "fresh-store sign-only prototype",
+    "Go/Java P2 and P2 load qualification remain open",
+    "working legacy lab not migrated",
+    "host/Docker/Kubernetes administrators trusted"
+  ]
+}

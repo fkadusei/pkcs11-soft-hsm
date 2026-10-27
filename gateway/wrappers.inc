@@ -7,7 +7,7 @@ CK_RV C_Initialize(void *init_args) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Initialize", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_Initialize", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_Initialize(init_args);
   if (rv == CKR_OK) initialized = 1;
@@ -18,7 +18,7 @@ CK_RV C_Finalize(void *reserved) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Finalize", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_Finalize", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_Finalize(reserved);
   if (rv == CKR_OK) initialized = 0;
@@ -30,7 +30,7 @@ CK_RV C_GetInfo(struct _CK_INFO *info) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetInfo", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_GetInfo", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetInfo(info);
   if (rv == CKR_OK) { info->cryptokiVersion.major = 3; info->cryptokiVersion.minor = 2; memset(info->libraryDescription, ' ', 32); memcpy(info->libraryDescription, "HSM Lab Policy Gateway", 22); }
@@ -42,7 +42,7 @@ CK_RV C_GetSlotList(unsigned char token_present, CK_SLOT_ID *slot_list, unsigned
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetSlotList", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_GetSlotList", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetSlotList(token_present, slot_list, count);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -52,7 +52,7 @@ CK_RV C_GetSlotInfo(CK_SLOT_ID slot_id, struct _CK_SLOT_INFO *info) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetSlotInfo", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_GetSlotInfo", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetSlotInfo(slot_id, info);
   if (rv == CKR_OK) info->flags &= ~CKF_HW_SLOT;
@@ -63,7 +63,7 @@ CK_RV C_GetTokenInfo(CK_SLOT_ID slot_id, struct _CK_TOKEN_INFO *info) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetTokenInfo", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_GetTokenInfo", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetTokenInfo(slot_id, info);
   if (rv == CKR_OK) { info->flags &= ~CKF_PROTECTED_AUTHENTICATION_PATH; if (lease.locked) info->flags |= CKF_USER_PIN_LOCKED; }
@@ -74,7 +74,7 @@ CK_RV C_WaitForSlotEvent(CK_FLAGS flags, CK_SLOT_ID *slot, void *reserved) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_WaitForSlotEvent", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_WaitForSlotEvent", (CK_SLOT_ID)-1, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -84,7 +84,7 @@ CK_RV C_GetMechanismList(CK_SLOT_ID slot_id, CK_MECHANISM_TYPE *mechanism_list, 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetMechanismList", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_GetMechanismList", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = list_mechanisms(slot_id, mechanism_list, count, &lease);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -94,7 +94,7 @@ CK_RV C_GetMechanismInfo(CK_SLOT_ID slot_id, CK_MECHANISM_TYPE type, struct _CK_
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetMechanismInfo", slot_id, 0, type, -1, &lease);
+  CK_RV rv = begin_call("C_GetMechanismInfo", slot_id, 0, type, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetMechanismInfo(slot_id, type, info);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -104,7 +104,7 @@ CK_RV C_InitToken(CK_SLOT_ID slot_id, unsigned char *pin, unsigned long pin_len,
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_InitToken", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_InitToken", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_InitToken(slot_id, pin, pin_len, label);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -114,7 +114,7 @@ CK_RV C_InitPIN(CK_SESSION_HANDLE session, unsigned char *pin, unsigned long pin
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_InitPIN", session_slot(session), session, operation_mechanism("C_InitPIN", session), -1, &lease);
+  CK_RV rv = begin_call("C_InitPIN", session_slot(session), session, operation_mechanism("C_InitPIN", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_InitPIN(session, pin, pin_len);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -124,7 +124,7 @@ CK_RV C_SetPIN(CK_SESSION_HANDLE session, unsigned char *old_pin, unsigned long 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SetPIN", session_slot(session), session, operation_mechanism("C_SetPIN", session), session_user(session), &lease);
+  CK_RV rv = begin_call("C_SetPIN", session_slot(session), session, operation_mechanism("C_SetPIN", session), session_user(session), &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK && new_len < 8) rv = CKR_PIN_LEN_RANGE;
   if (rv == CKR_OK) rv = backend->C_SetPIN(session, old_pin, old_len, new_pin, new_len);
@@ -135,7 +135,7 @@ CK_RV C_OpenSession(CK_SLOT_ID slot_id, CK_FLAGS flags, void *application, CK_NO
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_OpenSession", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_OpenSession", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_OpenSession(slot_id, flags, application, notify, session);
   rv = finish_call(&lease, rv, rv == CKR_OK ? *session : 0, -1);
@@ -145,7 +145,7 @@ CK_RV C_CloseSession(CK_SESSION_HANDLE session) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_CloseSession", session_slot(session), session, operation_mechanism("C_CloseSession", session), -1, &lease);
+  CK_RV rv = begin_call("C_CloseSession", session_slot(session), session, operation_mechanism("C_CloseSession", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_CloseSession(session);
   if (rv == CKR_OK) forget_session(session,0);
@@ -156,7 +156,7 @@ CK_RV C_CloseAllSessions(CK_SLOT_ID slot_id) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_CloseAllSessions", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_CloseAllSessions", slot_id, 0, (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_CloseAllSessions(slot_id);
   if (rv == CKR_OK) forget_closed_sessions();
@@ -167,7 +167,7 @@ CK_RV C_GetSessionInfo(CK_SESSION_HANDLE session, struct _CK_SESSION_INFO *info)
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetSessionInfo", session_slot(session), session, operation_mechanism("C_GetSessionInfo", session), -1, &lease);
+  CK_RV rv = begin_call("C_GetSessionInfo", session_slot(session), session, operation_mechanism("C_GetSessionInfo", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetSessionInfo(session, info);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -177,7 +177,7 @@ CK_RV C_GetOperationState(CK_SESSION_HANDLE session, unsigned char *operation_st
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetOperationState", session_slot(session), session, operation_mechanism("C_GetOperationState", session), -1, &lease);
+  CK_RV rv = begin_call("C_GetOperationState", session_slot(session), session, operation_mechanism("C_GetOperationState", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -187,7 +187,7 @@ CK_RV C_SetOperationState(CK_SESSION_HANDLE session, unsigned char *operation_st
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SetOperationState", session_slot(session), session, operation_mechanism("C_SetOperationState", session), -1, &lease);
+  CK_RV rv = begin_call("C_SetOperationState", session_slot(session), session, operation_mechanism("C_SetOperationState", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -197,7 +197,7 @@ CK_RV C_Login(CK_SESSION_HANDLE session, CK_USER_TYPE user_type, unsigned char *
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Login", session_slot(session), session, operation_mechanism("C_Login", session), user_type, &lease);
+  CK_RV rv = begin_call("C_Login", session_slot(session), session, operation_mechanism("C_Login", session), user_type, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_Login(session, user_type, pin, pin_len);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -207,7 +207,7 @@ CK_RV C_Logout(CK_SESSION_HANDLE session) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Logout", session_slot(session), session, operation_mechanism("C_Logout", session), -1, &lease);
+  CK_RV rv = begin_call("C_Logout", session_slot(session), session, operation_mechanism("C_Logout", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_Logout(session);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -217,7 +217,7 @@ CK_RV C_CreateObject(CK_SESSION_HANDLE session, struct _CK_ATTRIBUTE *templ, uns
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_CreateObject", session_slot(session), session, operation_mechanism("C_CreateObject", session), -1, &lease);
+  CK_RV rv = begin_call("C_CreateObject", session_slot(session), session, operation_mechanism("C_CreateObject", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, CKO_VENDOR_DEFINED, lease.extractable, 1, lease.imports, &protected, &protected_count);
@@ -230,7 +230,7 @@ CK_RV C_CopyObject(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, struct _C
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_CopyObject", session_slot(session), session, operation_mechanism("C_CopyObject", session), -1, &lease);
+  CK_RV rv = begin_call("C_CopyObject", session_slot(session), session, operation_mechanism("C_CopyObject", session), -1, &lease, object);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, object_class(session, object), lease.extractable, 0, lease.imports, &protected, &protected_count);
@@ -243,7 +243,7 @@ CK_RV C_DestroyObject(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DestroyObject", session_slot(session), session, operation_mechanism("C_DestroyObject", session), -1, &lease);
+  CK_RV rv = begin_call("C_DestroyObject", session_slot(session), session, operation_mechanism("C_DestroyObject", session), -1, &lease, object);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_DestroyObject(session, object);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -253,7 +253,7 @@ CK_RV C_GetObjectSize(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, unsign
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetObjectSize", session_slot(session), session, operation_mechanism("C_GetObjectSize", session), -1, &lease);
+  CK_RV rv = begin_call("C_GetObjectSize", session_slot(session), session, operation_mechanism("C_GetObjectSize", session), -1, &lease, object);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetObjectSize(session, object, size);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -263,7 +263,7 @@ CK_RV C_GetAttributeValue(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, st
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetAttributeValue", session_slot(session), session, operation_mechanism("C_GetAttributeValue", session), -1, &lease);
+  CK_RV rv = begin_call("C_GetAttributeValue", session_slot(session), session, operation_mechanism("C_GetAttributeValue", session), -1, &lease, object);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetAttributeValue(session, object, templ, count);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -273,7 +273,7 @@ CK_RV C_SetAttributeValue(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE object, st
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SetAttributeValue", session_slot(session), session, operation_mechanism("C_SetAttributeValue", session), -1, &lease);
+  CK_RV rv = begin_call("C_SetAttributeValue", session_slot(session), session, operation_mechanism("C_SetAttributeValue", session), -1, &lease, object);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, object_class(session, object), lease.extractable, 0, lease.imports, &protected, &protected_count);
@@ -287,7 +287,7 @@ CK_RV C_FindObjectsInit(CK_SESSION_HANDLE session, struct _CK_ATTRIBUTE *templ, 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_FindObjectsInit", session_slot(session), session, operation_mechanism("C_FindObjectsInit", session), -1, &lease);
+  CK_RV rv = begin_call("C_FindObjectsInit", session_slot(session), session, operation_mechanism("C_FindObjectsInit", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_FindObjectsInit(session, templ, count);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -297,9 +297,9 @@ CK_RV C_FindObjects(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE *object, unsigne
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_FindObjects", session_slot(session), session, operation_mechanism("C_FindObjects", session), -1, &lease);
+  CK_RV rv = begin_call("C_FindObjects", session_slot(session), session, operation_mechanism("C_FindObjects", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
-  if (rv == CKR_OK) rv = backend->C_FindObjects(session, object, max_object_count, object_count);
+  if (rv == CKR_OK) rv = key_policy_enabled() ? p2_find_objects(session,object,max_object_count,object_count) : backend->C_FindObjects(session,object,max_object_count,object_count);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
@@ -307,7 +307,7 @@ CK_RV C_FindObjectsFinal(CK_SESSION_HANDLE session) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_FindObjectsFinal", session_slot(session), session, operation_mechanism("C_FindObjectsFinal", session), -1, &lease);
+  CK_RV rv = begin_call("C_FindObjectsFinal", session_slot(session), session, operation_mechanism("C_FindObjectsFinal", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_FindObjectsFinal(session);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -317,7 +317,7 @@ CK_RV C_EncryptInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_EncryptInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_EncryptInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, key);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_EncryptInit(session, mechanism, key);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_EncryptInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
@@ -328,7 +328,7 @@ CK_RV C_Encrypt(CK_SESSION_HANDLE session, unsigned char *data, unsigned long da
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Encrypt", session_slot(session), session, operation_mechanism("C_Encrypt", session), -1, &lease);
+  CK_RV rv = begin_call("C_Encrypt", session_slot(session), session, operation_mechanism("C_Encrypt", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Encrypt",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Encrypt(session, data, data_len, encrypted_data, encrypted_data_len);
@@ -339,7 +339,7 @@ CK_RV C_EncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned l
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_EncryptUpdate", session_slot(session), session, operation_mechanism("C_EncryptUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_EncryptUpdate", session_slot(session), session, operation_mechanism("C_EncryptUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_EncryptUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_EncryptUpdate(session, part, part_len, encrypted_part, encrypted_part_len);
@@ -350,7 +350,7 @@ CK_RV C_EncryptFinal(CK_SESSION_HANDLE session, unsigned char *last_encrypted_pa
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_EncryptFinal", session_slot(session), session, operation_mechanism("C_EncryptFinal", session), -1, &lease);
+  CK_RV rv = begin_call("C_EncryptFinal", session_slot(session), session, operation_mechanism("C_EncryptFinal", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_EncryptFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_EncryptFinal(session, last_encrypted_part, last_encrypted_part_len);
@@ -361,7 +361,7 @@ CK_RV C_DecryptInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DecryptInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_DecryptInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, key);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_DecryptInit(session, mechanism, key);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_DecryptInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
@@ -372,7 +372,7 @@ CK_RV C_Decrypt(CK_SESSION_HANDLE session, unsigned char *encrypted_data, unsign
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Decrypt", session_slot(session), session, operation_mechanism("C_Decrypt", session), -1, &lease);
+  CK_RV rv = begin_call("C_Decrypt", session_slot(session), session, operation_mechanism("C_Decrypt", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Decrypt",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Decrypt(session, encrypted_data, encrypted_data_len, data, data_len);
@@ -383,7 +383,7 @@ CK_RV C_DecryptUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_part, 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DecryptUpdate", session_slot(session), session, operation_mechanism("C_DecryptUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_DecryptUpdate", session_slot(session), session, operation_mechanism("C_DecryptUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DecryptUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DecryptUpdate(session, encrypted_part, encrypted_part_len, part, part_len);
@@ -394,7 +394,7 @@ CK_RV C_DecryptFinal(CK_SESSION_HANDLE session, unsigned char *last_part, unsign
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DecryptFinal", session_slot(session), session, operation_mechanism("C_DecryptFinal", session), -1, &lease);
+  CK_RV rv = begin_call("C_DecryptFinal", session_slot(session), session, operation_mechanism("C_DecryptFinal", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DecryptFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DecryptFinal(session, last_part, last_part_len);
@@ -405,7 +405,7 @@ CK_RV C_DigestInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DigestInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_DigestInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_DigestInit(session, mechanism);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_DigestInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
@@ -416,7 +416,7 @@ CK_RV C_Digest(CK_SESSION_HANDLE session, unsigned char *data, unsigned long dat
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Digest", session_slot(session), session, operation_mechanism("C_Digest", session), -1, &lease);
+  CK_RV rv = begin_call("C_Digest", session_slot(session), session, operation_mechanism("C_Digest", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Digest",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Digest(session, data, data_len, digest, digest_len);
@@ -427,7 +427,7 @@ CK_RV C_DigestUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned lo
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DigestUpdate", session_slot(session), session, operation_mechanism("C_DigestUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_DigestUpdate", session_slot(session), session, operation_mechanism("C_DigestUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DigestUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DigestUpdate(session, part, part_len);
@@ -438,7 +438,7 @@ CK_RV C_DigestKey(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE key) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DigestKey", session_slot(session), session, operation_mechanism("C_DigestKey", session), -1, &lease);
+  CK_RV rv = begin_call("C_DigestKey", session_slot(session), session, operation_mechanism("C_DigestKey", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DigestKey",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DigestKey(session, key);
@@ -449,7 +449,7 @@ CK_RV C_DigestFinal(CK_SESSION_HANDLE session, unsigned char *digest, unsigned l
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DigestFinal", session_slot(session), session, operation_mechanism("C_DigestFinal", session), -1, &lease);
+  CK_RV rv = begin_call("C_DigestFinal", session_slot(session), session, operation_mechanism("C_DigestFinal", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_DigestFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_DigestFinal(session, digest, digest_len);
@@ -460,11 +460,12 @@ CK_RV C_SignInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SignInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_SignInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, key);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK && mechanism && mechanism->mechanism == CKM_RSA_PKCS_PSS) { if (!mechanism->pParameter || mechanism->ulParameterLen != sizeof(CK_RSA_PKCS_PSS_PARAMS)) rv = CKR_MECHANISM_PARAM_INVALID; else { CK_RSA_PKCS_PSS_PARAMS_PTR p = mechanism->pParameter; if (!((p->hashAlg==CKM_SHA256 && p->mgf==CKG_MGF1_SHA256) || (p->hashAlg==CKM_SHA384 && p->mgf==CKG_MGF1_SHA384))) rv = CKR_MECHANISM_PARAM_INVALID; } }
   if (rv == CKR_OK) rv = backend->C_SignInit(session, mechanism, key);
   if (rv == CKR_OK && mechanism && !remember_mechanism("C_SignInit",session,mechanism->mechanism)) rv = CKR_HOST_MEMORY;
+  if (rv == CKR_OK) rv = remember_sign_key(session,key,&lease);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
   pthread_mutex_unlock(&lock); return rv;
 }
@@ -472,7 +473,7 @@ CK_RV C_Sign(CK_SESSION_HANDLE session, unsigned char *data, unsigned long data_
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Sign", session_slot(session), session, operation_mechanism("C_Sign", session), -1, &lease);
+  CK_RV rv = begin_call("C_Sign", session_slot(session), session, operation_mechanism("C_Sign", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Sign",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Sign(session, data, data_len, signature, signature_len);
@@ -483,7 +484,7 @@ CK_RV C_SignUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned long
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SignUpdate", session_slot(session), session, operation_mechanism("C_SignUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_SignUpdate", session_slot(session), session, operation_mechanism("C_SignUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_SignUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_SignUpdate(session, part, part_len);
@@ -494,7 +495,7 @@ CK_RV C_SignFinal(CK_SESSION_HANDLE session, unsigned char *signature, unsigned 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SignFinal", session_slot(session), session, operation_mechanism("C_SignFinal", session), -1, &lease);
+  CK_RV rv = begin_call("C_SignFinal", session_slot(session), session, operation_mechanism("C_SignFinal", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_SignFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_SignFinal(session, signature, signature_len);
@@ -505,7 +506,7 @@ CK_RV C_SignRecoverInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechani
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SignRecoverInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_SignRecoverInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -515,7 +516,7 @@ CK_RV C_SignRecover(CK_SESSION_HANDLE session, unsigned char *data, unsigned lon
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SignRecover", session_slot(session), session, operation_mechanism("C_SignRecover", session), -1, &lease);
+  CK_RV rv = begin_call("C_SignRecover", session_slot(session), session, operation_mechanism("C_SignRecover", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -525,7 +526,7 @@ CK_RV C_VerifyInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, C
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_VerifyInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_VerifyInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, key);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK && mechanism && mechanism->mechanism == CKM_RSA_PKCS_PSS) { if (!mechanism->pParameter || mechanism->ulParameterLen != sizeof(CK_RSA_PKCS_PSS_PARAMS)) rv = CKR_MECHANISM_PARAM_INVALID; else { CK_RSA_PKCS_PSS_PARAMS_PTR p = mechanism->pParameter; if (!((p->hashAlg==CKM_SHA256 && p->mgf==CKG_MGF1_SHA256) || (p->hashAlg==CKM_SHA384 && p->mgf==CKG_MGF1_SHA384))) rv = CKR_MECHANISM_PARAM_INVALID; } }
   if (rv == CKR_OK) rv = backend->C_VerifyInit(session, mechanism, key);
@@ -537,7 +538,7 @@ CK_RV C_Verify(CK_SESSION_HANDLE session, unsigned char *data, unsigned long dat
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_Verify", session_slot(session), session, operation_mechanism("C_Verify", session), -1, &lease);
+  CK_RV rv = begin_call("C_Verify", session_slot(session), session, operation_mechanism("C_Verify", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_Verify",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_Verify(session, data, data_len, signature, signature_len);
@@ -548,7 +549,7 @@ CK_RV C_VerifyUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsigned lo
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_VerifyUpdate", session_slot(session), session, operation_mechanism("C_VerifyUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_VerifyUpdate", session_slot(session), session, operation_mechanism("C_VerifyUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_VerifyUpdate",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_VerifyUpdate(session, part, part_len);
@@ -559,7 +560,7 @@ CK_RV C_VerifyFinal(CK_SESSION_HANDLE session, unsigned char *signature, unsigne
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_VerifyFinal", session_slot(session), session, operation_mechanism("C_VerifyFinal", session), -1, &lease);
+  CK_RV rv = begin_call("C_VerifyFinal", session_slot(session), session, operation_mechanism("C_VerifyFinal", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (operation_mechanism("C_VerifyFinal",session)==(CK_MECHANISM_TYPE)-1) rv = session_slot(session)==(CK_SLOT_ID)-1 ? CKR_SESSION_HANDLE_INVALID : CKR_OPERATION_NOT_INITIALIZED;
   if (rv == CKR_OK) rv = backend->C_VerifyFinal(session, signature, signature_len);
@@ -570,7 +571,7 @@ CK_RV C_VerifyRecoverInit(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mecha
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_VerifyRecoverInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_VerifyRecoverInit", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -580,7 +581,7 @@ CK_RV C_VerifyRecover(CK_SESSION_HANDLE session, unsigned char *signature, unsig
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_VerifyRecover", session_slot(session), session, operation_mechanism("C_VerifyRecover", session), -1, &lease);
+  CK_RV rv = begin_call("C_VerifyRecover", session_slot(session), session, operation_mechanism("C_VerifyRecover", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -590,7 +591,7 @@ CK_RV C_DigestEncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsi
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DigestEncryptUpdate", session_slot(session), session, operation_mechanism("C_DigestEncryptUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_DigestEncryptUpdate", session_slot(session), session, operation_mechanism("C_DigestEncryptUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -600,7 +601,7 @@ CK_RV C_DecryptDigestUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DecryptDigestUpdate", session_slot(session), session, operation_mechanism("C_DecryptDigestUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_DecryptDigestUpdate", session_slot(session), session, operation_mechanism("C_DecryptDigestUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -610,7 +611,7 @@ CK_RV C_SignEncryptUpdate(CK_SESSION_HANDLE session, unsigned char *part, unsign
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SignEncryptUpdate", session_slot(session), session, operation_mechanism("C_SignEncryptUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_SignEncryptUpdate", session_slot(session), session, operation_mechanism("C_SignEncryptUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -620,7 +621,7 @@ CK_RV C_DecryptVerifyUpdate(CK_SESSION_HANDLE session, unsigned char *encrypted_
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DecryptVerifyUpdate", session_slot(session), session, operation_mechanism("C_DecryptVerifyUpdate", session), -1, &lease);
+  CK_RV rv = begin_call("C_DecryptVerifyUpdate", session_slot(session), session, operation_mechanism("C_DecryptVerifyUpdate", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -630,7 +631,7 @@ CK_RV C_GenerateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, 
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GenerateKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_GenerateKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, CKO_SECRET_KEY, lease.extractable, 0, lease.imports, &protected, &protected_count);
@@ -644,7 +645,7 @@ CK_RV C_GenerateKeyPair(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechani
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GenerateKeyPair", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_GenerateKeyPair", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = private_count;
   rv = protect_template(private_templ, private_count, CKO_PRIVATE_KEY, lease.extractable, 0, lease.imports, &protected, &protected_count);
@@ -658,7 +659,7 @@ CK_RV C_WrapKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK_O
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_WrapKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_WrapKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, key);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_WrapKey(session, mechanism, wrapping_key, key, wrapped_key, wrapped_key_len);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, wrapped_key != NULL);
@@ -668,7 +669,7 @@ CK_RV C_UnwrapKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_UnwrapKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_UnwrapKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, unwrapping_key);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, CKO_SECRET_KEY, lease.extractable, 1, lease.imports, &protected, &protected_count);
@@ -681,7 +682,7 @@ CK_RV C_DeriveKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanism, CK
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DeriveKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_DeriveKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, base_key);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, CKO_SECRET_KEY, lease.extractable, 0, lease.imports, &protected, &protected_count);
@@ -694,7 +695,7 @@ CK_RV C_SeedRandom(CK_SESSION_HANDLE session, unsigned char *seed, unsigned long
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_SeedRandom", session_slot(session), session, operation_mechanism("C_SeedRandom", session), -1, &lease);
+  CK_RV rv = begin_call("C_SeedRandom", session_slot(session), session, operation_mechanism("C_SeedRandom", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   rv = CKR_FUNCTION_NOT_SUPPORTED;
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -704,7 +705,7 @@ CK_RV C_GenerateRandom(CK_SESSION_HANDLE session, unsigned char *random_data, un
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GenerateRandom", session_slot(session), session, operation_mechanism("C_GenerateRandom", session), -1, &lease);
+  CK_RV rv = begin_call("C_GenerateRandom", session_slot(session), session, operation_mechanism("C_GenerateRandom", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GenerateRandom(session, random_data, random_len);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -714,7 +715,7 @@ CK_RV C_GetFunctionStatus(CK_SESSION_HANDLE session) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_GetFunctionStatus", session_slot(session), session, operation_mechanism("C_GetFunctionStatus", session), -1, &lease);
+  CK_RV rv = begin_call("C_GetFunctionStatus", session_slot(session), session, operation_mechanism("C_GetFunctionStatus", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_GetFunctionStatus(session);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -724,7 +725,7 @@ CK_RV C_CancelFunction(CK_SESSION_HANDLE session) {
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_CancelFunction", session_slot(session), session, operation_mechanism("C_CancelFunction", session), -1, &lease);
+  CK_RV rv = begin_call("C_CancelFunction", session_slot(session), session, operation_mechanism("C_CancelFunction", session), -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   if (rv == CKR_OK) rv = backend->C_CancelFunction(session);
   rv = finish_call(&lease, rv, rv == CKR_OK ? 0 : 0, -1);
@@ -758,7 +759,7 @@ CK_RV C_EncapsulateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanis
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_EncapsulateKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_EncapsulateKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, CKO_SECRET_KEY, lease.extractable, 0, lease.imports, &protected, &protected_count);
@@ -772,7 +773,7 @@ CK_RV C_DecapsulateKey(CK_SESSION_HANDLE session, struct _CK_MECHANISM *mechanis
   pthread_mutex_lock(&lock);
   if (!load_engine()) { pthread_mutex_unlock(&lock); return CKR_DEVICE_ERROR; }
   Lease lease;
-  CK_RV rv = begin_call("C_DecapsulateKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease);
+  CK_RV rv = begin_call("C_DecapsulateKey", session_slot(session), session, mechanism ? mechanism->mechanism : (CK_MECHANISM_TYPE)-1, -1, &lease, CK_INVALID_HANDLE);
   if (rv != CKR_OK) { pthread_mutex_unlock(&lock); return rv; }
   CK_ATTRIBUTE_PTR protected = NULL; CK_ULONG protected_count = count;
   rv = protect_template(templ, count, CKO_SECRET_KEY, lease.extractable, 0, lease.imports, &protected, &protected_count);

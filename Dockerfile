@@ -8,8 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends autoconf automa
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
+COPY scripts/patch_softhsm_object_ref.py /patch-object-ref.py
 ARG SOFTHSM_SHA256
-RUN test -n "$SOFTHSM_SHA256" && curl --fail --location https://codeload.github.com/softhsm/SoftHSMv2/tar.gz/9ad87341c94ffdf1364ecf27b715475e0d80b0dd -o /tmp/softhsm.tar.gz && echo "$SOFTHSM_SHA256  /tmp/softhsm.tar.gz" | sha256sum --check && mkdir /tmp/softhsm && tar -xzf /tmp/softhsm.tar.gz -C /tmp/softhsm --strip-components=1 && cd /tmp/softhsm && sh autogen.sh && ./configure --prefix=/opt/softhsm --with-crypto-backend=openssl --disable-gost --disable-p11-kit --disable-openssl-engines --enable-mldsa --enable-mlkem && make -j2 && make install
+RUN test -n "$SOFTHSM_SHA256" && curl --fail --location https://codeload.github.com/softhsm/SoftHSMv2/tar.gz/9ad87341c94ffdf1364ecf27b715475e0d80b0dd -o /tmp/softhsm.tar.gz && echo "$SOFTHSM_SHA256  /tmp/softhsm.tar.gz" | sha256sum --check && mkdir /tmp/softhsm && tar -xzf /tmp/softhsm.tar.gz -C /tmp/softhsm --strip-components=1 && python3 /patch-object-ref.py /tmp/softhsm && cd /tmp/softhsm && sh autogen.sh && ./configure --prefix=/opt/softhsm --with-crypto-backend=openssl --disable-gost --disable-p11-kit --disable-openssl-engines --enable-mldsa --enable-mlkem && make -j2 && make install
 COPY . .
 COPY tests/abi.c /src/tests/abi.c
 RUN python3 scripts/generate_gateway.py --check && cc -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -fPIC -shared -Igateway gateway/gateway.c -o /libhsm-gateway.so -lcjson -ldl -lpthread && cc -std=c11 -O2 -Igateway tests/abi.c -ldl -o /abi-check

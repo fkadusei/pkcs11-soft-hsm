@@ -46,3 +46,8 @@ The lab enforces policy and records operations in software. It can teach a locko
 ## Planning is not delivery
 
 The [roadmap](roadmap.html) and [HSM evolution plan](hsm-evolution.html) record the preferred direction, preserved baseline and release gates. P1–P7 remain planned until code and corresponding evidence exist. Documentation checks do not promote them to tested features. The lab's current credentials, PINs, keys, listener bindings and single-instance model are unchanged by this planning update.
+
+
+## P2 sign-only profile
+
+The opt-in [P2 profile](key-permissions.html) supports managed RSA-2048/SHA-256 PKCS#1 and ML-DSA-65 signing plus scoped metadata. It denies general object lifecycle and other cryptographic operations. Legacy algorithm coverage above does not imply P2 authorization. Go/Java P2 integration and P2 load qualification remain open.

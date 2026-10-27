@@ -17,3 +17,10 @@ class PartitionDeploymentTests(unittest.TestCase):
  def test_renderer_rejects_existing_lab_namespace(self):
   for namespace in ('hsm-lab','default','../hsm-p1-demo','hsm-p1-'):
    with self.assertRaises(ValueError):renderer.manifest(namespace)
+
+ def test_p2_requires_explicit_renderer_flag(self):
+  for flag in (False,True):
+   objects=renderer.manifest('hsm-p1-keys',key_policy=flag)['items']
+   for d in (v for v in objects if v['kind']=='Deployment'):
+    env=d['spec']['template']['spec']['containers'][0]['env']
+    self.assertEqual({'name':'HSM_KEY_POLICY','value':'sign-only-v1'} in env,flag)

@@ -409,6 +409,101 @@
           "notes"
         ],
         "additionalProperties": false
+      },
+      "LogicalKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "public_fingerprint": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "can_manage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "owner",
+          "algorithm",
+          "object_id",
+          "label",
+          "state",
+          "public_fingerprint",
+          "version",
+          "created_at",
+          "can_manage"
+        ],
+        "additionalProperties": false
+      },
+      "KeySignGrant": {
+        "type": "object",
+        "properties": {
+          "key_id": {
+            "type": "string"
+          },
+          "application": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expires_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revoked_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key_id",
+          "application",
+          "subject",
+          "generation",
+          "expires_at",
+          "revoked_at",
+          "state"
+        ],
+        "additionalProperties": false
       }
     }
   },
@@ -946,6 +1041,379 @@
             "description": "Gateway, persistence or audit unavailable"
           }
         }
+      }
+    },
+    "/api/v1/key-policy": {
+      "get": {
+        "summary": "GET key-policy",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "404": {
+            "description": "P2 disabled (mode endpoint instead returns enabled=false)"
+          }
+        }
+      }
+    },
+    "/api/v1/key-policy/keys": {
+      "get": {
+        "summary": "GET key-policy/keys",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.",
+        "responses": {
+          "200": {
+            "description": "Experimental P2 sign-only profile; see per-key guide for authority and recovery boundaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicalKey"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "404": {
+            "description": "P2 disabled (mode endpoint instead returns enabled=false)"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST key-policy/keys",
+        "description": "Required management permission: security. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.",
+        "responses": {
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "201": {
+            "description": "Experimental P2 sign-only profile; see per-key guide for authority and recovery boundaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogicalKey"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "P2 disabled (mode endpoint instead returns enabled=false)"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "algorithm": {
+                    "type": "string",
+                    "enum": [
+                      "RSA",
+                      "ML-DSA"
+                    ]
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "token",
+                  "pin",
+                  "owner",
+                  "algorithm",
+                  "label"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/key-policy/keys/{id}/grants": {
+      "get": {
+        "summary": "GET key-policy/keys/{id}/grants",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.",
+        "responses": {
+          "200": {
+            "description": "Experimental P2 sign-only profile; see per-key guide for authority and recovery boundaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KeySignGrant"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "404": {
+            "description": "P2 disabled (mode endpoint instead returns enabled=false)"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/key-policy/keys/{id}/grants/{application}": {
+      "put": {
+        "summary": "PUT key-policy/keys/{id}/grants/{application}",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.",
+        "responses": {
+          "200": {
+            "description": "Experimental P2 sign-only profile; see per-key guide for authority and recovery boundaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeySignGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "404": {
+            "description": "P2 disabled (mode endpoint instead returns enabled=false)"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "application",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ttl_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  }
+                },
+                "required": [
+                  "ttl_seconds"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "DELETE key-policy/keys/{id}/grants/{application}",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "404": {
+            "description": "P2 disabled (mode endpoint instead returns enabled=false)"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "application",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/key-policy/keys/{id}": {
+      "delete": {
+        "summary": "DELETE key-policy/keys/{id}",
+        "description": "Required management permission: operate. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Fresh-store opt-in sign-only-v1. Data membership and role required; owners/administrators manage grants. Signing grants do not permit lifecycle operations. No existing-key enrollment or legacy fallback.",
+        "responses": {
+          "200": {
+            "description": "Success; exact operation payload described in API guide"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          },
+          "404": {
+            "description": "P2 disabled (mode endpoint instead returns enabled=false)"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/status": {

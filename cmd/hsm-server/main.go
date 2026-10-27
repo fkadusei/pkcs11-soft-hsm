@@ -126,6 +126,18 @@ func main() {
 	if e := store.DB.QueryRow("SELECT value FROM settings WHERE name='partition_id'").Scan(&boundPartition); e == nil && boundPartition != os.Getenv("HSM_PARTITION") {
 		log.Fatal("partition-bound store requires its original HSM_PARTITION; legacy fallback is forbidden")
 	}
+	var boundKeyPolicy string
+	_ = store.DB.QueryRow("SELECT value FROM settings WHERE name='key_policy'").Scan(&boundKeyPolicy)
+	requestedKeyPolicy := os.Getenv("HSM_KEY_POLICY")
+	if boundKeyPolicy != "" && boundKeyPolicy != requestedKeyPolicy {
+		log.Fatal("key-policy-bound store requires its original mode; fallback is forbidden")
+	}
+	if requestedKeyPolicy != "" {
+		if requestedKeyPolicy != "sign-only-v1" || os.Getenv("HSM_PARTITION") == "" {
+			log.Fatal("P2 sign-only-v1 requires a private P1 partition")
+		}
+
+	}
 	if err = store.Bootstrap(); err != nil {
 		log.Fatal(err)
 	}
@@ -143,6 +155,11 @@ func main() {
 		runtime.EnableAutomaticRetirement()
 		gateway.Partition = runtime
 		_ = os.Setenv("HSM_MANAGEMENT_ADMISSION", runtime.ManagementAdmission())
+	}
+	if requestedKeyPolicy != "" {
+		if err = store.EnableKeyPolicy(tokens); err != nil {
+			log.Fatal(err)
+		}
 	}
 	if err = gateway.Start(); err != nil {
 		log.Fatal(err)

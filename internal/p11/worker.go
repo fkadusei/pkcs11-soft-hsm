@@ -2,6 +2,7 @@ package p11
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -151,10 +152,15 @@ func Run(r Request) (any, error) {
 			return nil, errors.New("new PIN must be at least 8 bytes")
 		}
 		return map[string]bool{"changed": true}, p.SetPIN(h, r.PIN, r.NewPIN)
-	case "generate":
+	case "generate", "generate-managed":
 		if r.ParameterSet != "" && r.Algorithm != "ML-KEM" && r.Algorithm != "ML-DSA" {
 			return nil, errors.New("parameter_set is only valid for PQC algorithms")
 		}
+		managed := r.Action == "generate-managed"
+		if managed && !(r.Algorithm == "RSA" && r.Bits == 2048 || r.Algorithm == "ML-DSA" && r.ParameterSet == "65" && r.Bits == 0) {
+			return nil, errors.New("P2 supports RSA-2048 and ML-DSA-65 only")
+		}
+		var generatedPublic, generatedPrivate pkcs11.ObjectHandle
 		id := make([]byte, 16)
 		if _, err = rand.Read(id); err != nil {
 			return nil, err
@@ -163,6 +169,9 @@ func Run(r Request) (any, error) {
 			return nil, errors.New("key label must be 1..128 bytes")
 		}
 		common := []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_TOKEN, true), pkcs11.NewAttribute(pkcs11.CKA_LABEL, r.Label), pkcs11.NewAttribute(pkcs11.CKA_ID, id)}
+		if managed {
+			common = append(common, pkcs11.NewAttribute(pkcs11.CKA_MODIFIABLE, false), pkcs11.NewAttribute(pkcs11.CKA_COPYABLE, false), pkcs11.NewAttribute(pkcs11.CKA_DESTROYABLE, false))
+		}
 		private := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_PRIVATE, true), pkcs11.NewAttribute(pkcs11.CKA_SENSITIVE, true), pkcs11.NewAttribute(pkcs11.CKA_EXTRACTABLE, r.Extractable))
 		switch r.Algorithm {
 		case "ML-KEM", "ML-DSA":
@@ -177,14 +186,14 @@ func Run(r Request) (any, error) {
 			}
 			pub := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, keyType), pkcs11.NewAttribute(0x61d, set), pkcs11.NewAttribute(usage, true))
 			private = append(private, pkcs11.NewAttribute(privateUsage, true))
-			_, _, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(mechanism, nil)}, pub, private)
+			generatedPublic, generatedPrivate, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(mechanism, nil)}, pub, private)
 		case "RSA":
 			if r.Bits != 2048 && r.Bits != 3072 && r.Bits != 4096 {
 				return nil, errors.New("RSA bits must be 2048, 3072 or 4096")
 			}
-			pub := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_MODULUS_BITS, r.Bits), pkcs11.NewAttribute(pkcs11.CKA_PUBLIC_EXPONENT, []byte{1, 0, 1}), pkcs11.NewAttribute(pkcs11.CKA_VERIFY, true), pkcs11.NewAttribute(pkcs11.CKA_ENCRYPT, true), pkcs11.NewAttribute(pkcs11.CKA_WRAP, true))
-			private = append(private, pkcs11.NewAttribute(pkcs11.CKA_SIGN, true), pkcs11.NewAttribute(pkcs11.CKA_DECRYPT, true), pkcs11.NewAttribute(pkcs11.CKA_UNWRAP, true))
-			_, _, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(pkcs11.CKM_RSA_PKCS_KEY_PAIR_GEN, nil)}, pub, private)
+			pub := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_MODULUS_BITS, r.Bits), pkcs11.NewAttribute(pkcs11.CKA_PUBLIC_EXPONENT, []byte{1, 0, 1}), pkcs11.NewAttribute(pkcs11.CKA_VERIFY, true), pkcs11.NewAttribute(pkcs11.CKA_ENCRYPT, !managed), pkcs11.NewAttribute(pkcs11.CKA_WRAP, !managed))
+			private = append(private, pkcs11.NewAttribute(pkcs11.CKA_SIGN, true), pkcs11.NewAttribute(pkcs11.CKA_DECRYPT, !managed), pkcs11.NewAttribute(pkcs11.CKA_UNWRAP, !managed))
+			generatedPublic, generatedPrivate, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(pkcs11.CKM_RSA_PKCS_KEY_PAIR_GEN, nil)}, pub, private)
 		case "EC":
 			curve := []byte{6, 8, 42, 134, 72, 206, 61, 3, 1, 7}
 			if r.Bits == 384 {
@@ -194,7 +203,7 @@ func Run(r Request) (any, error) {
 			}
 			pub := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_EC_PARAMS, curve), pkcs11.NewAttribute(pkcs11.CKA_VERIFY, true))
 			private = append(private, pkcs11.NewAttribute(pkcs11.CKA_SIGN, true), pkcs11.NewAttribute(pkcs11.CKA_DERIVE, true))
-			_, _, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(pkcs11.CKM_EC_KEY_PAIR_GEN, nil)}, pub, private)
+			generatedPublic, generatedPrivate, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(pkcs11.CKM_EC_KEY_PAIR_GEN, nil)}, pub, private)
 		case "AES":
 			if r.Bits != 128 && r.Bits != 256 {
 				return nil, errors.New("AES bits must be 128 or 256")
@@ -212,6 +221,31 @@ func Run(r Request) (any, error) {
 		}
 		if err != nil {
 			return nil, err
+		}
+		if managed {
+			publicRef, e := p.GetAttributeValue(h, generatedPublic, []*pkcs11.Attribute{pkcs11.NewAttribute(0xc8534d01, nil)})
+			if e != nil {
+				return nil, e
+			}
+			privateRef, e := p.GetAttributeValue(h, generatedPrivate, []*pkcs11.Attribute{pkcs11.NewAttribute(0xc8534d01, nil)})
+			if e != nil {
+				return nil, e
+			}
+			attributes := []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_VALUE, nil)}
+			if r.Algorithm == "RSA" {
+				attributes = []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_MODULUS, nil), pkcs11.NewAttribute(pkcs11.CKA_PUBLIC_EXPONENT, nil)}
+			}
+			values, e := p.GetAttributeValue(h, generatedPublic, attributes)
+			if e != nil {
+				return nil, e
+			}
+			hash := sha256.New()
+			hash.Write([]byte(r.Algorithm))
+			for _, v := range values {
+				fmt.Fprintf(hash, "%d:", len(v.Value))
+				hash.Write(v.Value)
+			}
+			return map[string]string{"id": hex.EncodeToString(id), "public_ref": hex.EncodeToString(publicRef[0].Value), "private_ref": hex.EncodeToString(privateRef[0].Value), "fingerprint": hex.EncodeToString(hash.Sum(nil))}, nil
 		}
 		return map[string]string{"id": hex.EncodeToString(id), "label": r.Label}, nil
 	case "inventory", "destroy":

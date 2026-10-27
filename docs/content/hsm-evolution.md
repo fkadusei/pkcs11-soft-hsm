@@ -8,7 +8,7 @@ We will preserve the useful lab and improve it in reviewable stages. The [roadma
 
 Today, management requests authenticate a credential and role. Native applications use the forwarding socket, token PIN and enforced policy. Native audit actors identify server-side processes, not individually authenticated humans. Multiple tokens are not yet an enforced per-user partition/key-ownership system. Host, Docker and Kubernetes administrators remain trusted.
 
-Our preferred next direction is P1: enforced partitions and server-owned application identity, followed by P2 key permissions. A [disposable prototype](partitions.html) now tests the pinned p11-kit process model using registered workers, private partition stores and per-partition authority databases. Shared membership management and production adoption remain open. A client-supplied name, environment category, PID, label or mutable `CKA_ID` is not sufficient proof of authority.
+P1 provides bounded partition/application identity evidence; the fresh-store [P2 sign-only prototype](key-permissions.html) now adds trusted key identities and finite RSA/ML-DSA signing grants. Broader permissions and production adoption remain separate gates. A [disposable prototype](partitions.html) now tests the pinned p11-kit process model using registered workers, private partition stores and per-partition authority databases. Shared membership management and production adoption remain open. A client-supplied name, environment category, PID, label or mutable `CKA_ID` is not sufficient proof of authority.
 
 ## Architecture choices
 

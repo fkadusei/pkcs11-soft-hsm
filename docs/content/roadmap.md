@@ -35,7 +35,7 @@ Production promotion of every milestone below remains **planned**. P1 now has an
 | Milestone | Planned improvement | Required promotion gate |
 | --- | --- | --- |
 | P1 · Identity and partitions | Partition membership, private store/worker boundaries and authenticated native application admission | Two applications use their own partitions but cannot discover/use another's even with foreign PINs/identifiers; forged identity, revoked grants and interface bypasses fail |
-| P2 · Key ownership and usage | Trusted logical key identities and per-key operation permissions | Signing permission does not imply deletion, sharing, wrapping or attribute changes; object creation/copy/import/derive/unwrap cannot escape policy |
+| P2 · Key ownership and usage | [Experimental sign-only prototype](key-permissions.html): fresh-store logical identities, RSA/ML-DSA grants and console; broader permissions remain planned | Signing permission does not imply deletion, sharing, wrapping or attribute changes; object creation/copy/import/derive/unwrap cannot escape policy |
 | P3 · Verifiable audit | Attributed events, sequence integrity and checkpoints outside the mutable local trust domain | Modification, omission, truncation and rollback are detected; witness outages and unresolved outcomes have tested contracts |
 | P4 · Quorum and recovery custody | Distinct approvers, exact-operation authorization and defined recovery domains | Replayed, altered, expired or self-counted approvals fail on management and native paths; recovery preserves current authority, attributes and working operations |
 | P5 · Secure external access | Opt-in authenticated external management API and separately qualified cryptographic access | Verified transport, unique identities, scoped grants, expiry/revocation, limits and audit pass positive/negative tests; loopback stays the default |
@@ -65,7 +65,7 @@ This plan is not a claim of complete enterprise HSM software parity. [Hardware m
 
 ## P1 experimental implementation
 
-The [partition prototype](partitions.html) adds opt-in private stores and authority databases, registered application workers, per-call admission, expiry/revocation and partition-bound backups. It runs in disposable namespaces. [Partition-local membership and console administration](partition-membership.html) are now implemented and tested, including owner-bound grants and custody tombstones. Full central membership, per-key permissions, migration, performance budgets and remote native identity remain planned. The working deployment keeps its current local access model.
+The [partition prototype](partitions.html) adds opt-in private stores and authority databases, registered application workers, per-call admission, expiry/revocation and partition-bound backups. It runs in disposable namespaces. [Partition-local membership and console administration](partition-membership.html) are now implemented and tested, including owner-bound grants and custody tombstones. The [P2 sign-only prototype](key-permissions.html) now adds fresh-store logical identities and per-key RSA/ML-DSA grants. Full central membership, broader key permissions, migration, P2 performance budgets and remote native identity remain planned. The working deployment keeps its current local access model.
 
 ## Bounded P1 load/failure evidence
 

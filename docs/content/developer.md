@@ -75,3 +75,8 @@ Use [PIN and credential reminders](reminders.html) for a personal 30-day rotatio
 ## Prepare for the planned access model
 
 The [HSM evolution plan](hsm-evolution.html) proposes application identities, partition membership and later per-key permissions on the actual native path. Current examples still use the qualified socket/PIN model; management credentials do not authenticate native calls. External transport and optional HTTPS crypto operations are design work, not alternative endpoints to try today. Keep module, token and mechanism selection configurable and preserve explicit errors rather than adding software-key fallback.
+
+
+## Use P2 sign-only keys
+
+The [P2 per-key guide](key-permissions.html) covers trusted logical identities, explicit application signing grants, runnable independent RSA verification, ML-DSA qualification, denial handling and cleanup. Enable it only on fresh disposable P1 stores; existing examples retain their current access model.

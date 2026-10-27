@@ -52,6 +52,10 @@
         "Keys, objects & attributes"
       ],
       [
+        "key-permissions",
+        "P2 per-key signing access"
+      ],
+      [
         "mechanisms",
         "Cryptographic mechanisms"
       ],
