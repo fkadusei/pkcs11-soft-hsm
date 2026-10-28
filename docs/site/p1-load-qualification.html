@@ -153,7 +153,7 @@ python3<span class="w"> </span>tests/qualify_load.py<span class="w"> </span>--co
 python3<span class="w"> </span>tests/qualify_load.py<span class="w"> </span>--context<span class="w"> </span>kind-agent-platform<span class="w"> </span>--failure-only<span class="w"> </span>--output<span class="w"> </span>outputs/p1-failure-diagnostic.json
 </code></pre></div>
 
-<p>Those report <code>MEASUREMENT_ONLY</code> / <code>DIAGNOSTIC_ONLY</code>, never qualification PASS. Partial runs are not the CI gate. Generate a portable offline report from a receipt:</p>
+<p>Those report <code>MEASUREMENT_ONLY</code> / <code>DIAGNOSTIC_ONLY</code>, never qualification PASS. Partial runs are not the CI gate. Generate a portable offline report bundle from a receipt:</p>
 <div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>scripts/render_load_report.py<span class="w"> </span>outputs/p1-load-qualification.json<span class="w"> </span>outputs/p1-load-report.html
 </code></pre></div>
 
@@ -162,7 +162,9 @@ python3<span class="w"> </span>tests/qualify_load.py<span class="w"> </span>--co
 <p>Use the runtime metadata and <a href="observability.html">diagnostic tools</a> to distinguish an unavailable broker, invalid authority, session cap and slow operation. A failed acknowledgement may follow an executed operation; inspect audit before retrying mutations. The fault barriers prove rejection of later finalization, not cancellation or exactly-once execution.</p>
 <h2 id="qualification-boundary-and-next-gate">Qualification boundary and next gate<a class="headerlink" href="#qualification-boundary-and-next-gate" title="Permanent link">&para;</a></h2>
 <p>This profile is an implemented/tested <strong>laboratory operating envelope</strong>, not full production P1 promotion. It does not establish sustained soak behavior, 32 distinct admitted applications, remote workload identity, CNI enforcement, hardware assurances, all SDKs/mechanisms, central membership or per-key ACLs. Retain explicit source/image/profile fingerprints and repeat on the intended deployment before adoption. Agree production budgets with that environment rather than treating these provisional thresholds as a product promise.</p>
-<p>Kernel references: <a href="https://www.man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html">subreaper semantics</a> and <a href="https://www.kernel.org/doc/html/v6.12/admin-guide/cgroup-v2.html">cgroup-v2 resource accounting</a>.</p><nav class="pager" aria-label="Page navigation"><a href="verification.html"><small>Previous</small><b>What we tested</b></a><a class="next" href="p2-load-qualification.html"><small>Next</small><b>P2 load &amp; permission failures</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<p>Kernel references: <a href="https://www.man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html">subreaper semantics</a> and <a href="https://www.kernel.org/doc/html/v6.12/admin-guide/cgroup-v2.html">cgroup-v2 resource accounting</a>.</p>
+<h2 id="report-styling-and-offline-export">Report styling and offline export<a class="headerlink" href="#report-styling-and-offline-export" title="Permanent link">&para;</a></h2>
+<p>The default renderer writes the HTML and <code>hsm-load-report.css</code> together. Keep both files in the same directory when copying the offline bundle. The published site uses the bundled stylesheet under its existing <code>style-src self</code> policy; no runtime CDN or inline style permission is needed. For a single file opened offline, append <code>--standalone</code> to the render command. That export embeds CSS and is intended for file-based viewing, rather than publishing behind the lab's strict content-security policy.</p><nav class="pager" aria-label="Page navigation"><a href="verification.html"><small>Previous</small><b>What we tested</b></a><a class="next" href="p2-load-qualification.html"><small>Next</small><b>P2 load &amp; permission failures</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
 <ul>
 <li><a href="#what-is-being-qualified">What is being qualified</a></li>
 <li><a href="#declared-laboratory-profile">Declared laboratory profile</a></li>
@@ -173,6 +175,7 @@ python3<span class="w"> </span>tests/qualify_load.py<span class="w"> </span>--co
 <li><a href="#run-it-safely">Run it safely</a></li>
 <li><a href="#developeroperator-response">Developer/operator response</a></li>
 <li><a href="#qualification-boundary-and-next-gate">Qualification boundary and next gate</a></li>
+<li><a href="#report-styling-and-offline-export">Report styling and offline export</a></li>
 </ul>
 </div>
 <a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

@@ -67,3 +67,8 @@ class KeyLoadEvidenceTests(unittest.TestCase):
    self.assertEqual(row['post_ack_successes'],0)
   failed=json.loads((ROOT/'docs/assets/p2-load-ci-before-barrier.json').read_text())
   self.assertEqual(failed['verdict'],'FAIL');self.assertTrue(failed['failures'])
+ def test_report_hosting_uses_external_css_without_inline_style_attributes(self):
+  spec=importlib.util.spec_from_file_location('render_csp_report',ROOT/'scripts/render_load_report.py');renderer=importlib.util.module_from_spec(spec);spec.loader.exec_module(renderer)
+  receipt=json.loads((ROOT/'docs/assets/p2-load-report.json').read_text());hosted=renderer.render(receipt)
+  self.assertIn('href="hsm-load-report.css"',hosted);self.assertNotIn('<style>',hosted);self.assertNotIn('style="',hosted)
+  offline=renderer.render(receipt,standalone=True);self.assertIn('<style>',offline);self.assertNotIn('href="hsm-load-report.css"',offline)

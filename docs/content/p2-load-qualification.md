@@ -66,7 +66,7 @@ Use the matching kind cluster name/context on your machine. The saved context sh
 
 Expected: six `MEASURE P2` lines, the complete permission/outage/cleanup groups, a `PASS` receipt at `outputs/p2-load-qualification.json`, and deletion of the owned namespace. Missing clients, unexpected errors, unverified signatures, incomplete fault coverage, missing telemetry, resource violations or stale success make the command exit nonzero and retain a `FAIL` receipt. Partial evidence never becomes PASS.
 
-Generate a standalone offline report from any receipt:
+Generate a portable offline report bundle from any receipt:
 
 ```sh
 python3 scripts/render_load_report.py outputs/p2-load-qualification.json outputs/p2-load-report.html
@@ -95,3 +95,8 @@ The recorded ARM64 run passed **19 acceptance groups**, six measured cohorts and
 The [earlier CI receipt](assets/p2-load-ci-before-barrier.json) remains **FAIL**. It passed all six measured cohorts and preceding permission cases, then failed an in-flight denial assertion. Its 200 ms multi-call benchmark barrier did not retain per-client outcome counts, so it cannot establish whether the failure was an unexpected return code or completion before acknowledgement. It is not relabelled as a gateway vulnerability or a passing qualification.
 
 Profile `p2-sign-only-load-lab-v2` prepares signing initialization and buffer sizing before release, uses a declared 2000 ms fault delay, and observes exact pending signing intents. Those intents must resolve to pre-execution denials. Safe completed/error/cleanup counts are retained for each barrier even when validation fails. The zero-success requirement, exact per-key denial code and performance/resource limits are unchanged.
+
+
+## Report styling and offline export
+
+The default renderer writes the HTML and `hsm-load-report.css` together. Keep both files in the same directory when copying the offline bundle. The published site uses the bundled stylesheet under its existing `style-src self` policy; no runtime CDN or inline style permission is needed. For a single file opened offline, append `--standalone` to the render command. That export embeds CSS and is intended for file-based viewing, rather than publishing behind the lab's strict content-security policy.

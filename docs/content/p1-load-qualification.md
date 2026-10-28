@@ -110,7 +110,7 @@ python3 tests/qualify_load.py --context kind-agent-platform --measure-only --out
 python3 tests/qualify_load.py --context kind-agent-platform --failure-only --output outputs/p1-failure-diagnostic.json
 ```
 
-Those report `MEASUREMENT_ONLY` / `DIAGNOSTIC_ONLY`, never qualification PASS. Partial runs are not the CI gate. Generate a portable offline report from a receipt:
+Those report `MEASUREMENT_ONLY` / `DIAGNOSTIC_ONLY`, never qualification PASS. Partial runs are not the CI gate. Generate a portable offline report bundle from a receipt:
 
 ```sh
 python3 scripts/render_load_report.py outputs/p1-load-qualification.json outputs/p1-load-report.html
@@ -127,3 +127,8 @@ Use the runtime metadata and [diagnostic tools](observability.html) to distingui
 This profile is an implemented/tested **laboratory operating envelope**, not full production P1 promotion. It does not establish sustained soak behavior, 32 distinct admitted applications, remote workload identity, CNI enforcement, hardware assurances, all SDKs/mechanisms, central membership or per-key ACLs. Retain explicit source/image/profile fingerprints and repeat on the intended deployment before adoption. Agree production budgets with that environment rather than treating these provisional thresholds as a product promise.
 
 Kernel references: [subreaper semantics](https://www.man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html) and [cgroup-v2 resource accounting](https://www.kernel.org/doc/html/v6.12/admin-guide/cgroup-v2.html).
+
+
+## Report styling and offline export
+
+The default renderer writes the HTML and `hsm-load-report.css` together. Keep both files in the same directory when copying the offline bundle. The published site uses the bundled stylesheet under its existing `style-src self` policy; no runtime CDN or inline style permission is needed. For a single file opened offline, append `--standalone` to the render command. That export embeds CSS and is intended for file-based viewing, rather than publishing behind the lab's strict content-security policy.
