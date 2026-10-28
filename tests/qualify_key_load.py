@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bounded P2 sign-only load/failure qualification; fresh private Kubernetes state only."""
-import argparse,copy,datetime,hashlib,importlib.util,json,math,secrets,socket,subprocess,time,urllib.request,urllib.error
+import argparse,collections,copy,datetime,hashlib,importlib.util,json,math,secrets,socket,subprocess,time,urllib.request,urllib.error
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('load_common',ROOT/'tests/qualify_load.py');common=importlib.util.module_from_spec(spec);spec.loader.exec_module(common)
@@ -12,6 +12,7 @@ def validate_profile(p):
  if p.get('continuity_clients')!=8:raise ValueError('eight continuity clients required')
  for key in ('target_cpu_cores','target_memory_bytes','generator_cpu_cores','generator_memory_bytes','max_p99_native_ms','max_cohort_seconds','cleanup_seconds','max_cleanup_memory_growth_bytes','max_cleanup_goroutine_growth','max_mutation_ack_seconds','expiry_seconds','max_pod_recovery_seconds'):
   if isinstance(p.get(key),bool) or not isinstance(p.get(key),(float,int)) or not math.isfinite(p[key]) or p[key]<=0:raise ValueError('finite positive profile gate required')
+ if type(p.get('inflight_latency_ms')) is not int or not 500<=p['inflight_latency_ms']<=5000:raise ValueError('bounded in-flight hold required')
  if p['expiry_seconds']<20:raise ValueError('expiry must permit a full initialization barrier')
 def successful(result,clients,operations):
  if len(result['results'])!=clients or len(result['exit_codes'])!=clients or any(result['exit_codes']) or any(r['error'] or r['cleanup_error'] or r['completed']!=operations for r in result['results']):raise ValueError('incomplete verified workload')
@@ -22,10 +23,21 @@ def denied(result,clients,exact=0x1b,clean=True):
   if r['completed'] or r['latencies_ms'] or not error or type(error.get('rv')) is not int or error['rv']==0 or exact is not None and error['rv']!=exact or clean and r['cleanup_error']:raise ValueError('unexpected success, error or incomplete denial evidence')
  return sorted({r['error']['rv'] for r in result['results']})
 
+def barrier_summary(result):
+ rows=result['results']
+ return {'rows':len(rows),'completed':sum(r['completed'] for r in rows),'latency_samples':sum(len(r['latencies_ms']) for r in rows),'errors':dict(collections.Counter(str(r['error'].get('rv'))+':'+r['error']['class'] if r['error'] else 'none' for r in rows)),'cleanup_errors':dict(collections.Counter(str(r['cleanup_error'].get('rv'))+':'+r['cleanup_error']['class'] for r in rows if r['cleanup_error'])),'exit_codes':dict(collections.Counter(map(str,result['exit_codes'])))}
+def audited_inflight(held,events,key_id):
+ if len(held)<8:raise ValueError('at least eight pending native signing intents required')
+ by_id={e['id']:e for e in events}
+ for id in held:
+  e=by_id.get(id)
+  if not e or e.get('logical_key_id')!=key_id or e['function']!='C_Sign' or e['status']!='denied' or e['rv']!=0x1b or e.get('executed') is True:raise ValueError('in-flight intent did not resolve to a pre-execution denial')
+ return len(held)
+
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--profile',type=Path,default=ROOT/'tests/profiles/p2-lab.json');p.add_argument('--output',type=Path,default=ROOT/'outputs/p2-load-qualification.json');a=p.parse_args();profile=json.loads(a.profile.read_text());validate_profile(profile)
  namespace='hsm-p1-key-load-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];created=False;forward=None;cohorts=[];sensitive=[];checks=[];measurements=[];failures=[];cleanup_records=[];faults=[]
- report={'version':1,'kind':'p2','profile':profile,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'context':a.context,'namespace':namespace,'source_base':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'working_tree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip()),'measurements':measurements,'checks':checks,'failures':failures,'cleanup':cleanup_records,'faults':faults,'working_lab_mutated':False,'verdict':'INCOMPLETE','profile_sha256':hashlib.sha256(a.profile.read_bytes()).hexdigest()}
+ report={'version':1,'kind':'p2','profile':profile,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'context':a.context,'namespace':namespace,'source_base':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'working_tree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip()),'measurements':measurements,'checks':checks,'failures':failures,'cleanup':cleanup_records,'faults':faults,'barrier_evidence':[],'working_lab_mutated':False,'verdict':'INCOMPLETE','profile_sha256':hashlib.sha256(a.profile.read_bytes()).hexdigest()}
  sources=sorted((ROOT/'internal/control').glob('*.go'))+[ROOT/n for n in ('cmd/hsm-server/main.go','internal/p11/worker.go','gateway/gateway.c','gateway/wrappers.inc','scripts/generate_gateway.py','scripts/patch_softhsm_object_ref.py','scripts/partition_lab.py','Dockerfile','go.mod','go.sum','deploy/versions.env','tests/key_load_client.py','tests/load_client.py','tests/qualify_key_load.py','tests/qualify_load.py','examples/pqc/p11.py','examples/pqc/demo.py')]+[a.profile]
  report['source_file_sha256']={str(path.relative_to(ROOT)):'sha256:'+hashlib.sha256(path.read_bytes()).hexdigest() for path in sources}
  class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -90,20 +102,24 @@ def main():
    result=c.finish(profile['max_cohort_seconds']);common.summarize(result,'continuity',profile['continuity_clients'],profile['continuity_iterations']+1)
   return profile['continuity_clients']*profile['continuity_iterations']
  def key_case(workflow,label,action,reset=None,delayed=False,mode='hold-sign'):
-  key=targets[workflow];victims=start(key,32,'benchmark' if delayed else mode,1);survivors=continuities()
+  key=targets[workflow];victims=start(key,32,mode,1);survivors=continuities();held=[]
   if delayed:
-   api('PUT','exercises',{'latency_ms':200});victims.go();deadline=time.monotonic()+10
-   while metrics()['active_calls']<8:
-    if time.monotonic()>deadline:raise RuntimeError('missing in-flight policy barrier')
+   api('PUT','exercises',{'latency_ms':profile['inflight_latency_ms']});victims.go();deadline=time.monotonic()+10
+   while True:
+    held=[e['id'] for e in api('GET','audit') if e.get('logical_key_id')==key['id'] and e['function']=='C_Sign' and e['status']=='intent']
+    if len(held)>=8 and metrics()['active_calls']>=8:break
+    if time.monotonic()>deadline:raise RuntimeError('missing audited in-flight signing barrier')
     time.sleep(.02)
   begin=time.monotonic();action(key);ack=time.monotonic()-begin
   if ack>profile['max_mutation_ack_seconds']:raise RuntimeError('mutation acknowledgement exceeded declared gate')
   if not delayed:victims.go()
-  result=victims.finish(profile['max_cohort_seconds']);codes=denied(result,32)
+  result=victims.finish(profile['max_cohort_seconds']);report['barrier_evidence'].append({'workflow':workflow,'case':label,'observed_pending_signing_intents':len(held),**barrier_summary(result)});codes=denied(result,32)
   if delayed:api('PUT','exercises',{})
-  audit=api('GET','audit');assert any(e.get('logical_key_id')==key['id'] and e['rv']==0x1b and e['status']=='denied' for e in audit),'key denial attribution missing'
+  audit=api('GET','audit')
+  if delayed:audited_inflight(held,audit,key['id'])
+  assert any(e.get('logical_key_id')==key['id'] and e['rv']==0x1b and e['status']=='denied' for e in audit),'key denial attribution missing'
   post=finish_continuities(survivors)
-  faults.append({'workflow':workflow,'case':label,'clients':32,'post_ack_successes':0,'return_values':codes,'acknowledgement_seconds':ack,'same_endpoint_post_ack_verified':post,'peer_endpoint_post_ack_verified':post,'pre_ack_verified_per_endpoint':profile['continuity_clients'],'inflight_policy_barrier':delayed})
+  faults.append({'workflow':workflow,'case':label,'clients':32,'post_ack_successes':0,'return_values':codes,'acknowledgement_seconds':ack,'same_endpoint_post_ack_verified':post,'peer_endpoint_post_ack_verified':post,'pre_ack_verified_per_endpoint':profile['continuity_clients'],'inflight_policy_barrier':delayed,'observed_pending_signing_intents':len(held),'confirmed_pre_execution_denials':len(held) if delayed else 0})
   if reset:reset(key)
   cleanup(workflow+' '+label);passed(workflow+' '+label+': all 32 denied; unaffected same/peer endpoint keys each verify '+str(post)+' post-ack signatures')
  try:

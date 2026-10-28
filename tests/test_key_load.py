@@ -45,3 +45,25 @@ class KeyLoadEvidenceTests(unittest.TestCase):
   html=renderer.render(receipt);self.assertEqual((ROOT/'docs/assets/p2-load-report.html').read_text(),html)
   self.assertIn('Permission and outage barriers',html);self.assertIn('P2 load qualification evidence',html)
   self.assertIn('p2-load-qualification.html',html);self.assertEqual(receipt['baseline']['memory_limit_bytes'],receipt['profile']['target_memory_bytes'])
+ def test_inflight_barrier_requires_every_observed_intent_to_be_denied_before_execution(self):
+  held=list(range(8));events=[{'id':i,'logical_key_id':'target','function':'C_Sign','status':'denied','rv':0x1b,'executed':None} for i in held]
+  self.assertEqual(load.audited_inflight(held,events,'target'),8)
+  for field,value in [('status','completed'),('executed',True),('rv',0),('logical_key_id','other')]:
+   changed=copy.deepcopy(events);changed[0][field]=value
+   with self.subTest(field=field),self.assertRaises(ValueError):load.audited_inflight(held,changed,'target')
+  with self.assertRaises(ValueError):load.audited_inflight(held,events[:-1],'target')
+  with self.assertRaises(ValueError):load.audited_inflight(held[:-1],events,'target')
+ def test_failed_barrier_summary_retains_safe_counts(self):
+  result=self.result();result['results'][0]['completed']=1;result['results'][0]['latencies_ms']=[1.0];result['results'][0]['error']=None
+  summary=load.barrier_summary(result);self.assertEqual(summary['completed'],1);self.assertEqual(summary['latency_samples'],1);self.assertEqual(summary['errors']['none'],1)
+
+ def test_published_inflight_evidence_has_exact_audit_denial_counts_and_retains_failed_ci(self):
+  receipt=json.loads((ROOT/'docs/assets/p2-load-report.json').read_text())
+  rows=[f for f in receipt['faults'] if f.get('inflight_policy_barrier')]
+  self.assertEqual({f['workflow'] for f in rows},{'RSA','ML-DSA'})
+  for row in rows:
+   self.assertGreaterEqual(row['observed_pending_signing_intents'],8)
+   self.assertEqual(row['confirmed_pre_execution_denials'],row['observed_pending_signing_intents'])
+   self.assertEqual(row['post_ack_successes'],0)
+  failed=json.loads((ROOT/'docs/assets/p2-load-ci-before-barrier.json').read_text())
+  self.assertEqual(failed['verdict'],'FAIL');self.assertTrue(failed['failures'])

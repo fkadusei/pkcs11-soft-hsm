@@ -23,6 +23,7 @@ The version-controlled profile is `tests/profiles/p2-lab.json`:
 | Each separate generator container | 2 CPU cores, 2 GiB memory |
 | P99 native API workflow | At most 5000 ms; provisional gate, not a production SLA |
 | Cohort deadline | 180 seconds |
+| In-flight fault injection | 2000 ms; output call is already initialized and sized before release |
 | Permission acknowledgement | At most 30 seconds |
 | Cleanup | At most 10 seconds; no active calls, sessions, provider children or zombies |
 | Post-cohort resource growth | At most 64 MiB cgroup memory and eight Go goroutines above baseline |
@@ -39,7 +40,7 @@ For **each signing algorithm**, the harness tests:
 1. Per-key revocation after operations initialize.
 2. Revocation and reissue before old operations resume; the changed epoch must deny those operations.
 3. Service-confirmed grant expiry before old operations resume; renewal occurs only after all 32 are denied.
-4. Revocation while policy calls are delayed in flight. Runtime telemetry must show at least eight active calls before mutation.
+4. Revocation while signing output calls are delayed in flight. At least eight pending `C_Sign` audit intents and eight active calls must be observed before mutation; those exact intents must later show pre-execution denial.
 5. Logical retirement. Old engine objects remain, but no further use is authorized; a replacement gets a new identity.
 
 Each case requires 32 numeric `CKR_ACTION_PROHIBITED` (`0x1b`) failures, zero successful victim operations, logical-key denial attribution and clean session closure. Expiry is checked before renewal so a changed epoch cannot mask missing expiry enforcement. The same-endpoint and peer-endpoint workloads must each verify **80 signatures after acknowledgement**, in addition to eight before it. This distinguishes per-key access loss from stopping an entire application worker.
@@ -75,7 +76,7 @@ The receipt contains source/profile hashes, image identities, OS/architecture, r
 
 ## Operator: interpret results and recover
 
-A permission acknowledgement marks the start of the post-change assertions. Expiry acknowledgement time includes the intentional wait for the service-confirmed deadline; it is not API latency. It does not undo effects completed earlier. In-flight tests recheck authority before execution and completion; rejected finalization leaves an unresolved backend operation until session closure. Transport failure during a global outage is recorded separately from a per-key policy denial.
+A permission acknowledgement marks the start of the post-change assertions. Expiry acknowledgement time includes the intentional wait for the service-confirmed deadline; it is not API latency. It does not undo effects completed earlier. In-flight tests prepare initialization and size queries first, then release only the output call into the injected delay. They retain the pending audit IDs and require every observed intent to resolve as a denial before execution. Missing or completed intents fail qualification. Rejected finalization leaves an initialized backend operation until session closure. Transport failure during a global outage is recorded separately from a per-key policy denial.
 
 Use authenticated `GET /api/v1/runtime` for active calls, sessions, registered workers, child processes, zombies, cgroup memory/CPU and policy readiness. Use `GET /api/v1/audit` for recent logical-key outcomes; its current view is bounded to 250 events, so the harness captures denial attribution before releasing continuity traffic. The receipt is not a full audit export or an externally witnessed integrity proof.
 
@@ -86,4 +87,11 @@ The existing working deployment remains in its current access model. This profil
 
 ## Recorded local qualification
 
-The recorded ARM64 run passed **19 acceptance groups**, six measured cohorts and 13 permission/outage cases. Its worst measured P99 was **330 ms** against the predeclared 5000 ms laboratory gate. Cleanup was observed within the 10-second gate, and pod recovery took about 33 seconds against 120 seconds. These values describe the linked source/image-bound receipt, not a capacity SLA or an improvement claim against another run.
+The recorded ARM64 run passed **19 acceptance groups**, six measured cohorts and 13 permission/outage cases. Its worst measured P99 was **540 ms** against the predeclared 5000 ms laboratory gate. Cleanup was observed within the 10-second gate, and pod recovery took about 34 seconds against 120 seconds. These values describe the linked source/image-bound receipt, not a capacity SLA or an improvement claim against another run.
+
+
+## Earlier CI evidence and barrier revision
+
+The [earlier CI receipt](assets/p2-load-ci-before-barrier.json) remains **FAIL**. It passed all six measured cohorts and preceding permission cases, then failed an in-flight denial assertion. Its 200 ms multi-call benchmark barrier did not retain per-client outcome counts, so it cannot establish whether the failure was an unexpected return code or completion before acknowledgement. It is not relabelled as a gateway vulnerability or a passing qualification.
+
+Profile `p2-sign-only-load-lab-v2` prepares signing initialization and buffer sizing before release, uses a declared 2000 ms fault delay, and observes exact pending signing intents. Those intents must resolve to pre-execution denials. Safe completed/error/cleanup counts are retained for each barrier even when validation fails. The zero-success requirement, exact per-key denial code and performance/resource limits are unchanged.

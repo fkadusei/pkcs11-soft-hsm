@@ -1,8 +1,15 @@
 {
   "version": 1,
-  "name": "p2-sign-only-load-lab-v1",
-  "concurrency": [1, 8, 32],
-  "workflows": ["RSA", "ML-DSA"],
+  "name": "p2-sign-only-load-lab-v2",
+  "concurrency": [
+    1,
+    8,
+    32
+  ],
+  "workflows": [
+    "RSA",
+    "ML-DSA"
+  ],
   "iterations_per_client": 10,
   "continuity_clients": 8,
   "continuity_iterations": 10,
@@ -18,5 +25,6 @@
   "max_mutation_ack_seconds": 30,
   "expiry_seconds": 30,
   "max_pod_recovery_seconds": 120,
-  "scope": "Fresh P2 sign-only-v1 stores only; 32 victim plus 8 same-endpoint and 8 peer-endpoint connections at failure barriers. Provisional lab gates declared before measurement, not a production SLA or full P2 promotion. Missing coverage, metrics, unexpected errors or post-ack success fail qualification."
+  "scope": "Fresh P2 sign-only-v1 stores only; 32 victim plus 8 same-endpoint and 8 peer-endpoint connections at failure barriers. Provisional lab gates declared before measurement, not a production SLA or full P2 promotion. Missing coverage, metrics, unexpected errors or post-ack success fail qualification.",
+  "inflight_latency_ms": 2000
 }

@@ -3,7 +3,7 @@
   "kind": "p2",
   "profile": {
     "version": 1,
-    "name": "p2-sign-only-load-lab-v1",
+    "name": "p2-sign-only-load-lab-v2",
     "concurrency": [
       1,
       8,
@@ -28,29 +28,30 @@
     "max_mutation_ack_seconds": 30,
     "expiry_seconds": 30,
     "max_pod_recovery_seconds": 120,
-    "scope": "Fresh P2 sign-only-v1 stores only; 32 victim plus 8 same-endpoint and 8 peer-endpoint connections at failure barriers. Provisional lab gates declared before measurement, not a production SLA or full P2 promotion. Missing coverage, metrics, unexpected errors or post-ack success fail qualification."
+    "scope": "Fresh P2 sign-only-v1 stores only; 32 victim plus 8 same-endpoint and 8 peer-endpoint connections at failure barriers. Provisional lab gates declared before measurement, not a production SLA or full P2 promotion. Missing coverage, metrics, unexpected errors or post-ack success fail qualification.",
+    "inflight_latency_ms": 2000
   },
-  "time": "2026-10-27T18:20:19.373839+00:00",
+  "time": "2026-10-28T00:26:27.215706+00:00",
   "context": "kind-agent-platform",
-  "namespace": "hsm-p1-key-load-48b87d0c",
-  "source_base": "7cf188e25ac6b2d99a0ff256016738aafebded1d",
+  "namespace": "hsm-p1-key-load-705ac402",
+  "source_base": "4570e7dcebabdd11ff127eeea790d49af54c68cb",
   "working_tree_dirty": true,
   "measurements": [
     {
       "workflow": "RSA",
       "clients": 1,
       "samples": 10,
-      "p50_native_ms": 6.772959,
-      "p95_native_ms": 9.6875,
-      "p99_native_ms": 9.6875,
-      "max_native_ms": 9.6875,
-      "wall_seconds": 0.08641270897351205,
-      "setup_seconds": 0.13240804098313674,
-      "verified_workflows_per_second": 115.7237184065747,
-      "generator_child_cpu_seconds": 0.049894,
-      "generator_maxrss_kib": 24328,
-      "target_cpu_seconds": 0.05705099999999996,
-      "sampled_memory_peak_bytes": 32780288,
+      "p50_native_ms": 11.847125,
+      "p95_native_ms": 17.421792,
+      "p99_native_ms": 17.421792,
+      "max_native_ms": 17.421792,
+      "wall_seconds": 0.1380035420297645,
+      "setup_seconds": 0.20876941696042195,
+      "verified_workflows_per_second": 72.46190824466815,
+      "generator_child_cpu_seconds": 0.060508,
+      "generator_maxrss_kib": 24332,
+      "target_cpu_seconds": 0.07369300000000001,
+      "sampled_memory_peak_bytes": 50335744,
       "sampler_samples": 1,
       "sampler_errors": 0
     },
@@ -58,53 +59,53 @@
       "workflow": "RSA",
       "clients": 8,
       "samples": 80,
-      "p50_native_ms": 42.881125,
-      "p95_native_ms": 49.953916,
-      "p99_native_ms": 52.171583,
-      "max_native_ms": 52.171583,
-      "wall_seconds": 0.4551428339909762,
-      "setup_seconds": 0.6297625840525143,
-      "verified_workflows_per_second": 175.7689982692029,
-      "generator_child_cpu_seconds": 0.498441,
-      "generator_maxrss_kib": 24328,
-      "target_cpu_seconds": 0.4447269999999999,
-      "sampled_memory_peak_bytes": 44982272,
-      "sampler_samples": 1,
+      "p50_native_ms": 82.001833,
+      "p95_native_ms": 105.090625,
+      "p99_native_ms": 106.481834,
+      "max_native_ms": 106.481834,
+      "wall_seconds": 0.8832940420252271,
+      "setup_seconds": 1.1358879589824937,
+      "verified_workflows_per_second": 90.57006635816884,
+      "generator_child_cpu_seconds": 0.537334,
+      "generator_maxrss_kib": 24460,
+      "target_cpu_seconds": 0.6060009999999998,
+      "sampled_memory_peak_bytes": 64577536,
+      "sampler_samples": 2,
       "sampler_errors": 0
     },
     {
       "workflow": "RSA",
       "clients": 32,
       "samples": 320,
-      "p50_native_ms": 278.115126,
-      "p95_native_ms": 325.872042,
-      "p99_native_ms": 329.95575,
-      "max_native_ms": 335.535708,
-      "wall_seconds": 2.812591250985861,
-      "setup_seconds": 3.0466617100173607,
-      "verified_workflows_per_second": 113.7740864008713,
-      "generator_child_cpu_seconds": 2.106129,
-      "generator_maxrss_kib": 24392,
-      "target_cpu_seconds": 2.2957359999999998,
-      "sampled_memory_peak_bytes": 92184576,
-      "sampler_samples": 6,
+      "p50_native_ms": 327.712875,
+      "p95_native_ms": 460.471708,
+      "p99_native_ms": 463.917167,
+      "max_native_ms": 465.873584,
+      "wall_seconds": 3.658494584960863,
+      "setup_seconds": 4.641947335971054,
+      "verified_workflows_per_second": 87.46767080520996,
+      "generator_child_cpu_seconds": 2.1926259999999997,
+      "generator_maxrss_kib": 24456,
+      "target_cpu_seconds": 2.7057519999999995,
+      "sampled_memory_peak_bytes": 110088192,
+      "sampler_samples": 7,
       "sampler_errors": 0
     },
     {
       "workflow": "ML-DSA",
       "clients": 1,
       "samples": 10,
-      "p50_native_ms": 10.994709,
-      "p95_native_ms": 22.509875,
-      "p99_native_ms": 22.509875,
-      "max_native_ms": 22.509875,
-      "wall_seconds": 0.178425167046953,
-      "setup_seconds": 0.17311929201241583,
-      "verified_workflows_per_second": 56.04590521340791,
-      "generator_child_cpu_seconds": 0.091565,
-      "generator_maxrss_kib": 23940,
-      "target_cpu_seconds": 0.06392000000000042,
-      "sampled_memory_peak_bytes": 34779136,
+      "p50_native_ms": 14.360292,
+      "p95_native_ms": 16.838917,
+      "p99_native_ms": 16.838917,
+      "max_native_ms": 16.838917,
+      "wall_seconds": 0.21135416702600196,
+      "setup_seconds": 0.18553520896239206,
+      "verified_workflows_per_second": 47.31394767707487,
+      "generator_child_cpu_seconds": 0.101888,
+      "generator_maxrss_kib": 23820,
+      "target_cpu_seconds": 0.08757099999999962,
+      "sampled_memory_peak_bytes": 53026816,
       "sampler_samples": 1,
       "sampler_errors": 0
     },
@@ -112,17 +113,17 @@
       "workflow": "ML-DSA",
       "clients": 8,
       "samples": 80,
-      "p50_native_ms": 48.611417,
-      "p95_native_ms": 61.992375,
-      "p99_native_ms": 68.051917,
-      "max_native_ms": 68.051917,
-      "wall_seconds": 0.5681651249760762,
-      "setup_seconds": 0.7880429580109194,
-      "verified_workflows_per_second": 140.80413683146878,
-      "generator_child_cpu_seconds": 0.741587,
-      "generator_maxrss_kib": 24076,
-      "target_cpu_seconds": 0.4712719999999999,
-      "sampled_memory_peak_bytes": 49696768,
+      "p50_native_ms": 70.558417,
+      "p95_native_ms": 81.198583,
+      "p99_native_ms": 84.251792,
+      "max_native_ms": 84.251792,
+      "wall_seconds": 0.7960009169764817,
+      "setup_seconds": 0.9914680009824224,
+      "verified_workflows_per_second": 100.50239678601231,
+      "generator_child_cpu_seconds": 0.8280259999999999,
+      "generator_maxrss_kib": 24136,
+      "target_cpu_seconds": 0.5573239999999995,
+      "sampled_memory_peak_bytes": 67158016,
       "sampler_samples": 2,
       "sampler_errors": 0
     },
@@ -130,18 +131,18 @@
       "workflow": "ML-DSA",
       "clients": 32,
       "samples": 320,
-      "p50_native_ms": 282.855625,
-      "p95_native_ms": 316.208917,
-      "p99_native_ms": 318.833,
-      "max_native_ms": 320.962625,
-      "wall_seconds": 3.1030843339976855,
-      "setup_seconds": 2.750191750994418,
-      "verified_workflows_per_second": 103.12320438540769,
-      "generator_child_cpu_seconds": 3.0355220000000003,
-      "generator_maxrss_kib": 24072,
-      "target_cpu_seconds": 2.3023930000000004,
-      "sampled_memory_peak_bytes": 98164736,
-      "sampler_samples": 6,
+      "p50_native_ms": 366.012166,
+      "p95_native_ms": 537.210708,
+      "p99_native_ms": 539.606583,
+      "max_native_ms": 544.885875,
+      "wall_seconds": 4.074306335009169,
+      "setup_seconds": 4.467136251972988,
+      "verified_workflows_per_second": 78.54097696345158,
+      "generator_child_cpu_seconds": 3.394367,
+      "generator_maxrss_kib": 24088,
+      "target_cpu_seconds": 2.994475999999999,
+      "sampled_memory_peak_bytes": 116244480,
+      "sampler_samples": 8,
       "sampler_errors": 0
     }
   ],
@@ -170,7 +171,7 @@
   "cleanup": [
     {
       "label": "initial scopes",
-      "seconds": 0.005141375120729208,
+      "seconds": 0.007002667058259249,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -179,13 +180,13 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 20828160,
-        "memory_current_bytes": 29798400,
-        "memory_peak_bytes": 32624640,
+        "summed_rss_bytes": 21188608,
+        "memory_current_bytes": 48226304,
+        "memory_peak_bytes": 50020352,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 0.431335,
+        "cpu_seconds": 0.543099,
         "cpu_limit_cores": 2,
-        "cgroup_pids_current": 11,
+        "cgroup_pids_current": 12,
         "metric_coverage": "container-cgroup-v2",
         "active_calls": 0,
         "pending_open": 0,
@@ -194,14 +195,14 @@
         "policy_ready": true,
         "workers": [
           {
-            "application": "loader",
-            "pid": 51,
+            "application": "peer",
+            "pid": 52,
             "live_processes": 1,
             "zombies": 0
           },
           {
-            "application": "peer",
-            "pid": 52,
+            "application": "loader",
+            "pid": 51,
             "live_processes": 1,
             "zombies": 0
           }
@@ -210,7 +211,7 @@
     },
     {
       "label": "RSA-1",
-      "seconds": 0.0042249581310898066,
+      "seconds": 0.005342083051800728,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -219,11 +220,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 21483520,
-        "memory_current_bytes": 31301632,
-        "memory_peak_bytes": 33505280,
+        "summed_rss_bytes": 21561344,
+        "memory_current_bytes": 48648192,
+        "memory_peak_bytes": 51036160,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 0.554311,
+        "cpu_seconds": 0.697988,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 12,
         "metric_coverage": "container-cgroup-v2",
@@ -250,7 +251,7 @@
     },
     {
       "label": "RSA-8",
-      "seconds": 0.0060037910006940365,
+      "seconds": 0.006664375076070428,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -259,11 +260,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 22044672,
-        "memory_current_bytes": 32088064,
-        "memory_peak_bytes": 47005696,
+        "summed_rss_bytes": 22036480,
+        "memory_current_bytes": 49266688,
+        "memory_peak_bytes": 64577536,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 1.458861,
+        "cpu_seconds": 1.981627,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 12,
         "metric_coverage": "container-cgroup-v2",
@@ -290,7 +291,7 @@
     },
     {
       "label": "RSA-32",
-      "seconds": 0.004696749849244952,
+      "seconds": 0.004420208046212792,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -299,13 +300,13 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 23359488,
-        "memory_current_bytes": 33959936,
-        "memory_peak_bytes": 92733440,
+        "summed_rss_bytes": 23609344,
+        "memory_current_bytes": 51806208,
+        "memory_peak_bytes": 110350336,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 6.017948,
+        "cpu_seconds": 7.539394,
         "cpu_limit_cores": 2,
-        "cgroup_pids_current": 13,
+        "cgroup_pids_current": 12,
         "metric_coverage": "container-cgroup-v2",
         "active_calls": 0,
         "pending_open": 0,
@@ -330,7 +331,7 @@
     },
     {
       "label": "ML-DSA-1",
-      "seconds": 0.005525999935343862,
+      "seconds": 0.005656750174239278,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -339,13 +340,13 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 22667264,
-        "memory_current_bytes": 33402880,
-        "memory_peak_bytes": 92733440,
+        "summed_rss_bytes": 22913024,
+        "memory_current_bytes": 50585600,
+        "memory_peak_bytes": 110350336,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 6.148409,
+        "cpu_seconds": 7.707318,
         "cpu_limit_cores": 2,
-        "cgroup_pids_current": 13,
+        "cgroup_pids_current": 12,
         "metric_coverage": "container-cgroup-v2",
         "active_calls": 0,
         "pending_open": 0,
@@ -370,7 +371,7 @@
     },
     {
       "label": "ML-DSA-8",
-      "seconds": 0.007788124959915876,
+      "seconds": 0.005225624889135361,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -379,13 +380,13 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 23646208,
-        "memory_current_bytes": 34287616,
-        "memory_peak_bytes": 92733440,
+        "summed_rss_bytes": 23638016,
+        "memory_current_bytes": 51486720,
+        "memory_peak_bytes": 110350336,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 7.091863,
+        "cpu_seconds": 8.826499,
         "cpu_limit_cores": 2,
-        "cgroup_pids_current": 13,
+        "cgroup_pids_current": 12,
         "metric_coverage": "container-cgroup-v2",
         "active_calls": 0,
         "pending_open": 0,
@@ -410,7 +411,7 @@
     },
     {
       "label": "ML-DSA-32",
-      "seconds": 0.005187000147998333,
+      "seconds": 0.005099749891087413,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -419,11 +420,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24186880,
-        "memory_current_bytes": 35569664,
-        "memory_peak_bytes": 98824192,
+        "summed_rss_bytes": 24625152,
+        "memory_current_bytes": 53321728,
+        "memory_peak_bytes": 116760576,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 11.498652,
+        "cpu_seconds": 14.542614,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -434,14 +435,14 @@
         "policy_ready": true,
         "workers": [
           {
-            "application": "peer",
-            "pid": 52,
+            "application": "loader",
+            "pid": 51,
             "live_processes": 1,
             "zombies": 0
           },
           {
-            "application": "loader",
-            "pid": 51,
+            "application": "peer",
+            "pid": 52,
             "live_processes": 1,
             "zombies": 0
           }
@@ -450,7 +451,7 @@
     },
     {
       "label": "forbidden RSA",
-      "seconds": 0.005800083978101611,
+      "seconds": 0.008049125084653497,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -459,11 +460,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24154112,
-        "memory_current_bytes": 36380672,
-        "memory_peak_bytes": 98824192,
+        "summed_rss_bytes": 24297472,
+        "memory_current_bytes": 53645312,
+        "memory_peak_bytes": 116760576,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 14.310127,
+        "cpu_seconds": 19.91537,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -490,7 +491,7 @@
     },
     {
       "label": "forbidden ML-DSA",
-      "seconds": 0.005095208063721657,
+      "seconds": 0.006195166148245335,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -499,11 +500,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24264704,
-        "memory_current_bytes": 36810752,
-        "memory_peak_bytes": 98824192,
+        "summed_rss_bytes": 24707072,
+        "memory_current_bytes": 54325248,
+        "memory_peak_bytes": 116760576,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 16.985821,
+        "cpu_seconds": 24.660927,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -530,7 +531,7 @@
     },
     {
       "label": "RSA per-key revocation",
-      "seconds": 0.004249333869665861,
+      "seconds": 0.005951291881501675,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -539,11 +540,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24154112,
-        "memory_current_bytes": 37654528,
-        "memory_peak_bytes": 120659968,
+        "summed_rss_bytes": 24174592,
+        "memory_current_bytes": 54472704,
+        "memory_peak_bytes": 137609216,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 22.018652,
+        "cpu_seconds": 31.226522,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -570,7 +571,7 @@
     },
     {
       "label": "RSA revoke/reissue epoch",
-      "seconds": 0.005756041966378689,
+      "seconds": 0.005580957978963852,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -579,11 +580,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24088576,
-        "memory_current_bytes": 38694912,
-        "memory_peak_bytes": 122245120,
+        "summed_rss_bytes": 24109056,
+        "memory_current_bytes": 55267328,
+        "memory_peak_bytes": 137793536,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 27.160481,
+        "cpu_seconds": 37.960676,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -610,7 +611,7 @@
     },
     {
       "label": "RSA per-key expiry",
-      "seconds": 0.011270749848335981,
+      "seconds": 0.00763316685333848,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -619,11 +620,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24227840,
-        "memory_current_bytes": 39854080,
-        "memory_peak_bytes": 122490880,
+        "summed_rss_bytes": 24219648,
+        "memory_current_bytes": 51449856,
+        "memory_peak_bytes": 137793536,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 32.617791,
+        "cpu_seconds": 44.763968,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -650,7 +651,7 @@
     },
     {
       "label": "RSA in-flight delayed revocation",
-      "seconds": 0.004726042039692402,
+      "seconds": 0.004160417011007667,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -659,11 +660,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24383488,
-        "memory_current_bytes": 41025536,
-        "memory_peak_bytes": 123543552,
+        "summed_rss_bytes": 24358912,
+        "memory_current_bytes": 52408320,
+        "memory_peak_bytes": 137793536,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 37.701503,
+        "cpu_seconds": 51.836937,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -674,14 +675,14 @@
         "policy_ready": true,
         "workers": [
           {
-            "application": "peer",
-            "pid": 52,
+            "application": "loader",
+            "pid": 51,
             "live_processes": 1,
             "zombies": 0
           },
           {
-            "application": "loader",
-            "pid": 51,
+            "application": "peer",
+            "pid": 52,
             "live_processes": 1,
             "zombies": 0
           }
@@ -690,7 +691,7 @@
     },
     {
       "label": "RSA logical retirement",
-      "seconds": 0.0047086249105632305,
+      "seconds": 0.009455041959881783,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -699,11 +700,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24248320,
-        "memory_current_bytes": 41181184,
-        "memory_peak_bytes": 124506112,
+        "summed_rss_bytes": 24121344,
+        "memory_current_bytes": 53878784,
+        "memory_peak_bytes": 137793536,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 42.752422,
+        "cpu_seconds": 58.747145,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -730,7 +731,7 @@
     },
     {
       "label": "ML-DSA per-key revocation",
-      "seconds": 0.0061847500037401915,
+      "seconds": 0.004869499942287803,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -739,11 +740,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24121344,
-        "memory_current_bytes": 41697280,
-        "memory_peak_bytes": 126394368,
+        "summed_rss_bytes": 24489984,
+        "memory_current_bytes": 54640640,
+        "memory_peak_bytes": 138604544,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 47.775823,
+        "cpu_seconds": 64.985139,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -754,14 +755,14 @@
         "policy_ready": true,
         "workers": [
           {
-            "application": "loader",
-            "pid": 51,
+            "application": "peer",
+            "pid": 52,
             "live_processes": 1,
             "zombies": 0
           },
           {
-            "application": "peer",
-            "pid": 52,
+            "application": "loader",
+            "pid": 51,
             "live_processes": 1,
             "zombies": 0
           }
@@ -770,7 +771,7 @@
     },
     {
       "label": "ML-DSA revoke/reissue epoch",
-      "seconds": 0.005011167144402862,
+      "seconds": 0.005580208962783217,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -779,11 +780,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24428544,
-        "memory_current_bytes": 42622976,
-        "memory_peak_bytes": 127778816,
+        "summed_rss_bytes": 24129536,
+        "memory_current_bytes": 55402496,
+        "memory_peak_bytes": 139694080,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 52.788984,
+        "cpu_seconds": 71.711927,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -810,7 +811,7 @@
     },
     {
       "label": "ML-DSA per-key expiry",
-      "seconds": 0.003600583877414465,
+      "seconds": 0.009761417051777244,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -819,11 +820,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24502272,
-        "memory_current_bytes": 43859968,
-        "memory_peak_bytes": 128405504,
+        "summed_rss_bytes": 24125440,
+        "memory_current_bytes": 56274944,
+        "memory_peak_bytes": 140378112,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 57.93141,
+        "cpu_seconds": 78.048491,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -850,7 +851,7 @@
     },
     {
       "label": "ML-DSA in-flight delayed revocation",
-      "seconds": 0.007021083030849695,
+      "seconds": 0.005078332964330912,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -859,11 +860,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24363008,
-        "memory_current_bytes": 45330432,
-        "memory_peak_bytes": 128819200,
+        "summed_rss_bytes": 24236032,
+        "memory_current_bytes": 56778752,
+        "memory_peak_bytes": 141139968,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 62.734332,
+        "cpu_seconds": 84.217477,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -890,7 +891,7 @@
     },
     {
       "label": "ML-DSA logical retirement",
-      "seconds": 0.005920750088989735,
+      "seconds": 0.005871667061001062,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -899,11 +900,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24117248,
-        "memory_current_bytes": 45187072,
-        "memory_peak_bytes": 129990656,
+        "summed_rss_bytes": 23904256,
+        "memory_current_bytes": 57126912,
+        "memory_peak_bytes": 142344192,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 67.605447,
+        "cpu_seconds": 90.626152,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -930,7 +931,7 @@
     },
     {
       "label": "RSA stale attribute handle",
-      "seconds": 0.003988667158409953,
+      "seconds": 0.005600041942670941,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -939,11 +940,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24158208,
-        "memory_current_bytes": 46804992,
-        "memory_peak_bytes": 131403776,
+        "summed_rss_bytes": 24539136,
+        "memory_current_bytes": 59359232,
+        "memory_peak_bytes": 143900672,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 72.491645,
+        "cpu_seconds": 96.558324,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -970,7 +971,7 @@
     },
     {
       "label": "per-key-failures",
-      "seconds": 0.004975833930075169,
+      "seconds": 0.008340500062331557,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -979,11 +980,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 23744512,
-        "memory_current_bytes": 46112768,
-        "memory_peak_bytes": 131403776,
+        "summed_rss_bytes": 23826432,
+        "memory_current_bytes": 58486784,
+        "memory_peak_bytes": 143900672,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 72.620896,
+        "cpu_seconds": 96.703011,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -1010,7 +1011,7 @@
     },
     {
       "label": "simulated audit outage",
-      "seconds": 0.005824249936267734,
+      "seconds": 0.007331000175327063,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -1019,11 +1020,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24510464,
-        "memory_current_bytes": 47407104,
-        "memory_peak_bytes": 131403776,
+        "summed_rss_bytes": 24322048,
+        "memory_current_bytes": 59367424,
+        "memory_peak_bytes": 143900672,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 75.11074,
+        "cpu_seconds": 99.770524,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 13,
         "metric_coverage": "container-cgroup-v2",
@@ -1050,7 +1051,7 @@
     },
     {
       "label": "post-recovery",
-      "seconds": 0.01025762502104044,
+      "seconds": 0.00894733308814466,
       "metrics": {
         "version": 1,
         "os": "linux",
@@ -1059,11 +1060,11 @@
         "goroutines": 11,
         "processes": 3,
         "zombies": 0,
-        "summed_rss_bytes": 24154112,
-        "memory_current_bytes": 16420864,
-        "memory_peak_bytes": 18354176,
+        "summed_rss_bytes": 23031808,
+        "memory_current_bytes": 30396416,
+        "memory_peak_bytes": 32661504,
         "memory_limit_bytes": 1073741824,
-        "cpu_seconds": 0.356522,
+        "cpu_seconds": 0.421218,
         "cpu_limit_cores": 2,
         "cgroup_pids_current": 12,
         "metric_coverage": "container-cgroup-v2",
@@ -1098,11 +1099,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.005665959091857076,
+      "acknowledgement_seconds": 0.0075680420268327,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "RSA",
@@ -1112,11 +1115,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.012257958063855767,
+      "acknowledgement_seconds": 0.021044957917183638,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "RSA",
@@ -1126,11 +1131,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 23.031156375072896,
+      "acknowledgement_seconds": 23.050553374923766,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "RSA",
@@ -1140,11 +1147,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.004904124885797501,
+      "acknowledgement_seconds": 0.008047791896387935,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": true
+      "inflight_policy_barrier": true,
+      "observed_pending_signing_intents": 13,
+      "confirmed_pre_execution_denials": 13
     },
     {
       "workflow": "RSA",
@@ -1154,11 +1163,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.008641541004180908,
+      "acknowledgement_seconds": 0.0069853749591857195,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "ML-DSA",
@@ -1168,11 +1179,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.0055857079569250345,
+      "acknowledgement_seconds": 0.010651374934241176,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "ML-DSA",
@@ -1182,11 +1195,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.02007249998860061,
+      "acknowledgement_seconds": 0.011047834064811468,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "ML-DSA",
@@ -1196,11 +1211,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 24.715862915851176,
+      "acknowledgement_seconds": 23.075598041061312,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "ML-DSA",
@@ -1210,11 +1227,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.005187042057514191,
+      "acknowledgement_seconds": 0.004647791851311922,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": true
+      "inflight_policy_barrier": true,
+      "observed_pending_signing_intents": 21,
+      "confirmed_pre_execution_denials": 21
     },
     {
       "workflow": "ML-DSA",
@@ -1224,11 +1243,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.007810625014826655,
+      "acknowledgement_seconds": 0.02055745921097696,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "RSA",
@@ -1238,11 +1259,13 @@
       "return_values": [
         27
       ],
-      "acknowledgement_seconds": 0.007228124886751175,
+      "acknowledgement_seconds": 0.013717166846618056,
       "same_endpoint_post_ack_verified": 80,
       "peer_endpoint_post_ack_verified": 80,
       "pre_ack_verified_per_endpoint": 8,
-      "inflight_policy_barrier": false
+      "inflight_policy_barrier": false,
+      "observed_pending_signing_intents": 0,
+      "confirmed_pre_execution_denials": 0
     },
     {
       "workflow": "RSA",
@@ -1252,7 +1275,7 @@
       "return_values": [
         48
       ],
-      "acknowledgement_seconds": 0.00746624986641109,
+      "acknowledgement_seconds": 0.008618458174169064,
       "global_outage": true
     },
     {
@@ -1263,13 +1286,180 @@
       "return_values": [
         48
       ],
-      "acknowledgement_seconds": 0.0842706251423806,
+      "acknowledgement_seconds": 0.09580533299595118,
       "global_outage": true
+    }
+  ],
+  "barrier_evidence": [
+    {
+      "workflow": "RSA",
+      "case": "per-key revocation",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "RSA",
+      "case": "revoke/reissue epoch",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "RSA",
+      "case": "per-key expiry",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "RSA",
+      "case": "in-flight delayed revocation",
+      "observed_pending_signing_intents": 13,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "RSA",
+      "case": "logical retirement",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "per-key revocation",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "revoke/reissue epoch",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "per-key expiry",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "in-flight delayed revocation",
+      "observed_pending_signing_intents": 21,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "ML-DSA",
+      "case": "logical retirement",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
+    },
+    {
+      "workflow": "RSA",
+      "case": "stale attribute handle",
+      "observed_pending_signing_intents": 0,
+      "rows": 32,
+      "completed": 0,
+      "latency_samples": 0,
+      "errors": {
+        "27:Error": 32
+      },
+      "cleanup_errors": {},
+      "exit_codes": {
+        "0": 32
+      }
     }
   ],
   "working_lab_mutated": false,
   "verdict": "PASS",
-  "profile_sha256": "cabf8ab490f1fb51608f2daa051e5d4677232e8154a1b0fd4f53604e4e0dd9fd",
+  "profile_sha256": "45e04bc8400c13a7af996da68cdd9edb9ec4871f1943d666e22a74b7e0b81e5c",
   "source_file_sha256": {
     "internal/control/backup.go": "sha256:6920fa57511f6e455ebfd8a53af0748881298b7722011f4cfe209bfdc773f49f",
     "internal/control/commands.go": "sha256:27686d540cc02a86b70017c6de03c6f67a53e31aba9c2b440f45b460f16e17b2",
@@ -1322,16 +1512,16 @@
     "deploy/versions.env": "sha256:4547ab4c2736cab320158f1ecc14ea784636e5cdd31ddb323aa3bb51715b3a4c",
     "tests/key_load_client.py": "sha256:a69f4929c09ed27dfc1ca241780ae813c1f35e07bae5ff3177055215d8d60a3f",
     "tests/load_client.py": "sha256:399a83f4c6ccd5d17e75a584b411394c473f3bdd4d9b19245e7b69a1e16f1934",
-    "tests/qualify_key_load.py": "sha256:b47d9ed0fbcff4d449741fd8708edcb86cba5fa2ae9253b72bbd3f3b6899e0ea",
+    "tests/qualify_key_load.py": "sha256:14d819bf49b5e73038edec78c7a4acf593c9a6e67194ef4f76b624fef04cfec0",
     "tests/qualify_load.py": "sha256:a1fe72d3b194c081312403dda72e18dcba5dd65dffc9f3795c62512f8db157cf",
     "examples/pqc/p11.py": "sha256:0662036f686127e07e150f77c02dae2c26c68bb124dd9c05f961f021f08aa8bf",
     "examples/pqc/demo.py": "sha256:60ebde0a3e1a35c921c9ff8dda10fd1f196cdcc5db5c100b62aadab7dc277822",
-    "tests/profiles/p2-lab.json": "sha256:cabf8ab490f1fb51608f2daa051e5d4677232e8154a1b0fd4f53604e4e0dd9fd"
+    "tests/profiles/p2-lab.json": "sha256:45e04bc8400c13a7af996da68cdd9edb9ec4871f1943d666e22a74b7e0b81e5c"
   },
   "container_images": {
-    "client": "sha256:34e919377b7b28d72a17a411c37af7618a4035c3486189ac5e6eb2f6ff0062c4",
-    "client-other": "sha256:34e919377b7b28d72a17a411c37af7618a4035c3486189ac5e6eb2f6ff0062c4",
-    "hsm": "docker.io/library/import-2026-10-27@sha256:cbc46bf846b6363fd3b10fec7704aa537be1e57825a6bb28daf0b15a8f97276c"
+    "client": "sha256:c7e54b11bf4703dd327b575aaa07f82ab71336d02323142bbfabc87a1a9bac52",
+    "client-other": "sha256:c7e54b11bf4703dd327b575aaa07f82ab71336d02323142bbfabc87a1a9bac52",
+    "hsm": "docker.io/library/import-2026-10-27@sha256:291d1b87e7007fce7bd9dd73e99504861da4004f9b9bb08fefccdc3154e1aede"
   },
   "baseline": {
     "version": 1,
@@ -1341,13 +1531,13 @@
     "goroutines": 11,
     "processes": 3,
     "zombies": 0,
-    "summed_rss_bytes": 20828160,
-    "memory_current_bytes": 29990912,
-    "memory_peak_bytes": 32624640,
+    "summed_rss_bytes": 21188608,
+    "memory_current_bytes": 47906816,
+    "memory_peak_bytes": 50020352,
     "memory_limit_bytes": 1073741824,
-    "cpu_seconds": 0.433401,
+    "cpu_seconds": 0.545169,
     "cpu_limit_cores": 2,
-    "cgroup_pids_current": 11,
+    "cgroup_pids_current": 12,
     "metric_coverage": "container-cgroup-v2",
     "active_calls": 0,
     "pending_open": 0,
@@ -1370,7 +1560,7 @@
     ]
   },
   "openssl": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
-  "pod_recovery_seconds": 33.05584670905955,
+  "pod_recovery_seconds": 33.84919979190454,
   "logical_keys_preserved": 6,
   "retired_keys_preserved": 2
 }

@@ -45,6 +45,10 @@
 <td>180 seconds</td>
 </tr>
 <tr>
+<td>In-flight fault injection</td>
+<td>2000 ms; output call is already initialized and sized before release</td>
+</tr>
+<tr>
 <td>Permission acknowledgement</td>
 <td>At most 30 seconds</td>
 </tr>
@@ -70,7 +74,7 @@
 <li>Per-key revocation after operations initialize.</li>
 <li>Revocation and reissue before old operations resume; the changed epoch must deny those operations.</li>
 <li>Service-confirmed grant expiry before old operations resume; renewal occurs only after all 32 are denied.</li>
-<li>Revocation while policy calls are delayed in flight. Runtime telemetry must show at least eight active calls before mutation.</li>
+<li>Revocation while signing output calls are delayed in flight. At least eight pending <code>C_Sign</code> audit intents and eight active calls must be observed before mutation; those exact intents must later show pre-execution denial.</li>
 <li>Logical retirement. Old engine objects remain, but no further use is authorized; a replacement gets a new identity.</li>
 </ol>
 <p>Each case requires 32 numeric <code>CKR_ACTION_PROHIBITED</code> (<code>0x1b</code>) failures, zero successful victim operations, logical-key denial attribution and clean session closure. Expiry is checked before renewal so a changed epoch cannot mask missing expiry enforcement. The same-endpoint and peer-endpoint workloads must each verify <strong>80 signatures after acknowledgement</strong>, in addition to eight before it. This distinguishes per-key access loss from stopping an entire application worker.</p>
@@ -93,12 +97,15 @@ python3<span class="w"> </span>tests/qualify_key_load.py<span class="w"> </span>
 
 <p>The receipt contains source/profile hashes, image identities, OS/architecture, resource measurements, sample counts, return codes, acknowledgement times, continuity counts, cleanup and limitations. It excludes PINs, credentials, signatures, private key material and plaintext request templates. Inputs reach generators through stdin, never command arguments. Error diagnostics retain classes/return codes without secret-bearing exception text.</p>
 <h2 id="operator-interpret-results-and-recover">Operator: interpret results and recover<a class="headerlink" href="#operator-interpret-results-and-recover" title="Permanent link">&para;</a></h2>
-<p>A permission acknowledgement marks the start of the post-change assertions. Expiry acknowledgement time includes the intentional wait for the service-confirmed deadline; it is not API latency. It does not undo effects completed earlier. In-flight tests recheck authority before execution and completion; rejected finalization leaves an unresolved backend operation until session closure. Transport failure during a global outage is recorded separately from a per-key policy denial.</p>
+<p>A permission acknowledgement marks the start of the post-change assertions. Expiry acknowledgement time includes the intentional wait for the service-confirmed deadline; it is not API latency. It does not undo effects completed earlier. In-flight tests prepare initialization and size queries first, then release only the output call into the injected delay. They retain the pending audit IDs and require every observed intent to resolve as a denial before execution. Missing or completed intents fail qualification. Rejected finalization leaves an initialized backend operation until session closure. Transport failure during a global outage is recorded separately from a per-key policy denial.</p>
 <p>Use authenticated <code>GET /api/v1/runtime</code> for active calls, sessions, registered workers, child processes, zombies, cgroup memory/CPU and policy readiness. Use <code>GET /api/v1/audit</code> for recent logical-key outcomes; its current view is bounded to 250 events, so the harness captures denial attribution before releasing continuity traffic. The receipt is not a full audit export or an externally witnessed integrity proof.</p>
 <p>If a run fails, inspect <code>failures</code>, <code>measurements</code>, <code>faults</code> and <code>cleanup</code> in its receipt. Do not raise thresholds after a failure and relabel the same run as qualification. Diagnose the failure, retain meaningful failed evidence, fix the cause and rerun the complete profile. The harness resets ordinary exercises in its disposable instance and removes its namespace on exit; namespace cleanup failure makes the receipt FAIL. Never reset the working lab to repair a disposable test.</p>
 <p>The existing working deployment remains in its current access model. This profile is not permission to enable P2 on existing storage, change PINs/credentials, publish external listeners or increase replicas against a shared SoftHSM/SQLite store.</p>
 <h2 id="recorded-local-qualification">Recorded local qualification<a class="headerlink" href="#recorded-local-qualification" title="Permanent link">&para;</a></h2>
-<p>The recorded ARM64 run passed <strong>19 acceptance groups</strong>, six measured cohorts and 13 permission/outage cases. Its worst measured P99 was <strong>330 ms</strong> against the predeclared 5000 ms laboratory gate. Cleanup was observed within the 10-second gate, and pod recovery took about 33 seconds against 120 seconds. These values describe the linked source/image-bound receipt, not a capacity SLA or an improvement claim against another run.</p><nav class="pager" aria-label="Page navigation"><a href="p1-load-qualification.html"><small>Previous</small><b>P1 load &amp; failure qualification</b></a><a class="next" href="credential-verification.html"><small>Next</small><b>Credential verification</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<p>The recorded ARM64 run passed <strong>19 acceptance groups</strong>, six measured cohorts and 13 permission/outage cases. Its worst measured P99 was <strong>540 ms</strong> against the predeclared 5000 ms laboratory gate. Cleanup was observed within the 10-second gate, and pod recovery took about 34 seconds against 120 seconds. These values describe the linked source/image-bound receipt, not a capacity SLA or an improvement claim against another run.</p>
+<h2 id="earlier-ci-evidence-and-barrier-revision">Earlier CI evidence and barrier revision<a class="headerlink" href="#earlier-ci-evidence-and-barrier-revision" title="Permanent link">&para;</a></h2>
+<p>The <a href="assets/p2-load-ci-before-barrier.json">earlier CI receipt</a> remains <strong>FAIL</strong>. It passed all six measured cohorts and preceding permission cases, then failed an in-flight denial assertion. Its 200 ms multi-call benchmark barrier did not retain per-client outcome counts, so it cannot establish whether the failure was an unexpected return code or completion before acknowledgement. It is not relabelled as a gateway vulnerability or a passing qualification.</p>
+<p>Profile <code>p2-sign-only-load-lab-v2</code> prepares signing initialization and buffer sizing before release, uses a declared 2000 ms fault delay, and observes exact pending signing intents. Those intents must resolve to pre-execution denials. Safe completed/error/cleanup counts are retained for each barrier even when validation fails. The zero-success requirement, exact per-key denial code and performance/resource limits are unchanged.</p><nav class="pager" aria-label="Page navigation"><a href="p1-load-qualification.html"><small>Previous</small><b>P1 load &amp; failure qualification</b></a><a class="next" href="credential-verification.html"><small>Next</small><b>Credential verification</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
 <ul>
 <li><a href="#what-this-profile-establishes">What this profile establishes</a></li>
 <li><a href="#declared-scope-and-gates">Declared scope and gates</a></li>
@@ -106,6 +113,7 @@ python3<span class="w"> </span>tests/qualify_key_load.py<span class="w"> </span>
 <li><a href="#developer-reproduce-the-profile">Developer: reproduce the profile</a></li>
 <li><a href="#operator-interpret-results-and-recover">Operator: interpret results and recover</a></li>
 <li><a href="#recorded-local-qualification">Recorded local qualification</a></li>
+<li><a href="#earlier-ci-evidence-and-barrier-revision">Earlier CI evidence and barrier revision</a></li>
 </ul>
 </div>
 <a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>
