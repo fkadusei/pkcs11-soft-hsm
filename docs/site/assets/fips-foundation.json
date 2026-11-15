@@ -39,17 +39,17 @@
     "early_admission_denial_recover-management",
     "early_admission_denial_misspelled-profile"
   ],
-  "collected_at": "2026-11-15T14:15:06.504576+00:00",
-  "context": "kind-hsm-fips-foundation-1794752070",
+  "collected_at": "2026-11-15T14:27:48.092163+00:00",
+  "context": "kind-hsm-fips-foundation-1794752833",
   "engine_legacy_imports": [
     "ECDH_compute_key",
     "ECDSA_do_sign",
     "ECDSA_do_verify"
   ],
-  "image_id": "docker.io/library/import-2026-11-15@sha256:f14bd0d4cded1ce1f1e9b6e4512aa49456c8f6f121c421f742b138048077a4ff",
+  "image_id": "docker.io/library/import-2026-11-15@sha256:5d9a12bfd371b795025e7bac4023e0aea67888cad6d9b1509da4f032c227fd08",
   "level1_readiness": "BLOCKED",
   "library_version": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
-  "namespace": "hsm-fips-foundation-760a86b4",
+  "namespace": "hsm-fips-foundation-f5689004",
   "namespace_cleaned": true,
   "negative_results": {
     "changed_module_mac_denied": {
@@ -58,6 +58,7 @@
     },
     "changed_provider_binary_denied": {
       "exit_code": 1,
+      "pristine_copy_control": true,
       "stage": "provider-load"
     },
     "missing_provider_denied": {
@@ -86,7 +87,7 @@
     "provider_version": "3.1.2"
   },
   "qualification_verdict": "PASS",
-  "source_base": "0fd037e18f931b5b661a931e63f092b3821c3ff0",
+  "source_base": "db3845f18fa2885b4cfca7108b671ece5a66f4c0",
   "source_inventory": {
     "archive_crypto": [
       {
@@ -123,11 +124,11 @@
       },
       {
         "path": "tests/fips/run_foundation.py",
-        "sha256": "ec1412c0a4f5a9cb83b0511e72a49639be05efa3a77a87416af943dc502eb8fc"
+        "sha256": "0688005046ae1b82c630cfb01f663b90a5b579ac3950aee3e7f36b3163f0deda"
       },
       {
         "path": "scripts/qualify_fips.py",
-        "sha256": "58c102d916e6db172be221ec1e55ca8a8765585bc9ed4509a8c6dd74e0513df6"
+        "sha256": "b5fe1fee70b7fdd57ce18ad94a3dee912b24d7865940b5d59589a1c9c9b7d1f4"
       },
       {
         "path": "internal/control/crypto_profile.go",

@@ -47,6 +47,8 @@ def validate(report):
         for evidence in negatives.values()
     ):
         raise ValueError('negative rejection evidence incomplete')
+    if negatives['changed_provider_binary_denied'].get('pristine_copy_control') is not True:
+        raise ValueError('binary tamper control missing')
     if set(report.get('blockers', [])) != BLOCKERS:
         raise ValueError('missing readiness blockers')
     probe = report.get('provider_probe', {})

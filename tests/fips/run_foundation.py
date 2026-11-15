@@ -140,9 +140,16 @@ def main():
             tamper = directory / 'tampered-provider'; tamper.mkdir()
             damaged_module = tamper / 'fips.so'
             module_bytes = bytearray(Path('/opt/fips/fips.so').read_bytes())
+            damaged_module.write_bytes(module_bytes)
+            copied_config = configuration(tamper, damaged_module, installation)
+            copied = command([str(BASE / 'provider-probe'), str(copied_config),
+                              str(public), str(signature)])
+            if copied.returncode != 0 or json.loads(copied.stdout).get('ok') is not True:
+                raise RuntimeError('pristine_provider_copy_control_failed')
             module_bytes.append(0)
             damaged_module.write_bytes(module_bytes)
-            denied('changed_provider_binary_denied', configuration(tamper, damaged_module, installation))
+            denied('changed_provider_binary_denied', copied_config)
+            report['negative_results']['changed_provider_binary_denied']['pristine_copy_control'] = True
             denied('simulated_self_test_failure_denied', config, ['reject-self-test'])
 
             for profile, subcommand, expected_error in [

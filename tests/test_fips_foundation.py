@@ -11,7 +11,7 @@ spec.loader.exec_module(foundation)
 
 class FipsEvidenceTests(unittest.TestCase):
     def evidence(self):
-        return {
+        report = {
             'qualification_verdict': 'PASS', 'validation_status': 'unvalidated',
             'level1_readiness': 'BLOCKED', 'operational_environment_eligibility': 'unassessed',
             'checks': sorted(foundation.CHECKS), 'blockers': sorted(foundation.BLOCKERS),
@@ -24,6 +24,8 @@ class FipsEvidenceTests(unittest.TestCase):
                              'changed_provider_binary_denied', 'simulated_self_test_failure_denied']},
             'candidate': json.loads((ROOT / 'deploy/fips-provider.json').read_text()),
         }
+        report['negative_results']['changed_provider_binary_denied']['pristine_copy_control'] = True
+        return report
 
     def test_foundation_success_retains_blocked_readiness(self):
         foundation.validate(self.evidence())
@@ -58,6 +60,12 @@ class FipsEvidenceTests(unittest.TestCase):
                 foundation.validate(report)
         report = self.evidence()
         report['binary_sha256']['provider'] = ''
+        with self.assertRaises(ValueError):
+            foundation.validate(report)
+
+    def test_binary_tamper_requires_a_successful_pristine_copy_control(self):
+        report = self.evidence()
+        report['negative_results']['changed_provider_binary_denied'].pop('pristine_copy_control')
         with self.assertRaises(ValueError):
             foundation.validate(report)
 

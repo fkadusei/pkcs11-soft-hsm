@@ -94,7 +94,7 @@ The [local receipt](assets/fips-foundation.json) records twelve passing acceptan
 | Provider RNG and RSA-PSS/SHA-256 | Operations use the candidate provider |
 | Signature verification outside the candidate provider | Valid synthetic signature accepted and changed message rejected |
 | MD5, ChaCha20-Poly1305 and candidate-uncovered PQC fetches | Fetches with `fips=yes` rejected |
-| Missing provider, changed module MAC and changed provider binary | Rejected during provider loading before primitive tests |
+| Missing provider, changed module MAC and changed provider binary | Rejected during provider loading before primitive tests. A pristine provider copy first succeeds from the same temporary path |
 | Self-test callback failure | Simulated failure rejected during provider loading |
 | Server, worker, backup, restore and recovery admission | Explicit `fips140-3-l1` requests rejected before data-store writes |
 | Unknown crypto profile | Rejected before data-store writes |
