@@ -1,0 +1,21 @@
+ARG HSM_SOURCE_IMAGE=hsm-lab/server:local
+# Isolated provider experiment. The HSM service retains a blocked readiness verdict.
+FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS provider-build
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential perl curl ca-certificates libssl-dev && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY deploy/fips-provider.json /opt/foundation/provider.json
+RUN curl --fail --location https://github.com/openssl/openssl/releases/download/openssl-3.1.2/openssl-3.1.2.tar.gz -o provider.tar.gz && echo 'a0ce69b8b97ea6a35b96875235aa453b966ba3cba8af2de23657d8b6767d6539  provider.tar.gz' | sha256sum --check && tar -xzf provider.tar.gz && cd openssl-3.1.2 && ./Configure enable-fips --prefix=/opt/candidate --libdir=lib --openssldir=/opt/candidate/ssl && make -j2 && make install_fips
+COPY tests/fips/provider_probe.c /build/provider_probe.c
+RUN cc -std=c11 -O2 -Wall -Wextra -Wno-deprecated-declarations /build/provider_probe.c -lcrypto -o /opt/foundation/provider-probe
+
+FROM ${HSM_SOURCE_IMAGE} AS lab-source
+FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4
+RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 openssl binutils python3 python3-cryptography ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --create-home lab
+COPY --from=provider-build /opt/candidate/lib/ossl-modules/fips.so /opt/fips/fips.so
+COPY --from=provider-build /opt/foundation /opt/foundation
+COPY --from=lab-source /opt/softhsm/lib/softhsm/libsofthsm2.so /opt/foundation/libsofthsm2.so
+COPY --from=lab-source /usr/local/bin/hsm-server /opt/foundation/hsm-server
+COPY tests/fips/run_foundation.py /opt/foundation/run_foundation.py
+USER 10001:10001
+WORKDIR /tmp
+ENTRYPOINT ["python3", "/opt/foundation/run_foundation.py"]

@@ -112,6 +112,11 @@ for path in ('/api/v1/reminders','/api/v1/reminders/preferences','/api/v1/remind
  for operation in spec['paths'][path].values():operation['description']+=' Personal date metadata only; never submit PINs here. Management credential expiry and user-PIN reminders are separate. Token selection is syntactically validated; check live token inventory independently.'
 spec['paths']['/api/v1/reminders/pins']['post']['responses']['201']={'description':'Personal token user-PIN reminder created. Unknown prior change dates remain labelled unknown.'}
 spec['paths']['/api/v1/reminders/pins']['post']['responses'].pop('200',None)
+spec['paths']['/api/v1/status']['get']['responses']['200']['content'] = {
+ 'application/json': {'schema': {'type': 'object', 'additionalProperties': True,
+  'properties': {'crypto_profile': {'type': 'string', 'enum': ['legacy']},
+                 'fips_validation': {'type': 'string', 'enum': ['unvalidated']}},
+  'required': ['crypto_profile', 'fips_validation']}}}
 text=json.dumps(spec,indent=2)+'\n';target=root/'docs/openapi.json'
 if '--check' in __import__('sys').argv:
  if not target.exists() or target.read_text()!=text:raise SystemExit('OpenAPI route inventory is stale')

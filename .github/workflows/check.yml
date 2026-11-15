@@ -23,7 +23,9 @@ jobs:
         working-directory: web
       - run: docker build --build-arg SOFTHSM_SHA256=5ddc618a1cc4fd956eea4464fecc046514eda7e6c48630a36da26ae35c785d90 --target hsm -t hsm-lab/server:local .
       - run: docker build --build-arg SOFTHSM_SHA256=5ddc618a1cc4fd956eea4464fecc046514eda7e6c48630a36da26ae35c785d90 --target client -t hsm-lab/client:local .
+      - run: docker build -f Dockerfile.fips-readiness -t hsm-lab/fips-readiness:local .
       - run: kind create cluster --name hsm-ci
+      - run: kind load docker-image hsm-lab/fips-readiness:local --name hsm-ci && python3 scripts/qualify_fips.py --context kind-hsm-ci
       - run: HSM_KUBE_CONTEXT=kind-hsm-ci make deploy
       - run: make qualify && make qualify-pqc && ./scripts/qualify-probe-k8s.sh && python3 tests/policy-outage.py
       - run: make start && python3 tests/qualify_external_probe.py --url http://127.0.0.1:8084

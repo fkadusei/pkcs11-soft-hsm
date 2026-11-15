@@ -1422,7 +1422,33 @@
         "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry.",
         "responses": {
           "200": {
-            "description": "Success; exact operation payload described in API guide"
+            "description": "Success; exact operation payload described in API guide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "crypto_profile": {
+                      "type": "string",
+                      "enum": [
+                        "legacy"
+                      ]
+                    },
+                    "fips_validation": {
+                      "type": "string",
+                      "enum": [
+                        "unvalidated"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "crypto_profile",
+                    "fips_validation"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request"

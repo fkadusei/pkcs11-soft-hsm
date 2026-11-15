@@ -1,4 +1,4 @@
-.PHONY: images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc qualify-p2-load foundation docs check test build cli external-probe reminders
+.PHONY: qualify-fips images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc qualify-p2-load foundation docs check test build cli external-probe reminders
 
 images:
 	./scripts/build-images.sh
@@ -62,3 +62,6 @@ build: cli
 external-probe:
 	mkdir -p bin
 	cd clients/hsm-probe && CGO_ENABLED=0 go build -trimpath -o ../../bin/hsm-probe .
+
+qualify-fips:
+	python3 scripts/qualify_fips.py --context "$$(cat .lab/kube-context)"

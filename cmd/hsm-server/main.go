@@ -24,6 +24,10 @@ func env(key, fallback string) string {
 	return fallback
 }
 func main() {
+	if err := control.CheckCryptoProfile(os.Getenv("HSM_CRYPTO_PROFILE")); err != nil {
+		log.Fatal(err)
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "recover-management" {
 		fs := flag.NewFlagSet("recover-management", flag.ExitOnError)
 		data := fs.String("data-dir", "/data", "existing lab data directory")

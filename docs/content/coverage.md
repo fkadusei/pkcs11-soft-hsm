@@ -55,4 +55,4 @@ The opt-in [P2 profile](key-permissions.html) supports managed RSA-2048/SHA-256 
 
 ## FIPS validation planning
 
-The [FIPS readiness assessment](fips-readiness.html) records an initial FIPS 140-3 Level 1 target for a defined software-module boundary. Current status is unvalidated. Certificate selection, approved services, operating environments and laboratory review are tracked in the backlog.
+The [FIPS readiness assessment](fips-readiness.html) records an initial FIPS 140-3 Level 1 target for a defined software-module boundary. Current status is unvalidated. The provider-foundation experiment passed twelve bounded checks. Native routing, approved services, operating-environment eligibility and laboratory review remain tracked in the backlog. Explicit Level 1 profile admission is blocked by the server.

@@ -1,10 +1,12 @@
 Blurb: Assess a FIPS 140-3 software-module target using explicit boundaries, approved services, certificate evidence and laboratory review.
 
-<span class="status planned">PLANNED · CURRENT STATUS UNVALIDATED</span>
+<span class="status implemented">IMPLEMENTED AND TESTED · PROVIDER FOUNDATION</span>
+
+**HSM Level 1 readiness is BLOCKED. Current validation status is unvalidated.**
 
 ## Proposed target and current status
 
-The initial engineering target is **FIPS 140-3 Level 1** for a defined software cryptographic module. This is a readiness proposal. The lab currently has no claimed CMVP certificate or demonstrated approved-mode deployment. Scope and implementation work are tracked in [issue #10](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10).
+The initial engineering target is **FIPS 140-3 Level 1** for a defined software cryptographic module. The first provider-foundation slice now has implementation and bounded evidence. Remaining work includes the HSM crypto-routing boundary, service qualification, operational environment and laboratory decisions. Scope and implementation work are tracked in [issue #10](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10).
 
 NIST lists the OpenSSL FIPS Provider under certificate #4985 as a Level 1 software module, with a specified approved mode, operating conditions and caveats. An eligible provider integration is one candidate path to assess. The certificate and its Security Policy determine the permitted claims for that exact module and environment. [NIST certificate #4985](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4985).
 
@@ -52,3 +54,67 @@ Operators need installation, startup verification, mode inspection, backup/recov
 The [coverage matrix](coverage.html), [verification register](verification.html) and [roadmap](roadmap.html#tracked-feature-backlog) should use the current evidence state. A module-specific certificate supports the scope recorded on that certificate. Product-wide statements require corresponding coverage of the product's cryptographic services.
 
 Primary sources were checked on **2026-11-15**. Recheck certificate status, current CMVP guidance and the chosen module's Security Policy before selecting a deployment. Formal laboratory engagement, fees and a validation campaign require a separate project decision.
+
+
+## Run the provider foundation
+
+The experiment builds the checksum-pinned **OpenSSL FIPS Provider 3.1.2** identified by the candidate certificate reference. It runs synthetic provider operations in a separate container, inventories the engine's legacy imports, and tests the server's early profile-admission gate. The candidate certificate remains a reference pending an eligible installation and operating-environment assessment.
+
+Prerequisites are Docker, kind, kubectl and a healthy disposable Kubernetes target. Namespace deletion requires working API discovery. Run from the checkout, select your actual context explicitly, and load the image into that context's cluster.
+
+```sh
+. deploy/versions.env
+docker build --build-arg "SOFTHSM_SHA256=$SOFTHSM_SHA256" \
+  --target hsm -t hsm-lab/server:fips-foundation .
+docker build --build-arg HSM_SOURCE_IMAGE=hsm-lab/server:fips-foundation \
+  -f Dockerfile.fips-readiness -t hsm-lab/fips-readiness:local .
+FIPS_PRIVATE=$(mktemp -d)
+FIPS_CLUSTER=hsm-fips-foundation-$(date +%s)
+kind create cluster --name "$FIPS_CLUSTER" \
+  --kubeconfig "$FIPS_PRIVATE/kubeconfig" --wait 120s
+kind load docker-image hsm-lab/fips-readiness:local --name "$FIPS_CLUSTER"
+KUBECONFIG="$FIPS_PRIVATE/kubeconfig" \
+  python3 scripts/qualify_fips.py --context "kind-$FIPS_CLUSTER"
+kind delete cluster --name "$FIPS_CLUSTER" --kubeconfig "$FIPS_PRIVATE/kubeconfig"
+rm -f "$FIPS_PRIVATE/kubeconfig"
+rmdir "$FIPS_PRIVATE"
+```
+
+The build and private-kubeconfig cluster flow were executed locally. The temporary kubeconfig isolates cluster creation/deletion from the normal command context. Finish cleanup only for the cluster successfully created by this flow. The qualification command creates and deletes its own `hsm-fips-foundation-*` namespace. Its pod runs as a non-root user with a read-only root filesystem, no service-account token and a memory-backed scratch volume. The experiment uses synthetic keys. The working lab's stores and saved credentials are outside its inputs.
+
+Expected output includes `PASS provider foundation`, `Level 1 readiness BLOCKED`, and `Validation status unvalidated`. The receipt is `outputs/fips-foundation.json`. Exit zero means the foundation acceptance checks and cleanup passed. Missing evidence, unexpected results or failed cleanup produce a FAIL receipt and a nonzero exit. CI repeats the experiment separately and uploads its own commit-specific receipt.
+
+## Foundation evidence and blockers
+
+The [local receipt](assets/fips-foundation.json) records twelve passing acceptance checks on Linux ARM64, a provider-source checksum, image and binary identities, selected repository source fingerprints and successful namespace cleanup. The recorded operating-environment eligibility remains **unassessed**.
+
+| Check | Observed result |
+| --- | --- |
+| Provider selection, self-tests and SHA-256 known answer | Expected provider/version and digest result |
+| Provider RNG and RSA-PSS/SHA-256 | Operations use the candidate provider |
+| Signature verification outside the candidate provider | Valid synthetic signature accepted and changed message rejected |
+| MD5, ChaCha20-Poly1305 and candidate-uncovered PQC fetches | Fetches with `fips=yes` rejected |
+| Missing provider, changed module MAC and changed provider binary | Rejected during provider loading before primitive tests |
+| Self-test callback failure | Simulated failure rejected during provider loading |
+| Server, worker, backup, restore and recovery admission | Explicit `fips140-3-l1` requests rejected before data-store writes |
+| Unknown crypto profile | Rejected before data-store writes |
+
+The engine imports `ECDSA_do_sign`, `ECDSA_do_verify` and `ECDH_compute_key`. The synthetic probe demonstrates that low-level ECDSA still signs and verifies with FIPS properties enabled in both OpenSSL contexts, while the MD5 provider fetch is denied. This is a confirmed provider-bypass blocker. OpenSSL's guidance requires provider-aware crypto paths for the FIPS module. [OpenSSL API guidance](https://docs.openssl.org/3.5/man7/fips_module/).
+
+RSA in the pinned engine uses EVP operation APIs, but its complete parameter/key-construction paths and other services still require assessment. The provider-only RSA experiment establishes the scope in its receipt. PKCS#11-level provider routing remains a separate acceptance gate.
+
+An initial local run passed its twelve functional checks but failed namespace cleanup because the shared cluster had stale `custom.metrics.k8s.io` and `external.metrics.k8s.io` discovery. That FAIL receipt is retained under `outputs/fips-foundation-cleanup-fail.json`. The empty test namespace was removed after checking its deletion conditions. The passing receipt above comes from a fresh disposable cluster. Resolve cluster discovery problems before retrying qualification.
+
+## Profile admission and status
+
+The server accepts an empty `HSM_CRYPTO_PROFILE` or `legacy` for the current lab profile. An explicit `fips140-3-l1` value returns `FIPS_PROFILE_NOT_QUALIFIED` before any store access. Unknown values return `UNSUPPORTED_CRYPTO_PROFILE`. This gate also covers worker and offline recovery/archive entry points.
+
+The updated server's authenticated `GET /api/v1/status` includes `crypto_profile: legacy` and `fips_validation: unvalidated`. These fields describe the server's supported profile and current claim status. They complement the separate foundation evidence.
+
+## Next Level 1 implementation gates
+
+1. Replace and qualify native ECDSA/ECDH legacy paths with provider-aware APIs while preserving PKCS#11 encoding, parameter, session and error behavior.
+2. Qualify each selected native service and enforce its approved parameters and indicators. Assess the candidate's missing ML-KEM/ML-DSA service coverage explicitly.
+3. Define the management, storage, backup and TLS boundaries, including the Go and age implementations.
+4. Establish operating-environment and entropy eligibility, installation procedures and self-test/error contracts against the selected Security Policy.
+5. Review the intended module boundary and claims with an accredited laboratory before enabling an approved profile.

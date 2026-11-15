@@ -92,5 +92,5 @@ The GitHub issues below define scope and acceptance checks. Their open state tra
 | [Integrate external secret custody and credential rotation](https://github.com/fkadusei/pkcs11-soft-hsm/issues/7) | Planning and acceptance work |
 | [P7: Extend client interoperability, sustained load and hardware qualification](https://github.com/fkadusei/pkcs11-soft-hsm/issues/8) | Planning and acceptance work |
 | [Add guided scanner onboarding and credential recovery in the console](https://github.com/fkadusei/pkcs11-soft-hsm/issues/9) | Planning and acceptance work |
-| [Assess FIPS 140-3 Level 1 readiness and Level 2 feasibility](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10) | Planning and acceptance work |
+| [Assess FIPS 140-3 Level 1 readiness and Level 2 feasibility](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10) | Provider foundation implemented/tested. HSM readiness blocked pending native/service/environment qualification |
 | [Correct P1/P2 documentation status drift and publish the tracked backlog](https://github.com/fkadusei/pkcs11-soft-hsm/issues/11) | Documentation correction in this update |

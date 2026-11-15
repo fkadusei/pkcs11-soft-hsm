@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "profile": "fips-l1-provider-foundation-v1",
+  "openssl_provider_version": "3.1.2",
+  "source_url": "https://github.com/openssl/openssl/releases/download/openssl-3.1.2/openssl-3.1.2.tar.gz",
+  "source_sha256": "a0ce69b8b97ea6a35b96875235aa453b966ba3cba8af2de23657d8b6767d6539",
+  "certificate_reference": "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4985",
+  "security_policy": "https://csrc.nist.gov/CSRC/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp4985.pdf",
+  "validation_status": "unvalidated",
+  "operational_environment_eligibility": "unassessed",
+  "scope": "Provider experiment and blockers only. HSM approved-mode admission remains disabled."
+}

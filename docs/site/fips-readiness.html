@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FIPS readiness &amp; target levels · HSM Lab</title><meta name="description" content="Assess a FIPS 140-3 software-module target using explicit boundaries, approved services, certificate evidence and laboratory review."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
 <body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="fips-readiness.html" aria-current="page">FIPS readiness &amp; target levels</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
-<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Reference</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Reference</span><h1>FIPS readiness &amp; target levels</h1><p>Assess a FIPS 140-3 software-module target using explicit boundaries, approved services, certificate evidence and laboratory review.</p></header><p><span class="status planned">PLANNED · CURRENT STATUS UNVALIDATED</span></p>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Reference</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Reference</span><h1>FIPS readiness &amp; target levels</h1><p>Assess a FIPS 140-3 software-module target using explicit boundaries, approved services, certificate evidence and laboratory review.</p></header><p><span class="status implemented">IMPLEMENTED AND TESTED · PROVIDER FOUNDATION</span></p>
+<p><strong>HSM Level 1 readiness is BLOCKED. Current validation status is unvalidated.</strong></p>
 <h2 id="proposed-target-and-current-status">Proposed target and current status<a class="headerlink" href="#proposed-target-and-current-status" title="Permanent link">&para;</a></h2>
-<p>The initial engineering target is <strong>FIPS 140-3 Level 1</strong> for a defined software cryptographic module. This is a readiness proposal. The lab currently has no claimed CMVP certificate or demonstrated approved-mode deployment. Scope and implementation work are tracked in <a href="https://github.com/fkadusei/pkcs11-soft-hsm/issues/10">issue #10</a>.</p>
+<p>The initial engineering target is <strong>FIPS 140-3 Level 1</strong> for a defined software cryptographic module. The first provider-foundation slice now has implementation and bounded evidence. Remaining work includes the HSM crypto-routing boundary, service qualification, operational environment and laboratory decisions. Scope and implementation work are tracked in <a href="https://github.com/fkadusei/pkcs11-soft-hsm/issues/10">issue #10</a>.</p>
 <p>NIST lists the OpenSSL FIPS Provider under certificate #4985 as a Level 1 software module, with a specified approved mode, operating conditions and caveats. An eligible provider integration is one candidate path to assess. The certificate and its Security Policy determine the permitted claims for that exact module and environment. <a href="https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4985">NIST certificate #4985</a>.</p>
 <p>Level 1 is a starting target, rather than a universal software ceiling. NIST also lists the Arista Crypto Module Lvl2 under certificate #5162 as a Level 2 software module. A Level 2 target for this project would need its own applicable-requirement assessment and accredited laboratory agreement. <a href="https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5162">NIST certificate #5162</a>.</p>
 <div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
@@ -88,12 +89,96 @@
 <p>The readiness implementation must provide a reproducible inventory of component versions, crypto call paths, provider selection, services and operational environments. Positive tests must prove eligible execution through the normal PKCS#11 and management entry points. Negative tests must exercise provider absence, integrity/self-test failure, disallowed parameters, unavailable algorithms and alternate API paths.</p>
 <p>Operators need installation, startup verification, mode inspection, backup/recovery, upgrade and incident procedures for the selected boundary. Validation evidence must identify its source/image/module versions and retain limitations, certificate caveats and laboratory decisions.</p>
 <p>The <a href="coverage.html">coverage matrix</a>, <a href="verification.html">verification register</a> and <a href="roadmap.html#tracked-feature-backlog">roadmap</a> should use the current evidence state. A module-specific certificate supports the scope recorded on that certificate. Product-wide statements require corresponding coverage of the product's cryptographic services.</p>
-<p>Primary sources were checked on <strong>2026-11-15</strong>. Recheck certificate status, current CMVP guidance and the chosen module's Security Policy before selecting a deployment. Formal laboratory engagement, fees and a validation campaign require a separate project decision.</p><nav class="pager" aria-label="Page navigation"><a href="hsm-evolution.html"><small>Previous</small><b>HSM evolution plan</b></a><a class="next" href="api.html"><small>Next</small><b>API &amp; CLI</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<p>Primary sources were checked on <strong>2026-11-15</strong>. Recheck certificate status, current CMVP guidance and the chosen module's Security Policy before selecting a deployment. Formal laboratory engagement, fees and a validation campaign require a separate project decision.</p>
+<h2 id="run-the-provider-foundation">Run the provider foundation<a class="headerlink" href="#run-the-provider-foundation" title="Permanent link">&para;</a></h2>
+<p>The experiment builds the checksum-pinned <strong>OpenSSL FIPS Provider 3.1.2</strong> identified by the candidate certificate reference. It runs synthetic provider operations in a separate container, inventories the engine's legacy imports, and tests the server's early profile-admission gate. The candidate certificate remains a reference pending an eligible installation and operating-environment assessment.</p>
+<p>Prerequisites are Docker, kind, kubectl and a healthy disposable Kubernetes target. Namespace deletion requires working API discovery. Run from the checkout, select your actual context explicitly, and load the image into that context's cluster.</p>
+<div class="codehilite"><pre><span></span><code>.<span class="w"> </span>deploy/versions.env
+docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="s2">&quot;SOFTHSM_SHA256=</span><span class="nv">$SOFTHSM_SHA256</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--target<span class="w"> </span>hsm<span class="w"> </span>-t<span class="w"> </span>hsm-lab/server:fips-foundation<span class="w"> </span>.
+docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">HSM_SOURCE_IMAGE</span><span class="o">=</span>hsm-lab/server:fips-foundation<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-f<span class="w"> </span>Dockerfile.fips-readiness<span class="w"> </span>-t<span class="w"> </span>hsm-lab/fips-readiness:local<span class="w"> </span>.
+<span class="nv">FIPS_PRIVATE</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span>
+<span class="nv">FIPS_CLUSTER</span><span class="o">=</span>hsm-fips-foundation-<span class="k">$(</span>date<span class="w"> </span>+%s<span class="k">)</span>
+kind<span class="w"> </span>create<span class="w"> </span>cluster<span class="w"> </span>--name<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIPS_CLUSTER</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--kubeconfig<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIPS_PRIVATE</span><span class="s2">/kubeconfig&quot;</span><span class="w"> </span>--wait<span class="w"> </span>120s
+kind<span class="w"> </span>load<span class="w"> </span>docker-image<span class="w"> </span>hsm-lab/fips-readiness:local<span class="w"> </span>--name<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIPS_CLUSTER</span><span class="s2">&quot;</span>
+<span class="nv">KUBECONFIG</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$FIPS_PRIVATE</span><span class="s2">/kubeconfig&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>python3<span class="w"> </span>scripts/qualify_fips.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;kind-</span><span class="nv">$FIPS_CLUSTER</span><span class="s2">&quot;</span>
+kind<span class="w"> </span>delete<span class="w"> </span>cluster<span class="w"> </span>--name<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIPS_CLUSTER</span><span class="s2">&quot;</span><span class="w"> </span>--kubeconfig<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIPS_PRIVATE</span><span class="s2">/kubeconfig&quot;</span>
+rm<span class="w"> </span>-f<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIPS_PRIVATE</span><span class="s2">/kubeconfig&quot;</span>
+rmdir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIPS_PRIVATE</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>The build and private-kubeconfig cluster flow were executed locally. The temporary kubeconfig isolates cluster creation/deletion from the normal command context. Finish cleanup only for the cluster successfully created by this flow. The qualification command creates and deletes its own <code>hsm-fips-foundation-*</code> namespace. Its pod runs as a non-root user with a read-only root filesystem, no service-account token and a memory-backed scratch volume. The experiment uses synthetic keys. The working lab's stores and saved credentials are outside its inputs.</p>
+<p>Expected output includes <code>PASS provider foundation</code>, <code>Level 1 readiness BLOCKED</code>, and <code>Validation status unvalidated</code>. The receipt is <code>outputs/fips-foundation.json</code>. Exit zero means the foundation acceptance checks and cleanup passed. Missing evidence, unexpected results or failed cleanup produce a FAIL receipt and a nonzero exit. CI repeats the experiment separately and uploads its own commit-specific receipt.</p>
+<h2 id="foundation-evidence-and-blockers">Foundation evidence and blockers<a class="headerlink" href="#foundation-evidence-and-blockers" title="Permanent link">&para;</a></h2>
+<p>The <a href="assets/fips-foundation.json">local receipt</a> records twelve passing acceptance checks on Linux ARM64, a provider-source checksum, image and binary identities, selected repository source fingerprints and successful namespace cleanup. The recorded operating-environment eligibility remains <strong>unassessed</strong>.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Observed result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Provider selection, self-tests and SHA-256 known answer</td>
+<td>Expected provider/version and digest result</td>
+</tr>
+<tr>
+<td>Provider RNG and RSA-PSS/SHA-256</td>
+<td>Operations use the candidate provider</td>
+</tr>
+<tr>
+<td>Signature verification outside the candidate provider</td>
+<td>Valid synthetic signature accepted and changed message rejected</td>
+</tr>
+<tr>
+<td>MD5, ChaCha20-Poly1305 and candidate-uncovered PQC fetches</td>
+<td>Fetches with <code>fips=yes</code> rejected</td>
+</tr>
+<tr>
+<td>Missing provider, changed module MAC and changed provider binary</td>
+<td>Rejected during provider loading before primitive tests</td>
+</tr>
+<tr>
+<td>Self-test callback failure</td>
+<td>Simulated failure rejected during provider loading</td>
+</tr>
+<tr>
+<td>Server, worker, backup, restore and recovery admission</td>
+<td>Explicit <code>fips140-3-l1</code> requests rejected before data-store writes</td>
+</tr>
+<tr>
+<td>Unknown crypto profile</td>
+<td>Rejected before data-store writes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The engine imports <code>ECDSA_do_sign</code>, <code>ECDSA_do_verify</code> and <code>ECDH_compute_key</code>. The synthetic probe demonstrates that low-level ECDSA still signs and verifies with FIPS properties enabled in both OpenSSL contexts, while the MD5 provider fetch is denied. This is a confirmed provider-bypass blocker. OpenSSL's guidance requires provider-aware crypto paths for the FIPS module. <a href="https://docs.openssl.org/3.5/man7/fips_module/">OpenSSL API guidance</a>.</p>
+<p>RSA in the pinned engine uses EVP operation APIs, but its complete parameter/key-construction paths and other services still require assessment. The provider-only RSA experiment establishes the scope in its receipt. PKCS#11-level provider routing remains a separate acceptance gate.</p>
+<p>An initial local run passed its twelve functional checks but failed namespace cleanup because the shared cluster had stale <code>custom.metrics.k8s.io</code> and <code>external.metrics.k8s.io</code> discovery. That FAIL receipt is retained under <code>outputs/fips-foundation-cleanup-fail.json</code>. The empty test namespace was removed after checking its deletion conditions. The passing receipt above comes from a fresh disposable cluster. Resolve cluster discovery problems before retrying qualification.</p>
+<h2 id="profile-admission-and-status">Profile admission and status<a class="headerlink" href="#profile-admission-and-status" title="Permanent link">&para;</a></h2>
+<p>The server accepts an empty <code>HSM_CRYPTO_PROFILE</code> or <code>legacy</code> for the current lab profile. An explicit <code>fips140-3-l1</code> value returns <code>FIPS_PROFILE_NOT_QUALIFIED</code> before any store access. Unknown values return <code>UNSUPPORTED_CRYPTO_PROFILE</code>. This gate also covers worker and offline recovery/archive entry points.</p>
+<p>The updated server's authenticated <code>GET /api/v1/status</code> includes <code>crypto_profile: legacy</code> and <code>fips_validation: unvalidated</code>. These fields describe the server's supported profile and current claim status. They complement the separate foundation evidence.</p>
+<h2 id="next-level-1-implementation-gates">Next Level 1 implementation gates<a class="headerlink" href="#next-level-1-implementation-gates" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Replace and qualify native ECDSA/ECDH legacy paths with provider-aware APIs while preserving PKCS#11 encoding, parameter, session and error behavior.</li>
+<li>Qualify each selected native service and enforce its approved parameters and indicators. Assess the candidate's missing ML-KEM/ML-DSA service coverage explicitly.</li>
+<li>Define the management, storage, backup and TLS boundaries, including the Go and age implementations.</li>
+<li>Establish operating-environment and entropy eligibility, installation procedures and self-test/error contracts against the selected Security Policy.</li>
+<li>Review the intended module boundary and claims with an accredited laboratory before enabling an approved profile.</li>
+</ol><nav class="pager" aria-label="Page navigation"><a href="hsm-evolution.html"><small>Previous</small><b>HSM evolution plan</b></a><a class="next" href="api.html"><small>Next</small><b>API &amp; CLI</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
 <ul>
 <li><a href="#proposed-target-and-current-status">Proposed target and current status</a></li>
 <li><a href="#choose-the-validation-boundary">Choose the validation boundary</a></li>
 <li><a href="#repository-gaps-to-assess">Repository gaps to assess</a></li>
 <li><a href="#developer-and-operator-acceptance">Developer and operator acceptance</a></li>
+<li><a href="#run-the-provider-foundation">Run the provider foundation</a></li>
+<li><a href="#foundation-evidence-and-blockers">Foundation evidence and blockers</a></li>
+<li><a href="#profile-admission-and-status">Profile admission and status</a></li>
+<li><a href="#next-level-1-implementation-gates">Next Level 1 implementation gates</a></li>
 </ul>
 </div>
 <a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

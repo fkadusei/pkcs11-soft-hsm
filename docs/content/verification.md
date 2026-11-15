@@ -114,3 +114,8 @@ The recorded [local P2 functional report](assets/p2-qualification.json) contains
 ## P2 load and failure qualification
 
 Run `python3 tests/qualify_key_load.py --context YOUR_CONTEXT` for the complete [P2 laboratory profile](p2-load-qualification.html). It requires six complete measured cohorts, all permission/failure barriers, independent signature verification, runtime coverage and bounded cleanup. The local [HTML report](assets/p2-load-report.html) and [JSON receipt](assets/p2-load-report.json) record source/image identities; CI runs the same profile separately.
+
+
+## FIPS provider-foundation qualification
+
+The [provider-foundation guide](fips-readiness.html#foundation-evidence-and-blockers) and [local receipt](assets/fips-foundation.json) record twelve passing synthetic provider/admission checks with successful namespace cleanup. The evidence includes positive primitive workflows, verification outside the candidate provider, missing/corrupted provider rejection, simulated self-test failure and early server/worker/archive/recovery profile rejection. A legacy ECDSA bypass was reproduced and ECDH legacy imports were observed. Overall HSM Level 1 readiness remains BLOCKED and validation status remains unvalidated. CI runs `python3 scripts/qualify_fips.py --context kind-hsm-ci` with its own candidate image and receipt.

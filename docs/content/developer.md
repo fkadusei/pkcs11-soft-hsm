@@ -90,3 +90,8 @@ The [P2 load/failure profile](p2-load-qualification.html) measures six RSA/ML-DS
 ## FIPS readiness planning
 
 Read [FIPS readiness and target levels](fips-readiness.html) for the proposed Level 1 software-module target, Level 2 feasibility boundary and the required module/provider, approved-service, deployment and laboratory evidence. Current deployment status is unvalidated.
+
+
+## FIPS provider-foundation rehearsal
+
+Follow [the provider-foundation procedure](fips-readiness.html#run-the-provider-foundation) for the isolated build, twelve acceptance checks, early profile-admission failures and evidence interpretation. The guide records the remaining native routing and validation gates.
