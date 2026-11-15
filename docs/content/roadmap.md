@@ -6,7 +6,7 @@ Blurb: Preserve the working lab while qualifying stronger identity, custody, aud
 
 We intend to improve the existing lab incrementally. This roadmap records that direction; it does not activate partitions, per-key permissions, quorum, replication or public endpoints. The current lab remains a single-instance, locally forwarded service with a qualified PKCS#11 subset. Management roles and token PINs remain separate.
 
-The preferred next direction is **enforced partitions and server-owned application identities**. The registered-worker prototype now provides initial transport/process evidence; central membership, resource budgets and the exact external cryptographic interface still require design review. Dedicated instances remain an interim isolation option; a principal-aware operation broker is a larger alternative. See the [HSM evolution plan](hsm-evolution.html) for choices, acceptance gates and open decisions.
+The preferred architecture uses **enforced partitions and server-owned application identities**. P1 registered workers and partition-local membership, P2 trusted sign-only key identities and their bounded load/failure profiles now have implementation and laboratory evidence. Central federation, production resource budgets, migration and the exact external cryptographic interface still require design review. Dedicated instances remain an interim isolation option; a principal-aware operation broker is a larger alternative. See the [HSM evolution plan](hsm-evolution.html) for choices, acceptance gates and open decisions.
 
 ## Delivered baseline to preserve
 
@@ -30,7 +30,7 @@ Build and test changes in disposable namespaces first. Retain the existing store
 
 ## Proposed milestone sequence
 
-Production promotion of every milestone below remains **planned**. P1 now has an [experimental implementation](partitions.html) with local feasibility evidence; its complete promotion gate is not met. The other gates describe evidence still to obtain. The order is a dependency guide, not a delivery-date commitment; target qualification accompanies each milestone.
+Production promotion of every milestone below remains **planned**. P1 has an [experimental partition/membership implementation](partitions.html), and P2 has an [experimental sign-only implementation](key-permissions.html). Both have bounded functional and load/failure evidence. Their broader promotion gates and the P3–P7 gates describe evidence still to obtain. The order is a dependency guide, not a delivery-date commitment; target qualification accompanies each milestone.
 
 | Milestone | Planned improvement | Required promotion gate |
 | --- | --- | --- |
@@ -75,3 +75,22 @@ The [lab profile](p1-load-qualification.html) adds measured 1/8/32-client workfl
 ## Bounded P2 load and permission-failure profile
 
 The [P2 laboratory profile](p2-load-qualification.html) measures RSA/ML-DSA signing and tests per-key access loss while other keys continue on the same and separate endpoints. It adds explicit acknowledgement barriers, lifecycle bypass attempts, cleanup and global outage/restart evidence on fresh storage. It does not promote P2 to production, establish sustained capacity, expand algorithm permissions or migrate the working lab.
+
+
+## Tracked feature backlog
+
+The GitHub issues below define scope and acceptance checks. Their open state tracks remaining delivery or qualification work. The [FIPS assessment](fips-readiness.html) explains the proposed validation target.
+
+| Issue | Delivery state |
+| --- | --- |
+| [P5: Qualify secure read-only access for external scanners](https://github.com/fkadusei/pkcs11-soft-hsm/issues/1) | Planning and acceptance work |
+| [Add administrator MFA and identity-provider federation](https://github.com/fkadusei/pkcs11-soft-hsm/issues/2) | Planning and acceptance work |
+| [P3: Implement independently witnessed audit integrity](https://github.com/fkadusei/pkcs11-soft-hsm/issues/3) | Planning and acceptance work |
+| [P4: Add exact-operation quorum approvals and recovery custody](https://github.com/fkadusei/pkcs11-soft-hsm/issues/4) | Planning and acceptance work |
+| [P2: Expand per-key permissions beyond the sign-only prototype](https://github.com/fkadusei/pkcs11-soft-hsm/issues/5) | Planning and acceptance work |
+| [P6: Design and qualify replication and automatic failover](https://github.com/fkadusei/pkcs11-soft-hsm/issues/6) | Planning and acceptance work |
+| [Integrate external secret custody and credential rotation](https://github.com/fkadusei/pkcs11-soft-hsm/issues/7) | Planning and acceptance work |
+| [P7: Extend client interoperability, sustained load and hardware qualification](https://github.com/fkadusei/pkcs11-soft-hsm/issues/8) | Planning and acceptance work |
+| [Add guided scanner onboarding and credential recovery in the console](https://github.com/fkadusei/pkcs11-soft-hsm/issues/9) | Planning and acceptance work |
+| [Assess FIPS 140-3 Level 1 readiness and Level 2 feasibility](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10) | Planning and acceptance work |
+| [Correct P1/P2 documentation status drift and publish the tracked backlog](https://github.com/fkadusei/pkcs11-soft-hsm/issues/11) | Documentation correction in this update |

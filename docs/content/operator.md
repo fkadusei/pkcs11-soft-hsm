@@ -87,3 +87,8 @@ Use [P2 per-key signing access](key-permissions.html) for fresh-store provisioni
 ## P2 permission failures under load
 
 Use [P2 load and permission-failure qualification](p2-load-qualification.html) for acknowledgement barriers, unaffected-key continuity, lifecycle denials, global outages, cleanup and restart evidence. It has its own declared resource envelope and does not migrate the working lab.
+
+
+## FIPS readiness planning
+
+Read [FIPS readiness and target levels](fips-readiness.html) for the proposed Level 1 software-module target, Level 2 feasibility boundary and the required module/provider, approved-service, deployment and laboratory evidence. Current deployment status is unvalidated.

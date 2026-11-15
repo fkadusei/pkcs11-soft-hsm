@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FIPS readiness &amp; target levels · HSM Lab</title><meta name="description" content="Assess a FIPS 140-3 software-module target using explicit boundaries, approved services, certificate evidence and laboratory review."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="fips-readiness.html" aria-current="page">FIPS readiness &amp; target levels</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Reference</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Reference</span><h1>FIPS readiness &amp; target levels</h1><p>Assess a FIPS 140-3 software-module target using explicit boundaries, approved services, certificate evidence and laboratory review.</p></header><p><span class="status planned">PLANNED · CURRENT STATUS UNVALIDATED</span></p>
+<h2 id="proposed-target-and-current-status">Proposed target and current status<a class="headerlink" href="#proposed-target-and-current-status" title="Permanent link">&para;</a></h2>
+<p>The initial engineering target is <strong>FIPS 140-3 Level 1</strong> for a defined software cryptographic module. This is a readiness proposal. The lab currently has no claimed CMVP certificate or demonstrated approved-mode deployment. Scope and implementation work are tracked in <a href="https://github.com/fkadusei/pkcs11-soft-hsm/issues/10">issue #10</a>.</p>
+<p>NIST lists the OpenSSL FIPS Provider under certificate #4985 as a Level 1 software module, with a specified approved mode, operating conditions and caveats. An eligible provider integration is one candidate path to assess. The certificate and its Security Policy determine the permitted claims for that exact module and environment. <a href="https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4985">NIST certificate #4985</a>.</p>
+<p>Level 1 is a starting target, rather than a universal software ceiling. NIST also lists the Arista Crypto Module Lvl2 under certificate #5162 as a Level 2 software module. A Level 2 target for this project would need its own applicable-requirement assessment and accredited laboratory agreement. <a href="https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5162">NIST certificate #5162</a>.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Level or status</th>
+<th>Project assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Current deployment</td>
+<td>Unvalidated software lab with documented classical/PQC qualification</td>
+</tr>
+<tr>
+<td>Level 1</td>
+<td>Proposed first software-module readiness target, subject to a defined boundary and validation path</td>
+</tr>
+<tr>
+<td>Level 2</td>
+<td>Separate feasibility study, with exact operational-environment and applicable requirement evidence</td>
+</tr>
+<tr>
+<td>Levels 3 and 4</td>
+<td>No target established for this architecture. Any proposal requires separate boundary, assurance and applicable physical-protection assessment with a laboratory</td>
+</tr>
+</tbody>
+</table></div>
+<p>FIPS 140-3 addresses cryptographic module specification, interfaces, roles/services/authentication, software/firmware security, operational environment, physical and non-invasive security, sensitive security parameter management, self-tests and lifecycle assurance. A security-level target needs all applicable requirements within the agreed boundary. <a href="https://csrc.nist.gov/pubs/fips/140-3/final">FIPS 140-3</a>.</p>
+<h2 id="choose-the-validation-boundary">Choose the validation boundary<a class="headerlink" href="#choose-the-validation-boundary" title="Permanent link">&para;</a></h2>
+<p>Two paths require different claims and evidence.</p>
+<ul>
+<li><strong>Incorporate a validated module.</strong> Identify the certificate, exact provider binary/version, Security Policy, approved services, operating environment and entropy caveats. Demonstrate that covered application services route through the eligible module as required by that policy.</li>
+<li><strong>Validate our cryptographic module.</strong> Agree the HSM assembly's module boundary with an accredited Cryptographic and Security Testing Laboratory. Prepare algorithm/module evidence, security policy and the CMVP submission appropriate to that boundary.</li>
+</ul>
+<p>NIST's CMVP FAQ describes how to verify a product that incorporates a validated module, and the version/environment evidence needed. Formal module testing uses accredited laboratories. The selected path must also define the cryptography performed outside the chosen provider boundary. <a href="https://csrc.nist.gov/projects/cryptographic-module-validation-program/faqs">NIST CMVP FAQ</a>.</p>
+<h2 id="repository-gaps-to-assess">Repository gaps to assess<a class="headerlink" href="#repository-gaps-to-assess" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Current evidence and required work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine and build</td>
+<td>The Dockerfile builds the pinned SoftHSM/OpenSSL profile with ML-KEM and ML-DSA enabled. It does not establish an eligible FIPS provider deployment. Select and reproduce exact provider/library/build configurations</td>
+</tr>
+<tr>
+<td>Native crypto routing</td>
+<td>Audit the pinned engine's call paths for provider-aware APIs and any legacy or low-level operations. Prove coverage for each claimed service</td>
+</tr>
+<tr>
+<td>Management and recovery</td>
+<td>Inventory Go hashing/randomness, TLS, token-store protection and age-based archive encryption. Determine which implementations and services fall within the claim, and assess eligible replacements where required</td>
+</tr>
+<tr>
+<td>Approved services</td>
+<td>Review key sizes, mechanisms, RSA/OAEP parameters, GCM IV handling, key establishment/derivation, wrapping and sensitive-parameter lifecycle against the selected module policy</td>
+</tr>
+<tr>
+<td>Startup and failures</td>
+<td>Demonstrate required integrity/known-answer/conditional tests, approved-mode indicators, error states and denial of unavailable or non-approved services</td>
+</tr>
+<tr>
+<td>PQC</td>
+<td>Map ML-KEM and ML-DSA to the selected certificate's exact approved services and implementation versions. Their FIPS algorithm standard names alone do not establish module validation</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Identify architecture, OS, CPU, container/host assumptions and entropy conditions. Record laboratory-tested or otherwise eligible environments according to current guidance</td>
+</tr>
+<tr>
+<td>Lifecycle</td>
+<td>Define vulnerability/update handling, reproducible artifacts, change control and certificate-status monitoring</td>
+</tr>
+</tbody>
+</table></div>
+<p>OpenSSL's FIPS guidance requires an eligible validated provider version and approved configuration, addresses API paths that bypass providers, and describes property queries and service indicators. Configuration must be verified against the selected certificate and Security Policy. <a href="https://docs.openssl.org/3.5/man7/fips_module/">OpenSSL FIPS module guidance</a>.</p>
+<h2 id="developer-and-operator-acceptance">Developer and operator acceptance<a class="headerlink" href="#developer-and-operator-acceptance" title="Permanent link">&para;</a></h2>
+<p>The readiness implementation must provide a reproducible inventory of component versions, crypto call paths, provider selection, services and operational environments. Positive tests must prove eligible execution through the normal PKCS#11 and management entry points. Negative tests must exercise provider absence, integrity/self-test failure, disallowed parameters, unavailable algorithms and alternate API paths.</p>
+<p>Operators need installation, startup verification, mode inspection, backup/recovery, upgrade and incident procedures for the selected boundary. Validation evidence must identify its source/image/module versions and retain limitations, certificate caveats and laboratory decisions.</p>
+<p>The <a href="coverage.html">coverage matrix</a>, <a href="verification.html">verification register</a> and <a href="roadmap.html#tracked-feature-backlog">roadmap</a> should use the current evidence state. A module-specific certificate supports the scope recorded on that certificate. Product-wide statements require corresponding coverage of the product's cryptographic services.</p>
+<p>Primary sources were checked on <strong>2026-11-15</strong>. Recheck certificate status, current CMVP guidance and the chosen module's Security Policy before selecting a deployment. Formal laboratory engagement, fees and a validation campaign require a separate project decision.</p><nav class="pager" aria-label="Page navigation"><a href="hsm-evolution.html"><small>Previous</small><b>HSM evolution plan</b></a><a class="next" href="api.html"><small>Next</small><b>API &amp; CLI</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#proposed-target-and-current-status">Proposed target and current status</a></li>
+<li><a href="#choose-the-validation-boundary">Choose the validation boundary</a></li>
+<li><a href="#repository-gaps-to-assess">Repository gaps to assess</a></li>
+<li><a href="#developer-and-operator-acceptance">Developer and operator acceptance</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

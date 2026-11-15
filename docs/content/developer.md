@@ -85,3 +85,8 @@ The [P2 per-key guide](key-permissions.html) covers trusted logical identities, 
 ## Qualify P2 under concurrent use
 
 The [P2 load/failure profile](p2-load-qualification.html) measures six RSA/ML-DSA cohorts and checks per-key access loss while other keys keep signing. Reproduce it in disposable Kubernetes storage; preserve source-bound receipts and independent verification.
+
+
+## FIPS readiness planning
+
+Read [FIPS readiness and target levels](fips-readiness.html) for the proposed Level 1 software-module target, Level 2 feasibility boundary and the required module/provider, approved-service, deployment and laboratory evidence. Current deployment status is unvalidated.

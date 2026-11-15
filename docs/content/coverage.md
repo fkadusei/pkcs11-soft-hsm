@@ -22,8 +22,8 @@ This is a qualified subset for the documented workflows, not a claim of complete
 | Audit intent and completion | Implemented | SQLite durability; no external immutable witness |
 | age-encrypted backup and restore | Implemented | Quiesced store copy, authenticated staging, version validation |
 | Latency, unavailability, session limits, audit outage | Simulated | Controlled failure drills, not physical failure reproduction |
-| Enforced application identity and partitions | Planned · P1 | Current shared native path is not per-user/partition authorization |
-| Per-key ownership and operation ACLs | Planned · P2 | Requires trusted logical key identity and complete mutation-path coverage |
+| Enforced application identity and partitions | Implemented and tested experimental P1 | Private stores, membership and registered workers have bounded functional and load/failure evidence. Working-lab adoption, remote native identity and production promotion remain planned |
+| Per-key ownership and operation ACLs | Implemented and tested experimental P2 sign-only profile | Trusted logical identities and RSA/ML-DSA signing grants have bounded functional and load/failure evidence. Broader permissions and migration remain planned |
 | Independently witnessed audit integrity | Planned · P3 | Local SQLite durability does not provide external tamper/rollback detection |
 | Exact-operation quorum and recovery domains | Planned · P4 | Defined approvers, anti-replay and recovery contracts require qualification |
 | Secure externally deployed management API | Planned · P5 | Loopback remains default; client HTTPS support is not server-deployment qualification |
@@ -43,11 +43,16 @@ An advertised mechanism alone is insufficient evidence. Its parameter profile, k
 
 The lab enforces policy and records operations in software. It can teach a lockout or maintenance boundary and prove that ordinary clients encounter it. It cannot make that policy immutable to the owner of the host, the Docker engine, or the Kubernetes cluster.
 
-## Planning is not delivery
+## Implementation and promotion status
 
-The [roadmap](roadmap.html) and [HSM evolution plan](hsm-evolution.html) record the preferred direction, preserved baseline and release gates. P1–P7 remain planned until code and corresponding evidence exist. Documentation checks do not promote them to tested features. The lab's current credentials, PINs, keys, listener bindings and single-instance model are unchanged by this planning update.
+P1 partitions and membership, P2 sign-only permissions, complete platform recovery and the bounded P1/P2 load/failure profiles have implementations and named laboratory evidence. The default working deployment uses its existing local access model. Production promotion and migration require separate acceptance. P3–P7 describe future controls and qualification gates. The [roadmap](roadmap.html) links the tracked backlog and the [HSM evolution plan](hsm-evolution.html) defines its acceptance requirements.
 
 
 ## P2 sign-only profile
 
-The opt-in [P2 profile](key-permissions.html) supports managed RSA-2048/SHA-256 PKCS#1 and ML-DSA-65 signing plus scoped metadata. It denies general object lifecycle and other cryptographic operations. Legacy algorithm coverage above does not imply P2 authorization. Go/Java P2 integration and P2 load qualification remain open.
+The opt-in [P2 profile](key-permissions.html) supports managed RSA-2048/SHA-256 PKCS#1 and ML-DSA-65 signing plus scoped metadata. It denies general object lifecycle and other cryptographic operations. Legacy algorithm coverage above does not imply P2 authorization. The [P2 load/failure profile](p2-load-qualification.html) passed 19 bounded acceptance groups with six measured signing cohorts and 13 permission/outage cases. Go/Java P2 integration, broader permissions, sustained intended-environment load, independent review and migration remain open.
+
+
+## FIPS validation planning
+
+The [FIPS readiness assessment](fips-readiness.html) records an initial FIPS 140-3 Level 1 target for a defined software-module boundary. Current status is unvalidated. Certificate selection, approved services, operating environments and laboratory review are tracked in the backlog.

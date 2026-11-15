@@ -179,6 +179,10 @@
         "HSM evolution plan"
       ],
       [
+        "fips-readiness",
+        "FIPS readiness & target levels"
+      ],
+      [
         "api",
         "API & CLI"
       ],

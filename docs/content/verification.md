@@ -81,7 +81,7 @@ Seven reminder workflow checks passed in disposable storage, alongside all 11 cl
 
 ## Planning and future release gates
 
-P1–P7 in the [roadmap](roadmap.html#proposed-milestone-sequence) are proposed acceptance requirements, not completed tests. A passing documentation build validates pages, navigation, links, anchors, search and generated output only. Existing runtime receipts retain their historical source/environment/date scope; future controls need new code-linked positive/negative, recovery and resource evidence. Every new lab command must be executed in disposable state before publication. No new runtime security or conformance result is asserted by this planning-only update.
+The sections below record completed P1 partition/membership and P2 sign-only experiments, full recovery and bounded load/failure evidence. Production promotion, working-store migration and the remaining P3–P7 controls have separate acceptance gates in the [roadmap](roadmap.html#proposed-milestone-sequence). Historical receipts retain their source, image, environment and date scope. Documentation validation checks generated pages, search, links and anchors. Every new lab command must also be executed against disposable state. The [FIPS assessment](fips-readiness.html) is planning evidence with an unvalidated current status.
 
 ## P1 partition prototype
 
@@ -106,7 +106,7 @@ The [declared laboratory profile](p1-load-qualification.html) covers 12 workload
 
 ## P2 qualification
 
-Run `python3 tests/qualify_keys.py --context kind-agent-platform` against current images. The disposable profile records `outputs/p2-qualification.json` and exercises trusted identity, independent RSA/ML-DSA signing, native bypass denials, expiry/sharing, retirement, restart, audit and complete cold recovery. CI runs the same profile. This is bounded functional evidence, not full P2 promotion or load qualification. See [P2 scope](key-permissions.html).
+Run `python3 tests/qualify_keys.py --context kind-agent-platform` against current images. The disposable profile records `outputs/p2-qualification.json` and exercises trusted identity, independent RSA/ML-DSA signing, native bypass denials, expiry/sharing, retirement, restart, audit and complete cold recovery. CI runs the same profile. This suite provides bounded functional evidence. The separate P2 load/failure suite below adds its declared concurrent-client evidence. Production promotion and sustained intended-environment capacity remain open. See [P2 scope](key-permissions.html).
 
 The recorded [local P2 functional report](assets/p2-qualification.json) contains nine passing groups, scoped source digests and browser checks. CI independently reruns the profile and uploads its result for the tested commit.
 
