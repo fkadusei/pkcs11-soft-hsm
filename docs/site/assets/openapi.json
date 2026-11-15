@@ -1429,6 +1429,13 @@
                   "type": "object",
                   "additionalProperties": true,
                   "properties": {
+                    "crypto_extensions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Engine integration extensions, including provider-ec-v1. Does not establish FIPS validation."
+                    },
                     "crypto_profile": {
                       "type": "string",
                       "enum": [

@@ -81,7 +81,7 @@ Seven reminder workflow checks passed in disposable storage, alongside all 11 cl
 
 ## Planning and future release gates
 
-The sections below record completed P1 partition/membership and P2 sign-only experiments, full recovery and bounded load/failure evidence. Production promotion, working-store migration and the remaining P3–P7 controls have separate acceptance gates in the [roadmap](roadmap.html#proposed-milestone-sequence). Historical receipts retain their source, image, environment and date scope. Documentation validation checks generated pages, search, links and anchors. Every new lab command must also be executed against disposable state. The [FIPS assessment](fips-readiness.html) is planning evidence with an unvalidated current status.
+The sections below record completed P1 partition/membership and P2 sign-only experiments, full recovery and bounded load/failure evidence. Production promotion, working-store migration and the remaining P3–P7 controls have separate acceptance gates in the [roadmap](roadmap.html#proposed-milestone-sequence). Historical receipts retain their source, image, environment and date scope. Documentation validation checks generated pages, search, links and anchors. Every new lab command must also be executed against disposable state. The [FIPS assessment](fips-readiness.html) includes bounded provider and native EC implementation evidence with an unvalidated current status.
 
 ## P1 partition prototype
 
@@ -119,3 +119,8 @@ Run `python3 tests/qualify_key_load.py --context YOUR_CONTEXT` for the complete 
 ## FIPS provider-foundation qualification
 
 The [provider-foundation guide](fips-readiness.html#foundation-evidence-and-blockers) and [local receipt](assets/fips-foundation.json) record twelve passing synthetic provider/admission checks with successful namespace cleanup. The evidence includes positive primitive workflows, verification outside the candidate provider, missing/corrupted provider rejection, simulated self-test failure and early server/worker/archive/recovery profile rejection. A legacy ECDSA bypass was reproduced and ECDH legacy imports were observed. Overall HSM Level 1 readiness remains BLOCKED and validation status remains unvalidated. CI runs `python3 scripts/qualify_fips.py --context kind-hsm-ci` with its own candidate image and receipt.
+
+
+## Native EC provider qualification
+
+The [v2 guide and receipt](fips-ec-provider.html) add thirteen top-level acceptance checks and two P-256/P-384 matrices. Successful operations are attributed to the expected provider. Five test-only operation failures per curve must reject, and signing must recover after reset. A checksum-pinned pre-port engine creates persistent keys, then the patched engine signs and derives with the same public-key identities. The historical v1 receipt remains frozen. CI independently repeats v2 on AMD64 and uploads its source-bound receipt. Passing this experiment leaves HSM Level 1 readiness BLOCKED and validation unvalidated.

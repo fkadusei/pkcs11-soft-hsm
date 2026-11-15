@@ -56,3 +56,8 @@ The opt-in [P2 profile](key-permissions.html) supports managed RSA-2048/SHA-256 
 ## FIPS validation planning
 
 The [FIPS readiness assessment](fips-readiness.html) records an initial FIPS 140-3 Level 1 target for a defined software-module boundary. Current status is unvalidated. The provider-foundation experiment passed twelve bounded checks. Native routing, approved services, operating-environment eligibility and laboratory review remain tracked in the backlog. Explicit Level 1 profile admission is blocked by the server.
+
+
+## Native EC provider integration
+
+**Implemented and tested within the declared matrix.** The [EC provider receipt](fips-ec-provider.html) covers P-256/P-384 raw and hashed ECDSA, multipart and buffer retries, independent ECDH confirmation, invalid inputs, provider-failure rejection/recovery and pre-port persisted keys. The default and candidate providers have separate traces. Broader approved-service, key-bridge and operational-environment qualification remain open.

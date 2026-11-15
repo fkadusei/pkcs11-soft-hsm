@@ -552,7 +552,7 @@ func (s *Server) Handler() http.Handler {
 		for _, sessions := range s.Store.sessions {
 			n += len(sessions)
 		}
-		respond(w, 200, map[string]any{"crypto_profile": "legacy", "fips_validation": "unvalidated", "backend_extensions": []string{"file-object-ref-v1"}, "key_policy": s.Store.keyPolicy, "engine": EngineVersion, "pkcs11": "2.40 subset + 3.2 KEM subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
+		respond(w, 200, map[string]any{"crypto_profile": "legacy", "fips_validation": "unvalidated", "crypto_extensions": []string{"provider-ec-v1"}, "backend_extensions": []string{"file-object-ref-v1"}, "key_policy": s.Store.keyPolicy, "engine": EngineVersion, "pkcs11": "2.40 subset + 3.2 KEM subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
 	})
 	s.route(mux, "GET /api/v1/tokens", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		s.worker(w, p11.Request{Action: "tokens"}, false, p)

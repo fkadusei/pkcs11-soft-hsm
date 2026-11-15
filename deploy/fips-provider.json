@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "profile": "fips-l1-provider-foundation-v1",
+  "profile": "fips-l1-ec-provider-v2",
   "openssl_provider_version": "3.1.2",
   "source_url": "https://github.com/openssl/openssl/releases/download/openssl-3.1.2/openssl-3.1.2.tar.gz",
   "source_sha256": "a0ce69b8b97ea6a35b96875235aa453b966ba3cba8af2de23657d8b6767d6539",

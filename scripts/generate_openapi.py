@@ -114,7 +114,7 @@ spec['paths']['/api/v1/reminders/pins']['post']['responses']['201']={'descriptio
 spec['paths']['/api/v1/reminders/pins']['post']['responses'].pop('200',None)
 spec['paths']['/api/v1/status']['get']['responses']['200']['content'] = {
  'application/json': {'schema': {'type': 'object', 'additionalProperties': True,
-  'properties': {'crypto_profile': {'type': 'string', 'enum': ['legacy']},
+  'properties': {'crypto_extensions': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Engine integration extensions, including provider-ec-v1. Does not establish FIPS validation.'}, 'crypto_profile': {'type': 'string', 'enum': ['legacy']},
                  'fips_validation': {'type': 'string', 'enum': ['unvalidated']}},
   'required': ['crypto_profile', 'fips_validation']}}}
 text=json.dumps(spec,indent=2)+'\n';target=root/'docs/openapi.json'

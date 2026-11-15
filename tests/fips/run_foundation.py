@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 BASE = Path('/opt/foundation')
-REQUIRED_SYMBOLS = {'ECDSA_do_sign', 'ECDSA_do_verify', 'ECDH_compute_key'}
+LEGACY_SYMBOLS = {'ECDSA_do_sign', 'ECDSA_do_verify', 'ECDH_compute_key', 'EC_KEY_generate_key'}
 
 
 def command(arguments, environment=None):
@@ -66,18 +66,20 @@ def main():
                 'probe': BASE / 'provider-probe',
                 'engine': BASE / 'libsofthsm2.so',
                 'server': BASE / 'hsm-server',
+                'baseline_engine': BASE / 'baseline-engine.so',
+                'ec_test_shim': BASE / 'ec-provider-shim.so',
             }.items()
         }
         symbols = command(['nm', '-D', '--undefined-only', str(BASE / 'libsofthsm2.so')])
         if symbols.returncode:
             raise RuntimeError('engine_symbol_inventory_failed')
         imported = {line.split()[-1].split('@')[0] for line in symbols.stdout.splitlines() if line.split()}
-        observed = sorted(REQUIRED_SYMBOLS & imported)
-        if set(observed) != REQUIRED_SYMBOLS:
+        observed = sorted(LEGACY_SYMBOLS & imported)
+        if observed:
             raise RuntimeError('expected_legacy_engine_paths_changed_review_required')
         report['engine_legacy_imports'] = observed
         report['blockers'] = [
-            'native_ecdsa_and_ecdh_provider_bypass',
+            'ec_key_bridge_and_approved_service_qualification_incomplete',
             'remaining_engine_services_and_parameters_unqualified',
             'management_and_archive_crypto_boundary_unassessed',
             'operational_environment_and_entropy_eligibility_unassessed',
@@ -167,6 +169,12 @@ def main():
                 if guarded.returncode != 1 or expected_error not in guarded.stderr or list(data.iterdir()):
                     raise RuntimeError('unqualified_profile_admitted_or_modified_storage')
                 report['checks'].append('early_admission_denial_' + (subcommand[0] if subcommand else profile))
+            from run_native_ec import run
+            report['native_ec'] = run(directory / 'candidate-ec', config, migrate=True)
+            report['default_ec'] = run(directory / 'default-ec', '/dev/null')
+            if report['native_ec'].get('ok') is not True or report['default_ec'].get('ok') is not True:
+                raise RuntimeError('native_ec_workflows_failed')
+            report['checks'].append('native_ec_provider_routes_and_failures')
         report['qualification_verdict'] = 'PASS'
     except Exception as error:
         # Only bounded failure classes/codes leave the synthetic worker.

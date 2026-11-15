@@ -53,3 +53,8 @@ The diagram above describes the implementation. The [planned authority flow](hsm
 ## Opt-in P2 key authority
 
 In a fresh private P1 partition, `HSM_KEY_POLICY=sign-only-v1` adds a logical-key registry and grants in the same authority database. The trusted management worker provisions immutable sensitive/non-extractable signing pairs and binds their engine-assigned file references to server-generated logical IDs. The C gateway resolves each object handle through the read-only `file-object-ref-v1` backend extension before policy authorization. No durable PKCS#11 handles, client selectors or labels confer authority. Per-call grant checks and captured initialization epochs enforce revocation/expiry; lifecycle calls default deny. Full cold recovery preserves registry and objects together while revoking historical authority. See [P2 scope, deployment and evidence](key-permissions.html).
+
+
+## Native EC provider bridge
+
+`provider-ec-v1` replaces the pinned engine's legacy EC key generation, ECDSA and ECDH operation calls with EVP provider APIs. `EC_KEY` remains the token representation and serialization bridge. OpenSSL configuration supplies provider properties. Provider failures propagate through the gateway as operation failures. The [native EC evidence](fips-ec-provider.html) covers both ordinary-provider behavior and a separate candidate-provider experiment. Other services and the complete module boundary require further qualification.

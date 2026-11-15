@@ -1,12 +1,12 @@
 Blurb: Assess a FIPS 140-3 software-module target using explicit boundaries, approved services, certificate evidence and laboratory review.
 
-<span class="status implemented">IMPLEMENTED AND TESTED · PROVIDER FOUNDATION</span>
+<span class="status implemented">IMPLEMENTED AND TESTED · PROVIDER FOUNDATION AND NATIVE EC</span>
 
 **HSM Level 1 readiness is BLOCKED. Current validation status is unvalidated.**
 
 ## Proposed target and current status
 
-The initial engineering target is **FIPS 140-3 Level 1** for a defined software cryptographic module. The first provider-foundation slice now has implementation and bounded evidence. Remaining work includes the HSM crypto-routing boundary, service qualification, operational environment and laboratory decisions. Scope and implementation work are tracked in [issue #10](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10).
+The initial engineering target is **FIPS 140-3 Level 1** for a defined software cryptographic module. The provider foundation and native EC port now have implementation and bounded evidence. Remaining work includes the HSM crypto-routing boundary, service qualification, operational environment and laboratory decisions. Scope and implementation work are tracked in [issue #10](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10).
 
 NIST lists the OpenSSL FIPS Provider under certificate #4985 as a Level 1 software module, with a specified approved mode, operating conditions and caveats. An eligible provider integration is one candidate path to assess. The certificate and its Security Policy determine the permitted claims for that exact module and environment. [NIST certificate #4985](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4985).
 
@@ -35,7 +35,7 @@ NIST's CMVP FAQ describes how to verify a product that incorporates a validated 
 | Area | Current evidence and required work |
 | --- | --- |
 | Engine and build | The Dockerfile builds the pinned SoftHSM/OpenSSL profile with ML-KEM and ML-DSA enabled. It does not establish an eligible FIPS provider deployment. Select and reproduce exact provider/library/build configurations |
-| Native crypto routing | Audit the pinned engine's call paths for provider-aware APIs and any legacy or low-level operations. Prove coverage for each claimed service |
+| Native crypto routing | EC key generation, ECDSA and ECDH use the provider-aware bridge with bounded P-256/P-384 evidence. Assess the representation bridge and every other claimed service |
 | Management and recovery | Inventory Go hashing/randomness, TLS, token-store protection and age-based archive encryption. Determine which implementations and services fall within the claim, and assess eligible replacements where required |
 | Approved services | Review key sizes, mechanisms, RSA/OAEP parameters, GCM IV handling, key establishment/derivation, wrapping and sensitive-parameter lifecycle against the selected module policy |
 | Startup and failures | Demonstrate required integrity/known-answer/conditional tests, approved-mode indicators, error states and denial of unavailable or non-approved services |
@@ -58,7 +58,7 @@ Primary sources were checked on **2026-11-15**. Recheck certificate status, curr
 
 ## Run the provider foundation
 
-The experiment builds the checksum-pinned **OpenSSL FIPS Provider 3.1.2** identified by the candidate certificate reference. It runs synthetic provider operations in a separate container, inventories the engine's legacy imports, and tests the server's early profile-admission gate. The candidate certificate remains a reference pending an eligible installation and operating-environment assessment.
+The experiment builds the checksum-pinned **OpenSSL FIPS Provider 3.1.2** identified by the candidate certificate reference. It runs synthetic provider operations in a separate container, checks removal of the engine's legacy EC operation imports and runs socket-gateway EC workflows, and tests the server's early profile-admission gate. The candidate certificate remains a reference pending an eligible installation and operating-environment assessment.
 
 Prerequisites are Docker, kind, kubectl and a healthy disposable Kubernetes target. Namespace deletion requires working API discovery. Run from the checkout, select your actual context explicitly, and load the image into that context's cluster.
 
@@ -82,6 +82,8 @@ rmdir "$FIPS_PRIVATE"
 
 The build and private-kubeconfig cluster flow were executed locally. The temporary kubeconfig isolates cluster creation/deletion from the normal command context. Finish cleanup only for the cluster successfully created by this flow. The qualification command creates and deletes its own `hsm-fips-foundation-*` namespace. Its pod runs as a non-root user with a read-only root filesystem, no service-account token and a memory-backed scratch volume. The experiment uses synthetic keys. The working lab's stores and saved credentials are outside its inputs.
 
+The current v2 experiment also tests the default provider and candidate-provider EC matrix, including keys persisted by a pre-port baseline engine. The new [EC receipt and interpretation](fips-ec-provider.html) are separate from the frozen twelve-check v1 foundation receipt.
+
 Expected output includes `PASS provider foundation`, `Level 1 readiness BLOCKED`, and `Validation status unvalidated`. The receipt is `outputs/fips-foundation.json`. Exit zero means the foundation acceptance checks and cleanup passed. Missing evidence, unexpected results or failed cleanup produce a FAIL receipt and a nonzero exit. CI repeats the experiment separately and uploads its own commit-specific receipt.
 
 ## Foundation evidence and blockers
@@ -99,9 +101,9 @@ The [local receipt](assets/fips-foundation.json) records twelve passing acceptan
 | Server, worker, backup, restore and recovery admission | Explicit `fips140-3-l1` requests rejected before data-store writes |
 | Unknown crypto profile | Rejected before data-store writes |
 
-The engine imports `ECDSA_do_sign`, `ECDSA_do_verify` and `ECDH_compute_key`. The synthetic probe demonstrates that low-level ECDSA still signs and verifies with FIPS properties enabled in both OpenSSL contexts, while the MD5 provider fetch is denied. This is a confirmed provider-bypass blocker. OpenSSL's guidance requires provider-aware crypto paths for the FIPS module. [OpenSSL API guidance](https://docs.openssl.org/3.5/man7/fips_module/).
+The historical foundation engine imported `ECDSA_do_sign`, `ECDSA_do_verify` and `ECDH_compute_key`. The current engine replaces those operations and `EC_KEY_generate_key` with EVP provider APIs. See [native EC qualification](fips-ec-provider.html) for the new versioned receipt. The synthetic probe demonstrates that low-level ECDSA still signs and verifies with FIPS properties enabled in both OpenSSL contexts, while the MD5 provider fetch is denied. This generic-library demonstration remains evidence of why future low-level crypto paths must be excluded. It does not describe the patched engine's observed EC operation route. OpenSSL's guidance requires provider-aware crypto paths for the FIPS module. [OpenSSL API guidance](https://docs.openssl.org/3.5/man7/fips_module/).
 
-RSA in the pinned engine uses EVP operation APIs, but its complete parameter/key-construction paths and other services still require assessment. The provider-only RSA experiment establishes the scope in its receipt. PKCS#11-level provider routing remains a separate acceptance gate.
+RSA in the pinned engine uses EVP operation APIs, but its complete parameter/key-construction paths and other services still require assessment. The provider-only RSA experiment establishes the scope in its receipt. The EC receipt covers the declared PKCS#11 workflows. RSA and the remaining PKCS#11 services still need provider-specific qualification.
 
 An initial local run passed its twelve functional checks but failed namespace cleanup because the shared cluster had stale `custom.metrics.k8s.io` and `external.metrics.k8s.io` discovery. That FAIL receipt is retained under `outputs/fips-foundation-cleanup-fail.json`. The empty test namespace was removed after checking its deletion conditions. The passing receipt above comes from a fresh disposable cluster. Resolve cluster discovery problems before retrying qualification.
 
@@ -109,11 +111,11 @@ An initial local run passed its twelve functional checks but failed namespace cl
 
 The server accepts an empty `HSM_CRYPTO_PROFILE` or `legacy` for the current lab profile. An explicit `fips140-3-l1` value returns `FIPS_PROFILE_NOT_QUALIFIED` before any store access. Unknown values return `UNSUPPORTED_CRYPTO_PROFILE`. This gate also covers worker and offline recovery/archive entry points.
 
-The updated server's authenticated `GET /api/v1/status` includes `crypto_profile: legacy` and `fips_validation: unvalidated`. These fields describe the server's supported profile and current claim status. They complement the separate foundation evidence.
+The updated server's authenticated `GET /api/v1/status` includes `crypto_profile: legacy` and `fips_validation: unvalidated`. `crypto_extensions` includes `provider-ec-v1` on the updated build. These fields describe the server's integration and current claim status. They complement the separate foundation evidence.
 
 ## Next Level 1 implementation gates
 
-1. Replace and qualify native ECDSA/ECDH legacy paths with provider-aware APIs while preserving PKCS#11 encoding, parameter, session and error behavior.
+1. Review the EC representation bridge and extend approved-service qualification beyond the bounded [native EC matrix](fips-ec-provider.html).
 2. Qualify each selected native service and enforce its approved parameters and indicators. Assess the candidate's missing ML-KEM/ML-DSA service coverage explicitly.
 3. Define the management, storage, backup and TLS boundaries, including the Go and age implementations.
 4. Establish operating-environment and entropy eligibility, installation procedures and self-test/error contracts against the selected Security Policy.

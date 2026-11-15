@@ -6,15 +6,29 @@ WORKDIR /build
 COPY deploy/fips-provider.json /opt/foundation/provider.json
 RUN curl --fail --location https://github.com/openssl/openssl/releases/download/openssl-3.1.2/openssl-3.1.2.tar.gz -o provider.tar.gz && echo 'a0ce69b8b97ea6a35b96875235aa453b966ba3cba8af2de23657d8b6767d6539  provider.tar.gz' | sha256sum --check && tar -xzf provider.tar.gz && cd openssl-3.1.2 && ./Configure enable-fips --prefix=/opt/candidate --libdir=lib --openssldir=/opt/candidate/ssl && make -j2 && make install_fips
 COPY tests/fips/provider_probe.c /build/provider_probe.c
-RUN cc -std=c11 -O2 -Wall -Wextra -Wno-deprecated-declarations /build/provider_probe.c -lcrypto -o /opt/foundation/provider-probe
+COPY tests/fips/ec_provider_shim.c /build/ec_provider_shim.c
+RUN cc -std=c11 -O2 -Wall -Wextra -Wno-deprecated-declarations /build/provider_probe.c -lcrypto -o /opt/foundation/provider-probe && cc -std=c11 -O2 -Wall -Wextra -shared -fPIC /build/ec_provider_shim.c -lcrypto -ldl -o /opt/foundation/ec-provider-shim.so
+
+# Qualification-only baseline reproduces the pre-provider EC engine for persisted-key rehearsal.
+FROM provider-build AS baseline-build
+RUN apt-get update && apt-get install -y --no-install-recommends autoconf automake libtool pkg-config python3 && rm -rf /var/lib/apt/lists/*
+COPY scripts/patch_softhsm_object_ref.py /patch-object-ref.py
+RUN curl --fail --location https://codeload.github.com/softhsm/SoftHSMv2/tar.gz/9ad87341c94ffdf1364ecf27b715475e0d80b0dd -o /build/softhsm.tar.gz && echo '5ddc618a1cc4fd956eea4464fecc046514eda7e6c48630a36da26ae35c785d90  /build/softhsm.tar.gz' | sha256sum --check && mkdir /build/baseline && tar -xzf /build/softhsm.tar.gz -C /build/baseline --strip-components=1 && python3 /patch-object-ref.py /build/baseline && cd /build/baseline && sh autogen.sh && ./configure --prefix=/opt/baseline --with-crypto-backend=openssl --disable-gost --disable-p11-kit --disable-openssl-engines --enable-mldsa --enable-mlkem && make -j2 && make install
 
 FROM ${HSM_SOURCE_IMAGE} AS lab-source
 FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4
-RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 openssl binutils python3 python3-cryptography ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --create-home lab
+RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 openssl binutils python3 python3-cryptography python3-pykcs11 libcjson1 libffi8 ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --create-home lab
 COPY --from=provider-build /opt/candidate/lib/ossl-modules/fips.so /opt/fips/fips.so
 COPY --from=provider-build /opt/foundation /opt/foundation
 COPY --from=lab-source /opt/softhsm/lib/softhsm/libsofthsm2.so /opt/foundation/libsofthsm2.so
 COPY --from=lab-source /usr/local/bin/hsm-server /opt/foundation/hsm-server
+COPY --from=baseline-build /opt/baseline/lib/softhsm/libsofthsm2.so /opt/foundation/baseline-engine.so
+COPY --from=lab-source /opt/p11 /opt/p11
+COPY --from=lab-source /opt/hsm/libhsm-gateway.so /opt/hsm/libhsm-gateway.so
+COPY --from=lab-source /opt/softhsm /opt/softhsm
+RUN ln -s /opt/p11/lib/pkcs11/p11-kit-client.so /opt/p11-kit-client.so
+ENV PATH=/opt/p11/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LD_LIBRARY_PATH=/opt/p11/lib
+COPY tests/fips/native_ec.py tests/fips/run_native_ec.py /opt/foundation/
 COPY tests/fips/run_foundation.py /opt/foundation/run_foundation.py
 USER 10001:10001
 WORKDIR /tmp

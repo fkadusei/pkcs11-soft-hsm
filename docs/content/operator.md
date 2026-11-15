@@ -96,4 +96,9 @@ Read [FIPS readiness and target levels](fips-readiness.html) for the proposed Le
 
 ## FIPS provider-foundation rehearsal
 
-Follow [the provider-foundation procedure](fips-readiness.html#run-the-provider-foundation) for the isolated build, twelve acceptance checks, early profile-admission failures and evidence interpretation. The guide records the remaining native routing and validation gates.
+Follow [the provider-foundation procedure](fips-readiness.html#run-the-provider-foundation) for the isolated build, thirteen acceptance checks, early profile-admission failures and evidence interpretation. The guide records the remaining native routing and validation gates.
+
+
+## Provider-aware ECDSA and ECDH
+
+Follow [native EC provider qualification](fips-ec-provider.html) for P-256/P-384 signing, ECDH, independent verification, injected failures and persisted-key continuity. The normal lab uses the default provider. The candidate FIPS provider runs only in disposable qualification state. Status identifies `provider-ec-v1`, while the product's validation status remains unvalidated.

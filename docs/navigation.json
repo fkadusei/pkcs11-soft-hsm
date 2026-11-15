@@ -183,6 +183,10 @@
         "FIPS readiness & target levels"
       ],
       [
+        "fips-ec-provider",
+        "Native EC provider qualification"
+      ],
+      [
         "api",
         "API & CLI"
       ],

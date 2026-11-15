@@ -3,7 +3,7 @@ package control
 import "fmt"
 
 // CheckCryptoProfile runs before any store access or cryptographic service.
-// Provider experiments do not qualify the HSM's existing engine call paths.
+// Bounded provider experiments do not establish an approved HSM profile.
 func CheckCryptoProfile(profile string) error {
 	switch profile {
 	case "", "legacy":
