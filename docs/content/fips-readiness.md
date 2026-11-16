@@ -36,6 +36,7 @@ NIST's CMVP FAQ describes how to verify a product that incorporates a validated 
 | --- | --- |
 | Engine and build | The Dockerfile builds the pinned SoftHSM/OpenSSL profile with ML-KEM and ML-DSA enabled. It does not establish an eligible FIPS provider deployment. Select and reproduce exact provider/library/build configurations |
 | Native crypto routing | EC key generation, ECDSA and ECDH use the provider-aware bridge with bounded P-256/P-384 evidence. Assess the representation bridge and every other claimed service |
+| Audit witness | The opt-in witnessed-audit profile adds Go SHA-256 journal links, nonce generation, Ed25519 checkpoint signatures and a separate TLS service. These are additional unassessed cryptographic paths and establish no FIPS validation claim |
 | Management and recovery | Inventory Go hashing/randomness, TLS, token-store protection and age-based archive encryption. Determine which implementations and services fall within the claim, and assess eligible replacements where required |
 | Approved services | Review key sizes, mechanisms, RSA/OAEP parameters, GCM IV handling, key establishment/derivation, wrapping and sensitive-parameter lifecycle against the selected module policy |
 | Startup and failures | Demonstrate required integrity/known-answer/conditional tests, approved-mode indicators, error states and denial of unavailable or non-approved services |

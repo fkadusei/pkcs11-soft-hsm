@@ -68,6 +68,15 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	if args[0] == "audit-export" {
+		if len(args) != 2 {
+			fatal(fmt.Errorf("audit-export requires a new output file"))
+		}
+		if err = client.exportAudit(args[1]); err != nil {
+			fatal(err)
+		}
+		return
+	}
 	if args[0] == "credential" {
 		if err = credentialCommand(client, args[1:]); err != nil {
 			fatal(err)

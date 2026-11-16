@@ -100,3 +100,8 @@ Follow [the provider-foundation procedure](fips-readiness.html#run-the-provider-
 ## Provider-aware ECDSA and ECDH
 
 Follow [native EC provider qualification](fips-ec-provider.html) for P-256/P-384 signing, ECDH, independent verification, injected failures and persisted-key continuity. The normal lab uses the default provider. The candidate FIPS provider runs only in disposable qualification state. Status identifies `provider-ec-v1`, while the product's validation status remains unvalidated.
+
+
+## Operational assurance programme
+
+The next delivery sequence is witnessed audit, secure scanner access, broader per-key controls and quorum, then qualified failover. The [witnessed-audit guide](witnessed-audit.html) records the first milestone's protocol, local/remote trust boundaries and acceptance gates. These features remain in development until their evidence passes. Existing lab instructions continue to apply.

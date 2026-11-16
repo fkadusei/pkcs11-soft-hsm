@@ -1447,6 +1447,13 @@
                       "enum": [
                         "unvalidated"
                       ]
+                    },
+                    "audit_profile": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "witnessed-audit-v1"
+                      ]
                     }
                   },
                   "required": [
@@ -3109,6 +3116,60 @@
           },
           "503": {
             "description": "Audit unavailable or completion uncertain; retain saved credential and ticket"
+          }
+        }
+      }
+    },
+    "/api/v1/audit/integrity": {
+      "get": {
+        "summary": "Observe witnessed audit integrity",
+        "description": "Administrator or auditor only, with active partition access when enabled. Diagnostic read exempt from audit admission so witness outages remain inspectable. Grants no cryptographic or mutation authority. Export is complete JSONL and requires independent verification against a fresh witness checkpoint. Local rehearsal shares host/cluster administrator trust.",
+        "responses": {
+          "200": {
+            "description": "Integrity metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Audit observer role or partition access denied"
+          },
+          "409": {
+            "description": "Witnessed audit disabled or local verification failed"
+          }
+        }
+      }
+    },
+    "/api/v1/audit/export": {
+      "get": {
+        "summary": "Observe witnessed audit export",
+        "description": "Administrator or auditor only, with active partition access when enabled. Diagnostic read exempt from audit admission so witness outages remain inspectable. Grants no cryptographic or mutation authority. Export is complete JSONL and requires independent verification against a fresh witness checkpoint. Local rehearsal shares host/cluster administrator trust.",
+        "responses": {
+          "200": {
+            "description": "Metadata-only journal export",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Audit observer role or partition access denied"
+          },
+          "409": {
+            "description": "Witnessed audit disabled or local verification failed"
           }
         }
       }

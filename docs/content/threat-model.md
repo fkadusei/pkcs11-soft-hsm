@@ -110,3 +110,8 @@ The [P1 prototype](partitions.html) places unrelated partitions in separate HSM 
 Native calls require controller-owned admission, live registered process group, matching partition and current finite grant generation. Unknown/forged, expired or revoked registrations fail closed, and grants do not survive restart. Every supported operation retains the policy/audit gateway. Authority loss after delegation can have effects: record actual outcomes or unresolved intents, withhold successful acknowledgement and require operator inspection before retry. Partition-labelled archives prevent accidental foreign activation, but archive producer provenance against a recovery-key holder remains a separate future control.
 
 This does not qualify central membership, per-key ownership, remote authenticated native transport, CNI network isolation, hostile HSM containers, hardware assurances or safe production migration. The working lab is not automatically converted to this mode.
+
+
+## P3 witness trust boundary
+
+The [witnessed-audit design and procedure](witnessed-audit.html) assume an honestly operated witness retaining its signing identity and full checkpoint state outside the HSM database owner's mutable storage. A local rehearsal shares laptop and cluster administrator trust, so its ownership separation is simulated. Hashes and signatures detect changes against retained checkpoints, while metadata truthfulness and live host memory remain within the trusted HSM-host boundary. A compromised witness signing key or rollback of every independent checkpoint defeats that witness's historical assurance. Fresh nonce-bound queries prevent replaying captured older responses as a new observation.

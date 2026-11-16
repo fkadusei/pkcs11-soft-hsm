@@ -121,3 +121,8 @@ Run `make probe` for live capabilities, visible key types and retained usage wit
 After individual onboarding, persist the credential reference with `./scripts/labctl configure --credential-file PRIVATE_FILE`. Status, audit, probe, monitoring and diagnosis reuse the context-bound `.lab/management-profile.json` across terminal sessions and reboots. The profile contains no credential value; configured errors do not fall back to bootstrap. See [onboarding implications and recovery choices](docs/content/onboarding.md).
 
 The console’s **Reminders** page tracks token user-PIN and management-credential rotation dates with configurable advance warnings. `make reminders` reads your personal schedule. See [rotation reminders](docs/content/reminders.md) for privacy, cached/offline behavior and optional desktop scheduling.
+
+
+## Witnessed audit rehearsal
+
+The opt-in `witnessed-audit-v1` profile adds a separately held signed checkpoint service and an independent export verifier. Follow the [P3 guide](docs/content/witnessed-audit.md) for the disposable Kubernetes rehearsal, remote TLS deployment template, outage/cleanup contracts, observer checkpoints and offline administrator recovery. The first profile requires fresh audit storage. Existing-store adoption and witnessed full-platform cold recovery remain gated. The normal working lab keeps local audit mode. Host administrators remain trusted, and physical tamper protection remains a hardware assurance.

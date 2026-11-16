@@ -124,3 +124,8 @@ The [provider-foundation guide](fips-readiness.html#foundation-evidence-and-bloc
 ## Native EC provider qualification
 
 The [v2 guide and receipt](fips-ec-provider.html) add thirteen top-level acceptance checks and two P-256/P-384 matrices. Successful operations are attributed to the expected provider. Five test-only operation failures per curve must reject, and signing must recover after reset. A checksum-pinned pre-port engine creates persistent keys, then the patched engine signs and derives with the same public-key identities. The historical v1 receipt remains frozen. CI independently repeats v2 on AMD64 and uploads its source-bound receipt. Passing this experiment leaves HSM Level 1 readiness BLOCKED and validation unvalidated.
+
+
+## P3 witnessed-audit qualification
+
+The [audit guide](witnessed-audit.html) and [local receipt](assets/audit-qualification.json) record ten passing fresh-store Kubernetes groups with namespace cleanup. The suite runs a separate TLS witness store, actual protected RSA signing, private export, independent fresh-head verification with retained observer anchors, tampered/truncated export rejection, observer roles, restart, outage denial/cleanup and offline management recovery with key continuity. Go tests cover journal/projection changes, omission, rollback, nonce/pin/TLS failures, acknowledgement uncertainty and export concurrency. Linux policy tests separately verify native result withholding. CI repeats the runtime suite on AMD64 with its own artifact. Local ownership separation is simulated, and the current working lab remains on local audit mode.

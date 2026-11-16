@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"example.com/soft-hsm/internal/auditlog"
 	"example.com/soft-hsm/internal/control"
 	"example.com/soft-hsm/internal/p11"
 	"flag"
@@ -34,11 +35,20 @@ func main() {
 		name := fs.String("name", "", "existing administrator identity")
 		output := fs.String("output", "", "new private credential output path")
 		ttl := fs.Duration("ttl", 24*time.Hour, "recovery credential lifetime")
+		witnessPath := fs.String("witness-config", os.Getenv("HSM_AUDIT_WITNESS_CONFIG"), "original private witness configuration for witnessed stores")
 		_ = fs.Parse(os.Args[2:])
 		if *ttl < time.Second || *ttl%time.Second != 0 {
 			log.Fatal("ttl must be positive whole seconds")
 		}
-		m, e := control.RecoverManagement(*data, *name, *output, int64(*ttl/time.Second))
+		var witnessConfig *auditlog.Config
+		var e error
+		if *witnessPath != "" {
+			witnessConfig, e = auditlog.ReadConfig(*witnessPath)
+			if e != nil {
+				log.Fatal(e)
+			}
+		}
+		m, e := control.RecoverManagementWithAudit(*data, *name, *output, int64(*ttl/time.Second), witnessConfig)
 		if e != nil {
 			log.Fatal(e)
 		}
@@ -121,7 +131,14 @@ func main() {
 	_ = os.Setenv("HSM_POLICY_SOCKET", env("HSM_POLICY_SOCKET", "/run/private/policy.sock"))
 	_ = os.Setenv("HSM_ENGINE", env("HSM_ENGINE", "/opt/softhsm/lib/softhsm/libsofthsm2.so"))
 	_ = os.Setenv("HSM_MODULE", env("HSM_MODULE", "/opt/hsm/libhsm-gateway.so"))
-	store, err := control.Open(dir)
+	var auditConfig *auditlog.Config
+	if path := os.Getenv("HSM_AUDIT_WITNESS_CONFIG"); path != "" {
+		auditConfig, err = auditlog.ReadConfig(path)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	store, err := control.OpenWithAudit(dir, auditConfig)
 	if err != nil {
 		log.Fatal(err)
 	}

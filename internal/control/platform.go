@@ -194,6 +194,9 @@ func checkPlatformDB(path string, partition bool, immutable bool) (string, error
 			return "", err
 		}
 	}
+	if _, witnessed := actual["table:audit_trail_identity"]; witnessed {
+		return "", errors.New("witnessed-audit platform backup/restore is not qualified; retain original witness and store, and follow the audit recovery guide")
+	}
 	expected, _, err := normalizedSchema(reference.DB)
 	if err != nil {
 		return "", err

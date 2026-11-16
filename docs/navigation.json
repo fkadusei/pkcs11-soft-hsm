@@ -125,6 +125,10 @@
         "Diagnosis & observability"
       ],
       [
+        "witnessed-audit",
+        "Witnessed audit integrity"
+      ],
+      [
         "probe",
         "Algorithm probe"
       ],

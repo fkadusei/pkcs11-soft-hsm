@@ -117,8 +117,14 @@ spec['paths']['/api/v1/status']['get']['responses']['200']['content'] = {
   'properties': {'crypto_extensions': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Engine integration extensions, including provider-ec-v1. Does not establish FIPS validation.'}, 'crypto_profile': {'type': 'string', 'enum': ['legacy']},
                  'fips_validation': {'type': 'string', 'enum': ['unvalidated']}},
   'required': ['crypto_profile', 'fips_validation']}}}
+# Authenticated read-only audit observations intentionally bypass audit admission during outages.
+for name in ('integrity','export'):
+ spec['paths']['/api/v1/audit/'+name]={'get':{'summary':'Observe witnessed audit '+name,
+  'description':'Administrator or auditor only, with active partition access when enabled. Diagnostic read exempt from audit admission so witness outages remain inspectable. Grants no cryptographic or mutation authority. Export is complete JSONL and requires independent verification against a fresh witness checkpoint. Local rehearsal shares host/cluster administrator trust.',
+  'responses':{'200':{'description':'Integrity metadata' if name=='integrity' else 'Metadata-only journal export','content':{'application/json' if name=='integrity' else 'application/x-ndjson':{'schema':{'type':'object' if name=='integrity' else 'string'}}}},'401':{'description':'Authentication required'},'403':{'description':'Audit observer role or partition access denied'},'409':{'description':'Witnessed audit disabled or local verification failed'}}}}
+spec['paths']['/api/v1/status']['get']['responses']['200']['content']['application/json']['schema']['properties']['audit_profile']={'type':'string','enum':['local','witnessed-audit-v1']}
 text=json.dumps(spec,indent=2)+'\n';target=root/'docs/openapi.json'
 if '--check' in __import__('sys').argv:
  if not target.exists() or target.read_text()!=text:raise SystemExit('OpenAPI route inventory is stale')
 else:target.write_text(text)
-print(f'{len(routes)+2} API operations inventoried')
+print(f"{sum(len(operations) for operations in spec['paths'].values())} API operations inventoried")

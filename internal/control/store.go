@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"example.com/soft-hsm/internal/auditlog"
 	"example.com/soft-hsm/internal/privatefile"
 	_ "github.com/mattn/go-sqlite3"
 	"os"
@@ -34,20 +35,10 @@ type Principal struct {
 	hash       string
 	generation int64
 }
-type Event struct {
-	LogicalKeyID string `json:"logical_key_id,omitempty"`
-	ID           int64  `json:"id"`
-	At           string `json:"at"`
-	Actor        string `json:"actor"`
-	Function     string `json:"function"`
-	Token        string `json:"token"`
-	Mechanism    uint64 `json:"mechanism"`
-	Status       string `json:"status"`
-	RV           uint64 `json:"rv"`
-	Reason       string `json:"reason"`
-	Executed     *bool  `json:"executed"`
-}
+type Event = auditlog.Event
 type Store struct {
+	auditMu      sync.Mutex
+	auditClient  *auditlog.Client
 	DB           *sql.DB
 	Dir          string
 	mu           sync.Mutex
@@ -66,7 +57,8 @@ type Store struct {
 func DefaultPolicy() Policy {
 	return Policy{PINLimit: 5, Mechanisms: []uint64{0, 1, 9, 13, 0x0f, 0x17, 0x1c, 0x1d, 0x40, 0x41, 0x43, 0x44, 0x250, 0x251, 0x260, 0x261, 0x350, 0x1040, 0x1041, 0x1044, 0x1045, 0x1050, 0x1080, 0x1087, 0x2109, 0x210a}}
 }
-func Open(dir string) (*Store, error) {
+func Open(dir string) (*Store, error) { return OpenWithAudit(dir, nil) }
+func OpenWithAudit(dir string, config *auditlog.Config) (*Store, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
@@ -137,9 +129,45 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	// A process restart cannot prove an interrupted engine call completed.
-	if _, err = db.Exec("UPDATE audit SET status='unresolved',reason='service restarted before completion' WHERE status='intent'"); err != nil {
+	// Enrolled stores cannot fall back to local-only auditing.
+	if err = s.initAuditTrail(config); err != nil {
+		db.Close()
 		return nil, err
+	}
+	// Preserve interrupted outcomes through the same immutable journal.
+	if s.auditClient == nil {
+		if _, err = db.Exec("UPDATE audit SET status='unresolved',reason='service restarted before completion' WHERE status='intent'"); err != nil {
+			db.Close()
+			return nil, err
+		}
+	} else {
+		rows, e := db.Query("SELECT id FROM audit WHERE status='intent'")
+		if e != nil {
+			db.Close()
+			return nil, e
+		}
+		ids := []int64{}
+		for rows.Next() {
+			var id int64
+			if e = rows.Scan(&id); e != nil {
+				break
+			}
+			ids = append(ids, id)
+		}
+		if e == nil {
+			e = rows.Err()
+		}
+		rows.Close()
+		if e != nil {
+			db.Close()
+			return nil, e
+		}
+		for _, id := range ids {
+			if e = s.Complete(id, "unresolved", 0, "service restarted before completion"); e != nil {
+				db.Close()
+				return nil, e
+			}
+		}
 	}
 	return s, nil
 }
@@ -216,6 +244,9 @@ func (s *Store) Intent(actor, fn, token string, mech uint64) (int64, error) {
 	if mech == ^uint64(0) || mech == 9007199254740991 {
 		mech = 0
 	}
+	if s.auditClient != nil {
+		return s.witnessedIntent(actor, fn, token, mech)
+	}
 	res, err := s.DB.Exec("INSERT INTO audit(at,actor,function,token,mechanism,status) VALUES(?,?,?,?,?,'intent')", time.Now().UTC().Format(time.RFC3339Nano), actor, fn, token, mech)
 	if err != nil {
 		return 0, err
@@ -226,6 +257,9 @@ func (s *Store) Complete(id int64, status string, rv uint64, reason string) erro
 	return s.CompleteExecution(id, status, rv, reason, nil)
 }
 func (s *Store) CompleteExecution(id int64, status string, rv uint64, reason string, executed *bool) error {
+	if s.auditClient != nil {
+		return s.witnessedCompletion(id, status, rv, reason, executed)
+	}
 	_, err := s.DB.Exec("UPDATE audit SET status=?,rv=?,reason=?,executed=? WHERE id=?", status, rv, reason, executed, id)
 	return err
 }

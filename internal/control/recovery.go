@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"example.com/soft-hsm/internal/auditlog"
 	"example.com/soft-hsm/internal/privatefile"
 )
 
@@ -27,6 +28,9 @@ func LockData(dir string) (*os.File, error) {
 	return f, nil
 }
 func RecoverManagement(dir, name, output string, ttl int64) (CredentialMetadata, error) {
+	return RecoverManagementWithAudit(dir, name, output, ttl, nil)
+}
+func RecoverManagementWithAudit(dir, name, output string, ttl int64, config *auditlog.Config) (CredentialMetadata, error) {
 	var empty CredentialMetadata
 	if e := privatefile.Available(output); e != nil {
 		return empty, e
@@ -43,7 +47,7 @@ func RecoverManagement(dir, name, output string, ttl int64) (CredentialMetadata,
 		return empty, e
 	}
 	defer lock.Close()
-	s, e := Open(dir)
+	s, e := OpenWithAudit(dir, config)
 	if e != nil {
 		return empty, e
 	}

@@ -81,3 +81,8 @@ The checkout’s private `.lab/management-profile.json` holds a context-bound re
 ## When the whole data store is lost
 
 This administrator-recovery workflow assumes the existing PVC/database still exists. For lost storage, use [complete platform recovery](platform-recovery.html) into a new PVC. Archived credentials, cookies, tickets and grants stay disabled; the selected individual administrator receives a privately saved replacement. Do not point the working management profile at a rehearsal instance.
+
+
+## Opt-in witnessed audit stores
+
+The [P3 audit profile](witnessed-audit.html#recover-an-individual-administrator-while-retaining-the-witness) requires the original witness configuration for offline recovery. Use `--witness-config` with the stopped service's existing private store. Recovery verifies and extends the witnessed history before reporting success. Missing configuration, a stale restored database or unavailable witness cannot select local-only fallback. The normal working lab continues to use its current local-audit recovery procedure.

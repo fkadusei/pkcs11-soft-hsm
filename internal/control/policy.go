@@ -166,6 +166,17 @@ func (s *Store) policyConnection(conn net.Conn) {
 		}
 	}
 	id, auditErr := s.Intent(actor, c.Function, c.Token, c.Mechanism)
+	deferredWitness := false
+	if auditErr != nil && s.auditClient != nil && auditCleanup(c.Function) {
+		id, auditErr = s.witnessedIntentMode(actor, c.Function, c.Token, c.Mechanism, true)
+		deferredWitness = auditErr == nil
+	}
+	finish := func(id int64, status string, rv uint64, reason string, executed *bool) error {
+		if deferredWitness {
+			return s.witnessedCompletionMode(id, status, rv, reason, executed, true)
+		}
+		return s.CompleteExecution(id, status, rv, reason, executed)
+	}
 	if auditErr == nil {
 		auditErr = s.keyAudit(id, c)
 	}
@@ -184,7 +195,7 @@ func (s *Store) policyConnection(conn net.Conn) {
 	delay := s.Faults.LatencyMS
 	if rv != 0 {
 		if auditErr == nil {
-			_ = s.Complete(id, "denied", rv, reason)
+			_ = finish(id, "denied", rv, reason, nil)
 		}
 		s.mu.Unlock()
 		_ = json.NewEncoder(conn).Encode(reply)
@@ -209,22 +220,22 @@ func (s *Store) policyConnection(conn net.Conn) {
 	// Recheck after injected latency: revocation must not turn a delayed lease into permission.
 	keyRV, _, currentKeyEpoch := s.keyDecision(c)
 	if keyRV != 0 || currentKeyEpoch != initialKeyEpoch || s.partition != nil && !s.partition.authorize(c) {
-		_ = s.Complete(id, "denied", pkcs11.CKR_ACTION_PROHIBITED, "application authority lost before execution")
+		_ = finish(id, "denied", pkcs11.CKR_ACTION_PROHIBITED, "application authority lost before execution", nil)
 		_ = json.NewEncoder(conn).Encode(Reply{RV: pkcs11.CKR_ACTION_PROHIBITED})
 		return
 	}
 	if json.NewEncoder(conn).Encode(reply) != nil {
-		_ = s.Complete(id, "unresolved", 0, "gateway disconnected before execution result")
+		_ = finish(id, "unresolved", 0, "gateway disconnected before execution result", nil)
 		return
 	}
 	line, err = reader.ReadString('\n')
 	if err != nil || len(line) > 4096 {
-		_ = s.Complete(id, "unresolved", 0, "gateway disconnected before completion")
+		_ = finish(id, "unresolved", 0, "gateway disconnected before completion", nil)
 		return
 	}
 	var result Result
 	if json.Unmarshal([]byte(line), &result) != nil {
-		_ = s.Complete(id, "unresolved", 0, "invalid completion")
+		_ = finish(id, "unresolved", 0, "invalid completion", nil)
 		return
 	}
 	s.mu.Lock()
@@ -270,7 +281,7 @@ func (s *Store) policyConnection(conn net.Conn) {
 		completionReason = "application authority lost during execution; result withheld; inspect actual outcome"
 	}
 	if err == nil {
-		err = s.CompleteExecution(id, "completed", result.RV, completionReason, result.Executed)
+		err = finish(id, "completed", result.RV, completionReason, result.Executed)
 	}
 	if err != nil {
 		_ = json.NewEncoder(conn).Encode(Reply{RV: pkcs11.CKR_DEVICE_ERROR})

@@ -58,3 +58,8 @@ In a fresh private P1 partition, `HSM_KEY_POLICY=sign-only-v1` adds a logical-ke
 ## Native EC provider bridge
 
 `provider-ec-v1` replaces the pinned engine's legacy EC key generation, ECDSA and ECDH operation calls with EVP provider APIs. `EC_KEY` remains the token representation and serialization bridge. OpenSSL configuration supplies provider properties. Provider failures propagate through the gateway as operation failures. The [native EC evidence](fips-ec-provider.html) covers both ordinary-provider behavior and a separate candidate-provider experiment. Other services and the complete module boundary require further qualification.
+
+
+## Opt-in witnessed audit profile
+
+The opt-in [P3 audit profile](witnessed-audit.html) adds immutable journal records and a separately administered checkpoint service. The normal lab keeps local audit mode. The witness retains hashes and sequences with signed, fresh-query checkpoints. Its signing key and database stay outside HSM mounts. The local rehearsal shares host/cluster administrator authority and models separate ownership. Fresh-store runtime qualification has passed. Independent remote deployment acceptance, existing-store adoption and witnessed cold recovery retain separate gates.

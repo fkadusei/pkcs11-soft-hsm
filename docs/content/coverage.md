@@ -45,7 +45,7 @@ The lab enforces policy and records operations in software. It can teach a locko
 
 ## Implementation and promotion status
 
-P1 partitions and membership, P2 sign-only permissions, complete platform recovery and the bounded P1/P2 load/failure profiles have implementations and named laboratory evidence. The default working deployment uses its existing local access model. Production promotion and migration require separate acceptance. P3–P7 describe future controls and qualification gates. The [roadmap](roadmap.html) links the tracked backlog and the [HSM evolution plan](hsm-evolution.html) defines its acceptance requirements.
+P1 partitions and membership, P2 sign-only permissions, complete platform recovery and the bounded P1/P2 load/failure profiles have implementations and named laboratory evidence. The default working deployment uses its existing local access model. Production promotion and migration require separate acceptance. The [fresh-store P3 audit profile](witnessed-audit.html) has bounded implementation and runtime evidence. Its promotion and P4–P7 controls retain separate qualification gates. The [roadmap](roadmap.html) links the tracked backlog and the [HSM evolution plan](hsm-evolution.html) defines its acceptance requirements.
 
 
 ## P2 sign-only profile
@@ -61,3 +61,8 @@ The [FIPS readiness assessment](fips-readiness.html) records an initial FIPS 140
 ## Native EC provider integration
 
 **Implemented and tested within the declared matrix.** The [EC provider receipt](fips-ec-provider.html) covers P-256/P-384 raw and hashed ECDSA, multipart and buffer retries, independent ECDH confirmation, invalid inputs, provider-failure rejection/recovery and pre-port persisted keys. The default and candidate providers have separate traces. Broader approved-service, key-bridge and operational-environment qualification remain open.
+
+
+## Witnessed audit profile
+
+The opt-in [P3 profile](witnessed-audit.html) provides sequenced journal records, separately retained signed checkpoints, observer authorization and an independent verifier. Ten local Kubernetes groups passed, including native signing, witness outages/cleanup, restart and offline credential recovery. Go tests cover journal tampering and stale snapshot rejection. Local witness ownership is simulated. The default lab retains local audit mode. Existing-store enrollment, witnessed full-platform cold recovery and intended-environment promotion remain open.

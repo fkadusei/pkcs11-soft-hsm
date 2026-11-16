@@ -16,7 +16,7 @@ RUN test -n "$SOFTHSM_SHA256" && curl --fail --location https://codeload.github.
 COPY . .
 COPY tests/abi.c /src/tests/abi.c
 RUN python3 scripts/generate_gateway.py --check && cc -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -fPIC -shared -Igateway gateway/gateway.c -o /libhsm-gateway.so -lcjson -ldl -lpthread && cc -std=c11 -O2 -Igateway tests/abi.c -ldl -o /abi-check
-RUN --mount=type=cache,target=/root/.cache/go-build go build -trimpath -o /hsm-server ./cmd/hsm-server && go build -trimpath -o /hsmctl ./cmd/hsmctl && go build -trimpath -o /go-sign ./examples/go
+RUN --mount=type=cache,target=/root/.cache/go-build go build -trimpath -o /hsm-server ./cmd/hsm-server && go build -trimpath -o /hsmctl ./cmd/hsmctl && go build -trimpath -o /go-sign ./examples/go && go build -trimpath -o /hsm-witness ./cmd/hsm-witness && CGO_ENABLED=0 go build -trimpath -o /hsm-audit ./cmd/hsm-audit
 
 FROM node:24.19.0-bookworm-slim AS web
 WORKDIR /web
@@ -38,7 +38,7 @@ COPY --from=transport /opt/p11 /opt/p11
 ENV PATH=/opt/p11/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LD_LIBRARY_PATH=/opt/p11/lib
 COPY --from=build /opt/softhsm /opt/softhsm
 COPY --from=build /libhsm-gateway.so /opt/hsm/libhsm-gateway.so
-COPY --from=build /hsm-server /hsmctl /usr/local/bin/
+COPY --from=build /hsm-server /hsmctl /hsm-audit /usr/local/bin/
 COPY --from=web /web/dist /opt/hsm/web
 COPY --from=docs /src/docs/site /opt/hsm/docs
 RUN mkdir -p /data /run/private /run/gateway && chown -R 10001:10001 /data /run/private /run/gateway
@@ -50,7 +50,7 @@ FROM debian:trixie-slim AS client
 COPY --from=transport /opt/p11 /opt/p11
 ENV PATH=/opt/p11/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LD_LIBRARY_PATH=/opt/p11/lib
 RUN apt-get update && apt-get install -y --no-install-recommends p11-kit p11-kit-modules opensc openssl python3 python3-pykcs11 python3-cryptography python3-asn1crypto python3-requests openjdk-21-jdk-headless age ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --create-home lab
-COPY --from=build /hsmctl /usr/local/bin/hsmctl
+COPY --from=build /hsmctl /hsm-audit /usr/local/bin/
 COPY --from=build /go-sign /opt/examples/go-sign
 COPY --from=build /abi-check /opt/tests/abi-check
 COPY examples /opt/examples
@@ -61,3 +61,11 @@ ENV HSM_PKCS11_MODULE=/opt/p11-kit-client.so
 USER 10001:10001
 WORKDIR /tmp
 CMD ["sleep","infinity"]
+
+# Separately deployed checkpoint service. No engine, token store or HSM management binary.
+FROM debian:trixie-slim AS witness
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --create-home lab
+COPY --from=build /hsm-witness /usr/local/bin/hsm-witness
+USER 10001:10001
+EXPOSE 8443
+ENTRYPOINT ["hsm-witness"]
