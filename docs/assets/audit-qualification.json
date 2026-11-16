@@ -11,8 +11,8 @@
     "witness restart preserves checkpoints and signing recovers without policy weakening",
     "offline administrator recovery keeps witness continuity and protected keys while invalidating old access"
   ],
-  "collected_at": "2026-11-16T14:03:46.755000+00:00",
-  "context": "kind-hsm-audit-1794837782",
+  "collected_at": "2026-11-16T19:23:47.246406+00:00",
+  "context": "kind-hsm-audit-1794856977",
   "fixture_stop_return_code": 0,
   "images": {
     "hsm-lab": [
@@ -36,7 +36,7 @@
       }
     ]
   },
-  "namespace": "hsm-audit-d2c5d2f4",
+  "namespace": "hsm-audit-9cbf303d",
   "namespace_cleaned": true,
   "native_cleanup_outage": {
     "cleanup_completed": true,
@@ -48,7 +48,7 @@
     "rv": 48
   },
   "profile": "witnessed-audit-v1",
-  "source_base": "36f5492a43222425ee9cbcc2fba86889e14c03f5",
+  "source_base": "dfd27c8280e80d3757660d1d139dd03ce784d110",
   "source_inventory": {
     "Dockerfile": "806114d2cd088aece372172a105b7a9cda045526b4d12725befdf69b64667f57",
     "cmd/hsm-audit/main.go": "32614a1cca368c9e5f2be0c65bc8026d6a32cdee38264ad12fd053261c44f14b",
@@ -70,8 +70,8 @@
     "internal/control/policy.go": "48bcc646b3ed3dc1f8c59b75b48f639273b7619e60d2e8d70a37d859e76721c6",
     "internal/control/recovery.go": "04700c34fa8fead6a3206b494d5271a43afd66fb4cc9418b801cb39c6ab61f04",
     "internal/control/store.go": "837540e1d64f9501921e2a6f3d8f8ff876e557980bcfce12fa292e6fa4090a90",
-    "tests/audit_native.py": "1a630f0d06a1e25a741f514c6c7e69869929780519eff39e06afafcc239e436d",
-    "tests/qualify_audit.py": "f1a41f51e551b8c488cea420bab96ab333432a466a7d5e06b8e37e0d4cbff4f8"
+    "tests/audit_native.py": "2331ff532836da5d54fd09ef92ddd844ae0f3fd2d630b7e1b399a5c595a803e0",
+    "tests/qualify_audit.py": "f58bf34819828ce9476fbfb3707aa848c2a6a6bb41a58086b4c91d89c7930d2c"
   },
   "trust_boundary": "local rehearsal, shared host/cluster administrator",
   "verdict": "PASS",

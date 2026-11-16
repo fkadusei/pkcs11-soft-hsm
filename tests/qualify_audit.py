@@ -78,7 +78,11 @@ def main():
    native=(ROOT/'tests/audit_native.py').read_text()
    def native_run(action):
     result=kube('exec','-i','deployment/hsm-lab','-c','client','--','python3','-c',native,body=json.dumps({'token':token,'pin':token_pin,'action':action}).encode(),check=False,timeout=90)
-    if result.returncode:raise RuntimeError('native audit workflow failed; sensitive output suppressed')
+    if result.returncode:
+     try:failure=json.loads(result.stdout)
+     except (ValueError,UnicodeError):failure={}
+     receipt['native_failure']={key:failure.get(key) for key in ('failure','phase','line','rv')}
+     raise RuntimeError('native audit workflow failed; bounded diagnostics retained, sensitive output suppressed')
     return json.loads(result.stdout)
    assert native_run('create')['verified'];passed('protected RSA signing through the native gateway verifies independently')
    admin_path=directory/'admin.key';admin_path.write_text(admin);admin_path.chmod(0o600)
@@ -115,7 +119,15 @@ def main():
    assert select.select([held.stdout],[],[],30)[0]
    cleanup=json.loads(held.stdout.readline());held.wait(timeout=15);assert held.returncode==0 and cleanup['denied'] and cleanup['cleanup_completed'];receipt['native_cleanup_outage']=cleanup
    assert api(auditor,'GET','audit/integrity')['integrity']=='unverified';api(admin,'PUT','policy',{'pin_limit':1,'allow_import':True,'allow_extractable':False,'mechanisms':[1]},expected=503);denial=native_run('denied');assert denial['denied'] and isinstance(denial['rv'],int) and denial['rv']!=0;receipt['native_outage']=denial;passed('witness outage blocks management mutation and native cryptography while diagnostics remain available')
-   kube('scale','deployment/witness','--replicas=1');kube('rollout','status','deployment/witness','--timeout=120s');reconnect();assert native_run('use')['verified'];assert api(admin,'GET','policy')['pin_limit']==5;export_verify('recovered');passed('witness restart preserves checkpoints and signing recovers without policy weakening')
+   kube('scale','deployment/witness','--replicas=1');kube('rollout','status','deployment/witness','--timeout=120s');reconnect()
+   for _ in range(60):
+    integrity=api(auditor,'GET','audit/integrity')
+    if integrity['integrity']=='verified':break
+    time.sleep(.5)
+   else:
+    receipt['recovery_integrity']=integrity
+    raise RuntimeError('witness fresh-checkpoint recovery deadline')
+   assert native_run('use')['verified'];assert api(admin,'GET','policy')['pin_limit']==5;export_verify('recovered');passed('witness restart preserves checkpoints and signing recovers without policy weakening')
    pod=json.loads(kube('get','pods','-l','app=hsm-lab','-o','json').stdout)['items'][0]
    before=next(c['restartCount'] for c in pod['status']['containerStatuses'] if c['name']=='hsm')
    kube('exec','deployment/hsm-lab','-c','inspector','--','python3','-c',"from pathlib import Path;Path('/state/pause').touch()")
