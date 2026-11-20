@@ -170,7 +170,13 @@ def main():
         process = subprocess.run(base + list(arguments), input=body, text=True,
                                  capture_output=True, timeout=180)
         if process.returncode:
-            raise RuntimeError('Kubernetes ' + arguments[0] + ' failed')
+            # This qualifier sends only a namespace and a secret-free foundation pod.
+            # Preserve bounded API diagnostics so infrastructure failures are actionable.
+            detail = re.sub(r'https?://[^\s]+', '<api-endpoint>', process.stderr)
+            detail = ''.join(char for char in detail if char.isprintable() or char == '\n')[:2048].strip()
+            receipt['kubernetes_failure'] = {'operation': arguments[0],
+                'exit_code': process.returncode, 'detail': detail}
+            raise RuntimeError('Kubernetes ' + arguments[0] + ' failed; see kubernetes_failure diagnostics')
         return process.stdout
 
     try:
