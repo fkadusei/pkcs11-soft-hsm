@@ -199,6 +199,7 @@ def main():
      context=ssl.create_default_context(cafile=str(directory/'scanner-ca.pem'));context.load_cert_chain(str(directory/(name+'.crt')),str(directory/(name+'.key')))
      return urllib.request.build_opener(urllib.request.ProxyHandler({}),urllib.request.HTTPSHandler(context=context))
     scanner_http=scanner_opener()
+    scanner_network_ready=False
     def scan(path='probe',credential=None,method='GET',body=None,expected=200,client=None):
      if expected!=503:
       for _ in range(60):
@@ -206,6 +207,13 @@ def main():
        if statistics['active_connections']==0:break
        time.sleep(.1)
       else:raise RuntimeError('scanner connections did not drain between contract checks')
+     if scanner_network_ready:
+      name='scanner-next' if client=='next' or client is None and scanner_key.name=='scanner-next-api.key' else 'scanner-client'
+      payload={'credential':credential or scanner_secret,'method':method,'path':path,'body':body,'certificate':name}
+      code="import sys,json,requests;from pathlib import Path;d=json.load(sys.stdin);p=Path('/tmp/scanner');s=requests.Session();s.trust_env=False;r=s.request(d['method'],'https://scanner:8444/api/v1/'+d['path'],headers={'Authorization':'Bearer '+d['credential'],'Content-Type':'application/json'},json=d['body'],verify=str(p/'ca'),cert=(str(p/(d['certificate']+'.crt')),str(p/(d['certificate']+'.key'))),timeout=50,allow_redirects=False);print(json.dumps({'status':r.status_code,'result':r.json()}))"
+      response=json.loads(kube('exec','-i','deployment/scanner-client','-c','scanner-client','--','python3','-c',code,body=json.dumps(payload).encode(),timeout=70).stdout)
+      assert response['status']==expected,'direct scanner HTTP mismatch '+path+' '+str(response['status'])
+      return response['result'] if expected<400 else None
      request=urllib.request.Request(scanner_url+'/api/v1/'+path,headers={'Authorization':'Bearer '+(credential or scanner_secret),'Content-Type':'application/json'},method=method,data=json.dumps(body).encode() if body is not None else None)
      try:response=(client or scanner_http).open(request,timeout=60)
      except urllib.error.HTTPError as error:response=error
@@ -215,13 +223,12 @@ def main():
     report=scan();assert report['version']==1 and b'ML-KEM' in json.dumps(report).encode() and b'ML-DSA' in json.dumps(report).encode()
     result=subprocess.run([str(directory/'hsm-probe'),'--url',scanner_url,'--credential-file',str(scanner_key),'--ca-file',str(directory/'scanner-ca.pem'),'--client-cert',str(directory/'scanner-client.crt'),'--client-key',str(directory/'scanner-client.key'),'--json'],capture_output=True)
     assert result.returncode==0;passed('mTLS scanner credentials produce readable classical and PQC discovery through the independent external probe client')
-    network={'credential':scanner_secret,'ca':(directory/'scanner-ca.pem').read_text(),'certificate':(directory/'scanner-client.crt').read_text(),'key':(directory/'scanner-client.key').read_text()}
-    program="import json,sys,os,requests;from pathlib import Path;os.umask(0o077);d=json.load(sys.stdin);p=Path('/tmp/scanner');p.mkdir(mode=0o700);[(p/name).write_text(d[name]) for name in ('ca','certificate','key')];s=requests.Session();s.trust_env=False;r=s.get('https://scanner:8444/api/v1/probe',headers={'Authorization':'Bearer '+d['credential']},verify=str(p/'ca'),cert=(str(p/'certificate'),str(p/'key')),timeout=50);assert r.status_code==200 and r.json()['version']==1;print('PASS separate network client without HSM volumes')"
-    kube('exec','-i','deployment/scanner-client','-c','scanner-client','--','python3','-c',program,body=json.dumps(network).encode());passed('separate Kubernetes client reaches only the mTLS scanner service without engine, token-store or gateway mounts')
-    scan(credential=admin,expected=401);api(scanner_secret,'GET','status',expected=401);scan(client=scanner_opener('scanner-next'),expected=401)
-    plain=urllib.request.build_opener(urllib.request.ProxyHandler({}),urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=str(directory/'scanner-ca.pem'))))
-    try:plain.open(scanner_url+'/api/v1/probe',timeout=5);raise RuntimeError('scanner accepted no client certificate')
-    except OSError:pass
+    network={'credential':scanner_secret,'ca':(directory/'scanner-ca.pem').read_text(),'certificate':(directory/'scanner-client.crt').read_text(),'key':(directory/'scanner-client.key').read_text(),'next_certificate':(directory/'scanner-next.crt').read_text(),'next_key':(directory/'scanner-next.key').read_text()}
+    program="import json,sys,os,requests;from pathlib import Path;os.umask(0o077);d=json.load(sys.stdin);p=Path('/tmp/scanner');p.mkdir(mode=0o700);[(p/name).write_text(d[name]) for name in ('ca','certificate','key')];(p/'scanner-client.crt').write_text(d['certificate']);(p/'scanner-client.key').write_text(d['key']);(p/'scanner-next.crt').write_text(d['next_certificate']);(p/'scanner-next.key').write_text(d['next_key']);s=requests.Session();s.trust_env=False;r=s.get('https://scanner:8444/api/v1/probe',headers={'Authorization':'Bearer '+d['credential']},verify=str(p/'ca'),cert=(str(p/'certificate'),str(p/'key')),timeout=50);assert r.status_code==200 and r.json()['version']==1;print('PASS separate network client without HSM volumes')"
+    kube('exec','-i','deployment/scanner-client','-c','scanner-client','--','python3','-c',program,body=json.dumps(network).encode());passed('separate Kubernetes client reaches only the mTLS scanner service without engine, token-store or gateway mounts');scanner_network_ready=True
+    scan(credential=admin,expected=401);api(scanner_secret,'GET','status',expected=401);scan(client='next',expected=401)
+    missing="import requests;from pathlib import Path;s=requests.Session();s.trust_env=False\ntry:s.get('https://scanner:8444/api/v1/probe',verify='/tmp/scanner/ca',timeout=5);raise RuntimeError('client certificate not required')\nexcept requests.exceptions.SSLError:print('PASS missing certificate rejected')"
+    kube('exec','deployment/scanner-client','-c','scanner-client','--','python3','-c',missing)
     passed('management credentials, wrong certificate bindings and missing mTLS cannot cross the scanner authentication boundary')
     for path,method in [('identities','GET'),('audit/export','GET'),('probe','POST'),('session','POST')]:scan(path,method=method,body={'pin':token_pin} if method=='POST' else None,expected=403)
     passed('scanner access rejects administration, console sessions, full-journal export and PIN-bearing private inventory')
@@ -229,7 +236,7 @@ def main():
     for _ in range(9):scan('status',credential=limited)
     scan('status',credential=limited,expected=429);passed('scanner scopes and per-identity request limits are enforced with attributable audit denials')
     next_key=directory/'scanner-next-api.key';scanner_cli('rotate','--name','external-tool','--certificate-file',str(directory/'scanner-next.crt'),'--scopes','probe.read,status.read,audit.integrity.read','--ttl','1h','--output',str(next_key));scan(expected=401);scanner_secret=next_key.read_text().strip();scanner_key=next_key;scanner_http=scanner_opener('scanner-next');scan('status');passed('staged private credential and certificate rotation replaces old scanner access')
-    expiring=directory/'expiring-scanner.key';scanner_cli('onboard','--name','expiring-tool','--certificate-file',str(directory/'scanner-client.crt'),'--scopes','status.read','--ttl','2s','--output',str(expiring));short=expiring.read_text().strip();time.sleep(2.2);scan('status',credential=short,client=scanner_opener(),expected=401);scanner_cli('revoke','--name','limited-tool');scan('status',credential=limited,client=scanner_opener(),expected=401);passed('scanner expiry and revocation deny later requests without changing token PINs or human access')
+    expiring=directory/'expiring-scanner.key';scanner_cli('onboard','--name','expiring-tool','--certificate-file',str(directory/'scanner-client.crt'),'--scopes','status.read','--ttl','2s','--output',str(expiring));short=expiring.read_text().strip();time.sleep(2.2);scan('status',credential=short,client='original',expected=401);scanner_cli('revoke','--name','limited-tool');scan('status',credential=limited,client='original',expected=401);passed('scanner expiry and revocation deny later requests without changing token PINs or human access')
     scanner_audit=api(admin,'GET','audit');raw=json.dumps(scanner_audit);assert all(value not in raw for value in (scanner_secret,short,limited,token_pin,so_pin));assert any(event['actor'].startswith('scanner:') for event in scanner_audit)
     passed('scanner audit records contain immutable machine attribution and outcomes without credentials or PIN request bodies')
    last_checkpoint=None
@@ -329,6 +336,13 @@ def main():
    receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsmctl/scanner.go',*sorted((ROOT/'internal/control').glob('scanner*.go')),ROOT/'clients/hsm-probe/client.go',ROOT/'clients/hsm-probe/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
   except Exception as error:
    receipt['failure']=str(error) if type(error) is RuntimeError else type(error).__name__
+   if a.scanner and owned:
+    receipt['forward_process_exit_codes']=[process.poll() for process in forwards]
+    try:
+     pod=json.loads(kube('get','pods','-l','app=hsm-lab','-o','json').stdout)['items'][0]
+     receipt['pod_state']=[{'container':c['name'],'restarts':c.get('restartCount'),'last_exit_code':c.get('lastState',{}).get('terminated',{}).get('exitCode')} for c in pod.get('status',{}).get('containerStatuses',[])]
+     receipt['scanner_runtime']=api(admin,'GET','scanners/runtime')
+    except Exception:pass
    if isinstance(error,urllib.error.URLError):
     reason=error.reason;receipt['transport_failure']={'type':type(reason).__name__,'errno':getattr(reason,'errno',None),'verify_code':getattr(reason,'verify_code',None),'verify_message':getattr(reason,'verify_message',None)}
   finally:
