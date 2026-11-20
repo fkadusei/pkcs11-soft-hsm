@@ -109,3 +109,7 @@ The next delivery sequence is witnessed audit, secure scanner access, broader pe
 ## Existing audit history and recovery
 
 Applications retain their PKCS#11 module and token authentication sequence after enrollment. They must reconnect after maintenance. Use [the adoption/recovery guide](audit-adoption.html) for fourteen-group evidence, independent baseline verification, protected-key continuity and archived-access rejection. A historical baseline is not evidence of witnessed execution at its original time. After uncertain outcomes, inspect the journal before retrying a mutation. The default lab remains in local audit mode.
+
+## Continuous audit custody
+
+Use [continuous audit retention](audit-retention.html) for the read-only collector, private credential setup, start/stop/status commands, bounded journal API, health/metrics alerts and recovery from retained event bodies. Copying is asynchronous and a missing tail still blocks strict recovery. The local rehearsal models separate ownership; the working lab remains in local audit mode until explicit adoption.

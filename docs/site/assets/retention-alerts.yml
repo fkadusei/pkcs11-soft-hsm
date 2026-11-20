@@ -1,0 +1,35 @@
+groups:
+  - name: hsm-journal-custody
+    rules:
+      - alert: HSMRetentionMonitorUnavailable
+        expr: up{job="hsm-retention"} == 0 or absent(up{job="hsm-retention"})
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "HSM audit retention monitoring is unavailable"
+          description: "Check the collector process and monitoring access; cached evidence may be stale."
+      - alert: HSMRetentionUnhealthy
+        expr: hsm_retention_ready{job="hsm-retention"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "HSM audit custody needs attention"
+          description: "Inspect collector status for access, witness, integrity or storage failures."
+      - alert: HSMRetentionStale
+        expr: time() - hsm_retention_last_success_seconds{job="hsm-retention"} > hsm_retention_stale_seconds{job="hsm-retention"}
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "HSM audit custody evidence is stale"
+      - alert: HSMRetentionLag
+        expr: hsm_retention_lag_records{job="hsm-retention"} > hsm_retention_max_lag_records{job="hsm-retention"}
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "HSM audit journal copying is behind"
+      - alert: HSMRetentionStoragePressure
+        expr: hsm_retention_storage_bytes{job="hsm-retention"} / hsm_retention_max_bytes{job="hsm-retention"} >= 0.85
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "HSM audit custody storage is nearing its budget"

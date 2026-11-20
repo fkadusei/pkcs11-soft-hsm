@@ -30,6 +30,11 @@ jobs:
         run: |
           . deploy/versions.env
           docker build --build-arg "SOFTHSM_SHA256=$SOFTHSM_SHA256" --target witness -t hsm-lab/witness:local .
+      - name: Build engine-free retention image
+        run: |
+          . deploy/versions.env
+          docker build --build-arg "SOFTHSM_SHA256=$SOFTHSM_SHA256" --target retainer -t hsm-lab/retainer:local .
+          docker run --rm --entrypoint sh hsm-lab/retainer:local -c 'test ! -e /opt/softhsm && test ! -e /opt/hsm/libhsm-gateway.so && ! command -v hsm-server && command -v hsm-retain'
       - run: docker build -f Dockerfile.fips-readiness -t hsm-lab/fips-readiness:local .
       - run: kind create cluster --name hsm-ci
       - run: kind load docker-image hsm-lab/fips-readiness:local --name hsm-ci && python3 scripts/qualify_fips.py --context kind-hsm-ci
@@ -49,6 +54,8 @@ jobs:
           python3 tests/qualify_audit.py --context kind-hsm-ci
       - name: Qualify audit enrollment and witnessed platform recovery
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --adoption-recovery --output outputs/audit-adoption-qualification.json
+      - name: Qualify continuous journal retention and recovery
+        run: python3 tests/qualify_audit.py --context kind-hsm-ci --retention --output outputs/audit-retention-qualification.json
       - run: python3 tests/qualify_load.py --context kind-hsm-ci
       - run: python3 tests/qualify_key_load.py --context kind-hsm-ci
       - run: make stop

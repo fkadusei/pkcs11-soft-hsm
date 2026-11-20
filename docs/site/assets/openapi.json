@@ -3173,6 +3173,96 @@
           }
         }
       }
+    },
+    "/api/v1/audit/records": {
+      "get": {
+        "summary": "Read a bounded witnessed journal prefix page",
+        "description": "Administrator/auditor diagnostic read with current partition membership. No audit admission or cryptographic authority. Clients must independently validate every record and target checkpoint. At most 128 records; active writers may advance beyond the explicit through boundary.",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "through",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded untrusted transport envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "version",
+                    "profile",
+                    "stream",
+                    "after",
+                    "through",
+                    "next",
+                    "records"
+                  ],
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "profile": {
+                      "const": "witnessed-audit-v1"
+                    },
+                    "stream": {
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "through": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "next": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "records": {
+                      "type": "array",
+                      "maxItems": 128,
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit bounds invalid or repeated/unknown query parameters"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Current audit observer authority required"
+          },
+          "409": {
+            "description": "Witnessed range unavailable"
+          }
+        }
+      }
     }
   }
 }

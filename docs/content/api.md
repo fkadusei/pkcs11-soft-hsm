@@ -137,3 +137,8 @@ These trusted-host commands require a stopped, exclusively locked store and priv
 | `hsm-server platform-restore-resume` | `--target-dir`, `--witness-config`, `--credential-output`, `--confirm RESUME_WITNESSED_RECOVERY`: complete an explicitly pending target without discarding acknowledged evidence |
 
 The independent `hsm-audit` verifier reports `legacy_baseline_records` and historical execution assurance. Baseline records were not witnessed at their original execution time. Combined P1/P2 adoption/recovery remains outside this bounded contract.
+
+
+## Bounded journal retention API
+
+`GET /api/v1/audit/records?after=N&through=M` requires a current administrator/auditor and active partition membership where enabled. Both explicit bounds are required, `0 <= N <= M`; repeated/unknown parameters are rejected. The response has version, profile, stream, after, through, next and at most 128 records. Its envelope is untrusted until the collector validates the complete prefix against an independently obtained witness checkpoint. It adds no engine or mutation authority and does not generate recursive audit events. [Collector commands and monitoring](audit-retention.html) describe private custody, asynchronous lag, recovery export and outage behavior.

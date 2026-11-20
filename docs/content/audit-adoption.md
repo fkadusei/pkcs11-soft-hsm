@@ -52,7 +52,7 @@ hsm-server platform-backup --data-dir /data \
 
 Archive publication adds a completion after the archive's snapshot boundary. That witnessed completion binds the actual ciphertext hash and archive identifier. Recovery requires the matching publication record, so encryption alone cannot authorize a substituted or re-encrypted archive. The command therefore saves a separate complete metadata journal after publication. It is private evidence, with no PINs or secret-key material. The journal is essential recovery data. Keep it outside the HSM store and verify it against the independently pinned witness.
 
-If the source later resumes operations, the witness advances. Recovery requires a complete externally retained journal reaching that newer head. Save and verify fresh journal custody as part of your operational procedure. This delivery does not provide continuous external journal replication. A witness retaining hashes cannot reconstruct missing event bodies.
+If the source later resumes operations, the witness advances. Recovery requires a complete externally retained journal reaching that newer head. Save and verify fresh journal custody as part of your operational procedure. The companion [continuous collector](audit-retention.html) adds bounded asynchronous event-body retention and health monitoring. A witness retaining hashes cannot reconstruct missing event bodies; a tail lost before collection still blocks strict recovery.
 
 To export the current journal while the service is stopped, use a new private output.
 
@@ -103,7 +103,7 @@ The pending marker is cleared only after recovery completion is witnessed and a 
 
 Use synthetic credentials and disposable namespaces/PVCs for the adoption rehearsal. The ordinary application container still receives only the gateway socket. A qualification-only inspector represents the trusted host operator. The rehearsal checks existing-key operation before enrollment and after encrypted recovery, metadata preservation, historical baseline labels, witness outages and recovery, archived access invalidation and older-store fencing.
 
-Local witness ownership remains simulated because the same laptop/cluster administrator controls both sides. Independent remote custody, continuous journal retention, gapped-disaster recovery, witness key rotation, combined P1/P2 recovery and production resource budgets require separate evidence. The working lab is not enrolled merely because this guide or code is installed.
+Local witness ownership remains simulated because the same laptop/cluster administrator controls both sides. The companion collector has its own qualification register. Independent remote custody, synchronous/zero-loss retention, gapped-disaster recovery, witness key rotation, combined P1/P2 recovery and production resource budgets require separate evidence. The working lab is not enrolled merely because this guide or code is installed.
 
 ## Reproduce and verify the rehearsal
 

@@ -111,3 +111,7 @@ The next delivery sequence is witnessed audit, secure scanner access, broader pe
 ## Enroll and recover witnessed stores
 
 Use [audit inspection, explicit enrollment and witnessed full recovery](audit-adoption.html) for the unpartitioned store. Plan downtime, retain a pre-enrollment archive, provision the original pinned witness and keep complete journal custody outside the source. Format-2 recovery rejects missing history, revokes archived access, fences the old writer and retains pending targets for explicit resumption. The guide includes commands, verification and cleanup. Installing this code does not enroll the working lab. Combined P1/P2 adoption/recovery and independent remote acceptance remain gated.
+
+## Continuous audit custody
+
+Use [continuous audit retention](audit-retention.html) for the read-only collector, private credential setup, start/stop/status commands, bounded journal API, health/metrics alerts and recovery from retained event bodies. Copying is asynchronous and a missing tail still blocks strict recovery. The local rehearsal models separate ownership; the working lab remains in local audit mode until explicit adoption.

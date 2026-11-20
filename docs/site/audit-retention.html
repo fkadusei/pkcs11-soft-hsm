@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Continuous audit retention · HSM Lab</title><meta name="description" content="Continuously retain independently verified event bodies, monitor custody health, and recover after loss of the source journal."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="witnessed-audit.html">Witnessed audit integrity</a><a href="audit-adoption.html">Audit enrollment &amp; full recovery</a><a href="audit-retention.html" aria-current="page">Continuous audit retention</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="fips-readiness.html">FIPS readiness &amp; target levels</a><a href="fips-ec-provider.html">Native EC provider qualification</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Operator Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Operator Guide</span><h1>Continuous audit retention</h1><p>Continuously retain independently verified event bodies, monitor custody health, and recover after loss of the source journal.</p></header><p><span class="status implemented">IMPLEMENTED AND TESTED · BOUNDED ASYNCHRONOUS CUSTODY</span></p>
+<h2 id="contract-and-trust-boundary">Contract and trust boundary<a class="headerlink" href="#contract-and-trust-boundary" title="Permanent link">&para;</a></h2>
+<p><code>hsm-retain</code> is a separate, read-only collector. It receives an individual management <strong>auditor</strong> credential and the independent witness owner's <strong>observer</strong> configuration. It receives no token PIN, HSM engine, gateway socket, token-store mount, witness writer credential or signing key. Keep its dedicated custody directory outside the HSM store and on separately administered storage when independence is required.</p>
+<p>The collector queries a fresh signed witness head, copies bounded journal pages through that fixed boundary, validates every sequence/hash link, and commits event bodies and their checkpoint in one full-sync SQLite transaction. Active writers can advance while that verified prefix is copied. A later fresh head measures remaining lag. Failed or partial batches preserve the previously committed prefix. Restart verifies retained bodies and their pinned checkpoint before collecting again. Changing the witness stream or public pin is rejected.</p>
+<p><strong>Copying is asynchronous.</strong> The default polling interval is five seconds. Neither that interval nor a healthy observation guarantees zero data loss. If the source is lost before its latest witnessed event bodies reach custody, strict <a href="audit-adoption.html">witnessed platform recovery</a> rejects the missing tail. A witness stores hashes and cannot reconstruct those bodies. Collector failure does not change the HSM's existing witness-admission policy. Stop critical writers and investigate when custody is unhealthy.</p>
+<p>The local rehearsal shares the laptop/cluster administrator trust boundary and models separate ownership. It cannot protect against loss or compromise of that entire laptop. Independent remote acceptance, synchronous event-body custody, combined P1/P2 recovery, segmented archival/pruning and production capacity remain separate gates. The working lab keeps local audit mode until explicit adoption.</p>
+<h2 id="prepare-access-and-private-configuration">Prepare access and private configuration<a class="headerlink" href="#prepare-access-and-private-configuration" title="Permanent link">&para;</a></h2>
+<p>Use an already enrolled unpartitioned store and the original independently pinned witness. Complete <a href="audit-adoption.html">audit enrollment</a> first in disposable state. Do not enroll or change the working lab merely to try this command. Build the tools from the checkout:</p>
+<div class="codehilite"><pre><span></span><code>make<span class="w"> </span>cli<span class="w"> </span>audit-tools<span class="w"> </span>retention-tools
+</code></pre></div>
+
+<p>An authorized administrator provisions a dedicated auditor using the <a href="credentials.html">credential lifecycle</a>. Select its own private output, finite lifetime and explicit URL:</p>
+<div class="codehilite"><pre><span></span><code>bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ADMIN_CREDENTIAL_FILE</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>credential<span class="w"> </span>onboard<span class="w"> </span>--name<span class="w"> </span>journal-collector<span class="w"> </span>--role<span class="w"> </span>auditor<span class="w"> </span>--ttl<span class="w"> </span>720h<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$COLLECTOR_CREDENTIAL_FILE</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Deliver that credential privately to the collector owner. Deliver a separate witness observer configuration and public pin through the witness owner's authenticated channel. Keep the observer credential, configuration and source credential mode <code>0600</code>, with their parent directories mode <code>0700</code>. They remain separate from encrypted platform archives and from the dedicated journal database directory. No secret value belongs in shell arguments, logs, documentation or URLs.</p>
+<p>Save the following as a private collector configuration. Replace the file references with absolute paths owned by the collector operator. The loopback URL assumes an existing authenticated local port-forward on the collector host. Remote access requires verified HTTPS or a separately managed authenticated tunnel; this feature does not publish or qualify an external management server.</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;source_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://127.0.0.1:8084&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;credential_file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/private/collector-config/source-auditor.key&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;ca_file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;witness_config&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/private/collector-config/observer.json&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;allow_loopback_http&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;interval_seconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;stale_seconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;max_lag_records&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">128</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;max_bytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">268435456</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>For a verified HTTPS source, use its intended origin, set <code>allow_loopback_http</code> false, and supply a trusted <code>ca_file</code> when system roots are insufficient. Redirects, credential-bearing URLs, non-loopback HTTP and unverified certificates are rejected. Witness transport and the separately delivered public pin are checked independently. Only explicit literal-loopback HTTP is allowed for rehearsal.</p>
+<p>Choose an absolute <code>CUSTODY_DIR</code> containing only the collector's database/lock files. Existing source data, credentials and exports cause startup refusal. <code>max_bytes</code> limits the committed SQLite database, between 256 KiB and 1 GiB. Allow additional filesystem space for SQLite rollback staging, configuration and exported evidence. The budget does not reserve physical disk space.</p>
+<h2 id="start-stop-and-inspect">Start, stop and inspect<a class="headerlink" href="#start-stop-and-inspect" title="Permanent link">&para;</a></h2>
+<p>A single cycle returns status JSON and exits nonzero when collection fails or configured health budgets are exceeded:</p>
+<div class="codehilite"><pre><span></span><code>bin/hsm-retain<span class="w"> </span>once<span class="w"> </span>--config<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$COLLECTOR_CONFIG</span><span class="s2">&quot;</span><span class="w"> </span>--data-dir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$CUSTODY_DIR</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Start continuous copying in the foreground:</p>
+<div class="codehilite"><pre><span></span><code>bin/hsm-retain<span class="w"> </span>serve<span class="w"> </span>--config<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$COLLECTOR_CONFIG</span><span class="s2">&quot;</span><span class="w"> </span>--data-dir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$CUSTODY_DIR</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--listen<span class="w"> </span><span class="m">127</span>.0.0.1:8091
+</code></pre></div>
+
+<p>Use Ctrl-C in that terminal to stop it. Run <code>serve</code> again to resume the same retained prefix. A second writer is refused by an exclusive lock. For unattended operation, the collector owner must configure a process supervisor and independent monitoring. This delivery does not install an OS startup task or change <code>labctl start</code>.</p>
+<p>In another terminal:</p>
+<div class="codehilite"><pre><span></span><code>bin/hsm-retain<span class="w"> </span>status<span class="w"> </span>--config<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$COLLECTOR_CONFIG</span><span class="s2">&quot;</span><span class="w"> </span>--data-dir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$CUSTODY_DIR</span><span class="s2">&quot;</span>
+curl<span class="w"> </span>--fail<span class="w"> </span>http://127.0.0.1:8091/readyz
+curl<span class="w"> </span>--fail<span class="w"> </span>http://127.0.0.1:8091/status
+curl<span class="w"> </span>--fail<span class="w"> </span>http://127.0.0.1:8091/metrics
+</code></pre></div>
+
+<p>Expected: <code>ready: true</code>, the latest retained sequence, the last observed witness sequence, lag, last-success time and database size. Saved CLI status recalculates age when read. HTTP status also becomes stale if a long collection attempt blocks progress. These are time-bounded observations, not a fresh independent verification of every later operation. <code>status</code> exits nonzero and <code>/readyz</code> returns 503 for unhealthy custody. <code>/healthz</code> only establishes that the monitoring process is alive. If the process stops entirely, monitoring must alert on a missing/unreachable scrape.</p>
+<p>Monitoring text contains counts, timestamps and fixed failure categories; it omits token selectors, usernames, source origins and credentials. The retained journal and recovery export contain authorized audit metadata and must remain private.</p>
+<h2 id="alerts-and-deterministic-recovery">Alerts and deterministic recovery<a class="headerlink" href="#alerts-and-deterministic-recovery" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Alert or failure</th>
+<th>Meaning and response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stale_evidence</code></td>
+<td>No successful observation within the configured age budget. Check process, source/witness access and storage. A stopped collector's old status must not be treated as healthy.</td>
+</tr>
+<tr>
+<td><code>journal_lag</code></td>
+<td>The last observed witness head exceeds the retained prefix by more than <code>max_lag_records</code>. Quiesce writers, restore access and verify catch-up.</td>
+</tr>
+<tr>
+<td><code>source_authentication</code></td>
+<td>Auditor access is missing, expired, revoked or no longer authorized. Reissue/rotate through the normal identity lifecycle, save privately, then update the credential file reference.</td>
+</tr>
+<tr>
+<td><code>source_unavailable</code> / <code>source_history_unavailable</code></td>
+<td>Source transport or the required journal range is unavailable. Preserve custody; restore the intended endpoint or investigate loss.</td>
+</tr>
+<tr>
+<td><code>witness_unavailable</code></td>
+<td>A fresh pinned checkpoint cannot be obtained. Restore the original witness; do not replace its identity to hide the gap.</td>
+</tr>
+<tr>
+<td><code>storage_failure</code> / <code>capacity_exceeded</code> / <code>storage_pressure</code></td>
+<td>Writes failed, the configured budget is exhausted, or database usage reached 85%. Preserve the store, restore writable capacity or explicitly increase its budget. No records are automatically pruned.</td>
+</tr>
+<tr>
+<td><code>integrity_error</code></td>
+<td>Retained/source evidence or witness binding differs. Preserve all copies and investigate. No reset-to-genesis or automatic witness rebinding is provided.</td>
+</tr>
+<tr>
+<td><code>catchup_budget_exceeded</code> / <code>transport_budget_exceeded</code></td>
+<td>A cycle exceeds the bounded 100,000 new-record or 64 MiB input budget, or a response exceeds 2 MiB. This profile does not qualify larger bootstrap/catch-up workloads.</td>
+</tr>
+<tr>
+<td><code>configuration_error</code> / <code>clock_anomaly</code></td>
+<td>Private configuration is invalid/unreadable or saved times are unexpectedly in the future. Restore reviewed configuration and correct the clock.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Configuration and private credentials are reloaded each cycle. Replace configuration atomically, keeping it mode <code>0600</code>. Changing the source origin is an explicit trusted-operator action; the persisted witness stream/pin remains fixed. The collector never rotates credentials, broadens roles or changes token policy itself. A quiet source is still contacted each cycle so revoked access is detected.</p>
+<p>The <a href="assets/retention-alerts.yml">sample Prometheus rules</a> cover unavailable monitoring, failed readiness, stale evidence, lag and storage pressure. Configure your own scrape target and notification destination. Providing rules and observed health failures does not establish email, desktop or Alertmanager delivery. Health listeners bind only to loopback. A remote monitor needs an explicitly managed local agent/tunnel.</p>
+<h2 id="export-custody-for-strict-platform-recovery">Export custody for strict platform recovery<a class="headerlink" href="#export-custody-for-strict-platform-recovery" title="Permanent link">&para;</a></h2>
+<p>Quiesce source writers and wait for catch-up. Keep the original witness available with its retained signing identity and database. Export to a new private absolute path outside <code>CUSTODY_DIR</code>:</p>
+<div class="codehilite"><pre><span></span><code>bin/hsm-retain<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--config<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$COLLECTOR_CONFIG</span><span class="s2">&quot;</span><span class="w"> </span>--data-dir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$CUSTODY_DIR</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_JOURNAL</span><span class="s2">&quot;</span>
+bin/hsm-audit<span class="w"> </span>--witness-config<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$AUDIT_OBSERVER_CONFIG</span><span class="s2">&quot;</span><span class="w"> </span>--input<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_JOURNAL</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--checkpoint-output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_CHECKPOINT</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Export reads a consistent committed database snapshot, verifies every retained body and its checkpoint, and requires exact agreement with a fresh witness head. It needs no source API request, source journal, engine or token PIN. Existing output paths are refused and successful output is mode <code>0600</code>. Active writers may advance the head during export; a safe failure requires investigation and a new output path, not a retry of a cryptographic mutation.</p>
+<p>Supply this verified JSONL as <code>--audit-journal</code> to the <a href="audit-adoption.html#recover-into-fresh-storage">format-2 recovery command</a>, along with the authenticated platform archive, separately held age identity and original witness writer configuration. Later audit evidence does not reconstruct post-backup key, PIN or policy values. Review the recovery point before application admission.</p>
+<p>If retained history is behind the fresh witness and the missing source bodies are gone, export and recovery refuse completion. Preserve all evidence. This implementation supplies no audit-gap override or zero-loss recovery claim.</p>
+<h2 id="qualification-and-cleanup">Qualification and cleanup<a class="headerlink" href="#qualification-and-cleanup" title="Permanent link">&para;</a></h2>
+<p>Build/load separate candidate images and create a private-context cluster using the <a href="witnessed-audit.html#run-the-disposable-kubernetes-rehearsal">audit rehearsal procedure</a>. Before its cluster cleanup, run:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$AUDIT_PRIVATE</span><span class="s2">/kubeconfig&quot;</span><span class="w"> </span>python3<span class="w"> </span>tests/qualify_audit.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span><span class="s2">&quot;kind-</span><span class="nv">$AUDIT_CLUSTER</span><span class="s2">&quot;</span><span class="w"> </span>--hsm-image<span class="w"> </span>hsm-lab/server:audit<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--client-image<span class="w"> </span>hsm-lab/client:audit<span class="w"> </span>--witness-image<span class="w"> </span>hsm-lab/witness:audit<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--retention<span class="w"> </span>--output<span class="w"> </span>outputs/audit-retention-qualification.json
+</code></pre></div>
+
+<p>This variant includes enrollment and full recovery, runs a separate collector process with private custody outside the Kubernetes source volumes, and exercises actual protected RSA signing. It injects invalid collector access, unwritable custody, collector/witness outages and restart. For recovery, it retains post-backup operations, removes the fixture's source journal and manual export from use, and verifies recovery using only independently retained event bodies. It then restores the old journal only to demonstrate that the witness fences the older writer. No working-lab state is used. The qualifier stops only owned processes, removes its private fixture credentials/custody and deletes its namespace. Delete only the private cluster created by the rehearsal procedure.</p>
+<p>Go race tests additionally exercise fixed-prefix copying during active writes, forked/modified/omitted evidence, source TLS/redirect rejection, storage exhaustion with atomic rollback, tampered retained storage, exclusive writers, stale health, witness-identity changes and refusal to export a missing tail. Retain PASS and FAIL receipts with their source/image scope. The <a href="assets/audit-retention-qualification.json">local ARM64 receipt</a> records <strong>20 passing acceptance groups</strong>, namespace/private-cluster cleanup, selected source fingerprints, image identities and the collector binary hash. It independently verified retained recovery evidence through sequence 1145. Its pre-commit base and dirty-tree status are explicit. CI repeats this slice on AMD64 with its own commit-specific receipt. The initial failed pause drill remains under <code>outputs/audit-retention-first-pause-fail.json</code>; its in-container force-stop attempt was replaced with a scoped kind-runtime stop of only the owned fixture container. The loss drill explicitly waits for a fresh-checkpoint catch-up boundary before stopping the source.</p><nav class="pager" aria-label="Page navigation"><a href="audit-adoption.html"><small>Previous</small><b>Audit enrollment &amp; full recovery</b></a><a class="next" href="probe.html"><small>Next</small><b>Algorithm probe</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#contract-and-trust-boundary">Contract and trust boundary</a></li>
+<li><a href="#prepare-access-and-private-configuration">Prepare access and private configuration</a></li>
+<li><a href="#start-stop-and-inspect">Start, stop and inspect</a></li>
+<li><a href="#alerts-and-deterministic-recovery">Alerts and deterministic recovery</a></li>
+<li><a href="#export-custody-for-strict-platform-recovery">Export custody for strict platform recovery</a></li>
+<li><a href="#qualification-and-cleanup">Qualification and cleanup</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

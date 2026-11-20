@@ -126,3 +126,8 @@ The console’s **Reminders** page tracks token user-PIN and management-credenti
 ## Witnessed audit rehearsal
 
 The opt-in `witnessed-audit-v1` profile adds a separately held signed checkpoint service and an independent export verifier. Follow the [P3 guide](docs/content/witnessed-audit.md) for the disposable Kubernetes rehearsal, remote TLS deployment template, outage/cleanup contracts, observer checkpoints and offline administrator recovery. Fresh stores and explicit unpartitioned [existing-store enrollment/full recovery](docs/content/audit-adoption.md) have bounded local qualification. Recovery requires the original witness and complete independent journal. Combined P1/P2 adoption/recovery and independent remote acceptance remain gated. The normal working lab keeps local audit mode. Host administrators remain trusted, and physical tamper protection remains a hardware assurance.
+
+
+## Continuous audit retention
+
+`make retention-tools` builds `bin/hsm-retain`. Run it separately from an enrolled unpartitioned HSM using an individual auditor credential, pinned witness observer configuration and dedicated private custody directory. `serve`, `once`, `status` and `export` provide asynchronous verified copying, monitored lag/staleness/storage failures and strict recovery JSONL. See [the operator/developer guide](docs/content/audit-retention.md). A missing tail still blocks recovery. Installing this release does not enroll or activate a collector for the existing local-audit lab.

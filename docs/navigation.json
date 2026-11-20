@@ -133,6 +133,10 @@
         "Audit enrollment & full recovery"
       ],
       [
+        "audit-retention",
+        "Continuous audit retention"
+      ],
+      [
         "probe",
         "Algorithm probe"
       ],

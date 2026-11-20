@@ -85,3 +85,7 @@ The checkout’s private `.lab/management-profile.json` holds a context-bound re
 ## Scoped runtime resources
 
 `GET /api/v1/runtime` reports safe process/cgroup counters, sessions, pending opens and policy readiness. It requires read permission and P1 membership where enabled; no command lines, environment or secret values are returned. Use `hsmctl request GET /api/v1/runtime` with an explicit private credential file. See [load/failure qualification](p1-load-qualification.html#runtime-telemetry) for interpretation and metric coverage.
+
+## Continuous audit custody
+
+Use [continuous audit retention](audit-retention.html) for the read-only collector, private credential setup, start/stop/status commands, bounded journal API, health/metrics alerts and recovery from retained event bodies. Copying is asynchronous and a missing tail still blocks strict recovery. The local rehearsal models separate ownership; the working lab remains in local audit mode until explicit adoption.

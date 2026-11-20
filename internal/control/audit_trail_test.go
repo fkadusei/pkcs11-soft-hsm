@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -433,4 +434,54 @@ func TestWitnessedOfflineCredentialRecoveryRequiresOriginalWitness(t *testing.T)
 		t.Fatal("recovered access failed")
 	}
 	verifyWitnessedExport(t, recovered, fixture)
+}
+
+func TestAuditRecordPagingBoundsAndObserverAuthority(t *testing.T) {
+	f := newWitnessFixture(t)
+	s := witnessedStore(t, f)
+	admin, _ := s.CreateIdentity("page-admin", "administrator", 3600)
+	auditor, _ := s.CreateIdentity("page-auditor", "auditor", 3600)
+	operator, _ := s.CreateIdentity("page-operator", "operator", 3600)
+	for range 70 {
+		auditedOperation(t, s)
+	}
+	server := &Server{Store: s, Gateway: &Gateway{}}
+	handler := server.Handler()
+	request := func(secret, path string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Header.Set("Authorization", "Bearer "+secret)
+		out := httptest.NewRecorder()
+		handler.ServeHTTP(out, r)
+		return out
+	}
+	head, e := s.auditClient.Head()
+	if e != nil {
+		t.Fatal(e)
+	}
+	path := "/api/v1/audit/records?after=0&through=" + strconv.FormatInt(head.Sequence, 10)
+	for _, secret := range []string{admin, auditor} {
+		out := request(secret, path)
+		var page auditlog.Page
+		if out.Code != 200 || json.Unmarshal(out.Body.Bytes(), &page) != nil || len(page.Records) != auditlog.PageSize || page.Next != auditlog.PageSize || page.Through != head.Sequence {
+			t.Fatal("bounded page failed", out.Code)
+		}
+	}
+	if request(operator, path).Code != 403 || request("invalid", path).Code != 401 {
+		t.Fatal("observer authority bypass")
+	}
+	for _, query := range []string{"", "?after=-1&through=1", "?after=2&through=1", "?after=0&through=999999", "?after=0&after=1&through=1", "?after=0&through=1&extra=1"} {
+		out := request(auditor, "/api/v1/audit/records"+query)
+		if out.Code != 400 && out.Code != 409 {
+			t.Fatal("bad bounds accepted", query, out.Code)
+		}
+	}
+	f.unavailable.Store(true)
+	out := request(auditor, path)
+	if out.Code != 200 {
+		t.Fatal("outage observation unavailable", out.Code)
+	}
+	page, e := s.auditPage(head.Sequence, head.Sequence)
+	if e != nil || len(page.Records) != 0 {
+		t.Fatal("idle range", e)
+	}
 }

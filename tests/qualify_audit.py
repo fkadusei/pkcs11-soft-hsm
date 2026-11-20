@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Qualify witnessed audit in owned disposable storage, never the working lab."""
-import argparse,base64,datetime,hashlib,json,os,secrets,select,socket,subprocess,tempfile,time,urllib.request,urllib.error
+import argparse,base64,datetime,hashlib,json,os,re,secrets,select,socket,subprocess,tempfile,time,urllib.request,urllib.error
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
- namespace='hsm-audit-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];owned=False;forwards=[];native_clients=[];checks=[]
- receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--retention',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
+ if a.retention:a.adoption_recovery=True
+ namespace='hsm-audit-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];owned=False;forwards=[];native_clients=[];checks=[];retainers=[];retention_state={}
+ receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'continuous-retention' if a.retention else 'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
  def kube(*arguments,body=None,check=True,timeout=180):
   result=subprocess.run(base+list(arguments),input=body,capture_output=True,timeout=timeout)
   if check and result.returncode:raise RuntimeError('Kubernetes '+arguments[0]+' failed; sensitive output suppressed')
@@ -17,7 +18,7 @@ def main():
  with tempfile.TemporaryDirectory(prefix='hsm-audit-private-') as private:
   directory=Path(private);directory.chmod(0o700)
   try:
-   for binary in ('hsm-witness','hsm-audit','hsmctl'):
+   for binary in ('hsm-witness','hsm-audit','hsmctl','hsm-retain'):
     subprocess.run(['go','build','-trimpath','-o',str(directory/binary),'./cmd/'+binary],cwd=ROOT,check=True,capture_output=True)
    subprocess.run([str(directory/'hsm-witness'),'init','--directory',str(directory/'identity')],check=True,capture_output=True)
    identity=directory/'identity';stream=(identity/'stream.id').read_text().strip();pin=(identity/'public.key').read_text().strip()
@@ -92,11 +93,21 @@ def main():
     for process in forwards:
      if process.poll() is None:process.terminate();process.wait(timeout=5)
     forwards.clear();port=forward('hsm-lab',8080);witness_port=forward('witness',8443);url=f'http://127.0.0.1:{port}';observer_config['url']=f'https://127.0.0.1:{witness_port}';observer_path.write_text(json.dumps(observer_config));ready();time.sleep(.2)
-   def pause_source():
+    if retention_state:retention_state['config']['source_url']=url;retention_state['config_path'].write_text(json.dumps(retention_state['config']))
+   def pause_source(hard=False):
     pod=json.loads(kube('get','pods','-l','app=hsm-lab','-o','json').stdout)['items'][0]
     before=next(c['restartCount'] for c in pod['status']['containerStatuses'] if c['name']=='hsm')
     kube('exec','deployment/hsm-lab','-c','inspector','--','python3','-c',"from pathlib import Path;Path('/state/pause').touch()")
-    kube('exec','deployment/hsm-lab','-c','hsm','--','sh','-c','kill -TERM 1',check=False)
+    if hard:
+     # SIGKILL must originate outside the container's PID namespace. Scope the
+     # runtime operation to the exact container in this owned kind fixture.
+     assert a.context.startswith('kind-')
+     node=pod['spec']['nodeName'];metadata=json.loads(subprocess.check_output(['docker','inspect',node],text=True))[0]
+     assert metadata['Config']['Labels']['io.x-k8s.kind.cluster']==a.context.removeprefix('kind-')
+     container=next(c for c in pod['status']['containerStatuses'] if c['name']=='hsm')['containerID'].removeprefix('containerd://')
+     assert re.fullmatch('[0-9a-f]{64}',container)
+     subprocess.run(['docker','exec',node,'ctr','--namespace','k8s.io','tasks','kill','--signal','SIGKILL',container],check=True,capture_output=True,timeout=15)
+    else:kube('exec','deployment/hsm-lab','-c','hsm','--','sh','-c','kill -TERM 1',check=False)
     for _ in range(90):
      pod=json.loads(kube('get','pods','-l','app=hsm-lab','-o','json').stdout)['items'][0]
      state=next(c for c in pod['status']['containerStatuses'] if c['name']=='hsm')
@@ -121,6 +132,34 @@ def main():
     kube('rollout','status','deployment/hsm-lab','--timeout=120s');reconnect()
     assert api(admin,'GET','tokens')==before_tokens and api(admin,'GET','identities')==before_ids and api(admin,'GET','policy')==before_policy
     assert native_run('use')['verified'];passed('offline enrollment preserves existing keys, token PINs, identities and policy')
+   def retention_health(expected=True,failure=None):
+    target=api(auditor,'GET','audit/integrity')['through_sequence'] if expected else 0
+    for _ in range(100):
+     try:
+      with opener.open(retention_state['health_url']+'/status',timeout=2) as response:h=json.load(response)
+      if h['ready']==expected and (not expected or h['retained_sequence']>=target) and (failure is None or failure in h['alerts']):return h
+     except OSError:pass
+     time.sleep(.2)
+    raise RuntimeError('retention health deadline')
+   def start_retainer():
+    process=subprocess.Popen([str(directory/'hsm-retain'),'serve','--config',str(retention_state['config_path']),'--data-dir',str(retention_state['data']),'--listen','127.0.0.1:'+str(retention_state['port'])],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);retainers.append(process);return process
+   if a.retention:
+    credential=directory/'retention-auditor.key';credential.write_text(auditor);credential.chmod(0o600)
+    with socket.socket() as listener:listener.bind(('127.0.0.1',0));health_port=listener.getsockname()[1]
+    cfg={'source_url':url,'credential_file':str(credential),'witness_config':str(observer_path),'allow_loopback_http':True,'interval_seconds':1,'stale_seconds':3,'max_lag_records':1,'max_bytes':32<<20}
+    config_path=directory/'retention.json';config_path.write_text(json.dumps(cfg));config_path.chmod(0o600)
+    retention_state.update(config=cfg,config_path=config_path,data=directory/'custody',port=health_port,health_url='http://127.0.0.1:'+str(health_port))
+    retainer=start_retainer();initial=retention_health();assert initial['retained_sequence']>0
+    for _ in range(3):assert native_run('use')['verified']
+    retention_health();passed('continuous external collector verifies bounded prefixes during native signing without application credentials or engine mounts')
+    credential.write_text('invalid-retention-credential');retention_health(False,'source_authentication');assert native_run('use')['verified'];credential.write_text(auditor);retention_health();passed('collector credential rejection is visible and recovery reloads private access without weakening HSM witness enforcement')
+    retention_state['data'].chmod(0o500)
+    try:retention_health(False,'storage_failure')
+    finally:retention_state['data'].chmod(0o700)
+    retention_health();passed('unwritable custody storage raises an alert and collection resumes without discarding the verified prefix')
+    retainer.terminate();retainer.wait(timeout=15);assert native_run('use')['verified'];time.sleep(4)
+    stale=subprocess.run([str(directory/'hsm-retain'),'status','--config',str(config_path),'--data-dir',str(retention_state['data'])],capture_output=True);assert stale.returncode!=0 and 'stale_evidence' in json.loads(stale.stdout)['alerts']
+    retainer=start_retainer();retention_health();passed('collector restart catches up and a stopped collector reports stale saved evidence instead of healthy custody')
    last_checkpoint=None
    def export_verify(label):
     nonlocal last_checkpoint
@@ -150,7 +189,14 @@ def main():
    held.stdin.write('outage\n');held.stdin.flush()
    assert select.select([held.stdout],[],[],30)[0]
    cleanup=json.loads(held.stdout.readline());held.wait(timeout=15);assert held.returncode==0 and cleanup['denied'] and cleanup['cleanup_completed'];receipt['native_cleanup_outage']=cleanup
-   assert api(auditor,'GET','audit/integrity')['integrity']=='unverified';api(admin,'PUT','policy',{'pin_limit':1,'allow_import':True,'allow_extractable':False,'mechanisms':[1]},expected=503);denial=native_run('denied');assert denial['denied'] and isinstance(denial['rv'],int) and denial['rv']!=0;receipt['native_outage']=denial;passed('witness outage blocks management mutation and native cryptography while diagnostics remain available')
+   assert api(auditor,'GET','audit/integrity')['integrity']=='unverified';
+   if a.retention:
+    retention_health(False,'witness_unavailable')
+    try:opener.open(retention_state['health_url']+'/readyz',timeout=2);raise RuntimeError('unverified custody was ready')
+    except urllib.error.HTTPError as error:assert error.code==503
+    with opener.open(retention_state['health_url']+'/metrics',timeout=2) as response:assert b'hsm_retention_ready 0' in response.read()
+    passed('witness outage produces failed retention readiness and metadata-only monitoring alerts')
+   api(admin,'PUT','policy',{'pin_limit':1,'allow_import':True,'allow_extractable':False,'mechanisms':[1]},expected=503);denial=native_run('denied');assert denial['denied'] and isinstance(denial['rv'],int) and denial['rv']!=0;receipt['native_outage']=denial;passed('witness outage blocks management mutation and native cryptography while diagnostics remain available')
    kube('scale','deployment/witness','--replicas=1');kube('rollout','status','deployment/witness','--timeout=120s');reconnect()
    for _ in range(60):
     integrity=api(auditor,'GET','audit/integrity')
@@ -179,20 +225,39 @@ def main():
     pause_source()
     recipient=kube('exec','deployment/hsm-lab','-c','inspector','--','hsmctl','recovery-key','/recovery/age.key').stdout.decode().strip()
     kube('exec','deployment/hsm-lab','-c','hsm','--','hsm-server','platform-backup','--data-dir','/data','--recipient',recipient,'--output','/recovery/platform.age','--witness-config','/run/witness/config.json','--journal-output','/recovery/latest.jsonl')
-    restored=kube('exec','deployment/hsm-lab','-c','hsm','--','hsm-server','platform-restore','--archive','/recovery/platform.age','--identity-file','/recovery/age.key','--target-dir','/restored-store/instance','--administrator','audit-admin','--credential-output','/recovery/restored-admin.key','--witness-config','/run/witness/config.json','--audit-journal','/recovery/latest.jsonl','--confirm','RESTORE_PLATFORM')
+    recovery_journal='/recovery/latest.jsonl'
+    if a.retention:
+     kube('exec','deployment/hsm-lab','-c','inspector','--','python3','-c',"from pathlib import Path;Path('/state/pause').unlink()")
+     kube('rollout','status','deployment/hsm-lab','--timeout=120s');reconnect();assert native_run('use')['verified']
+     retention_health();pause_source(hard=True);retainer.terminate();retainer.wait(timeout=15)
+     retained=directory/'retained-recovery.jsonl'
+     result=subprocess.run([str(directory/'hsm-retain'),'export','--config',str(retention_state['config_path']),'--data-dir',str(retention_state['data']),'--output',str(retained)],capture_output=True)
+     if result.returncode:raise RuntimeError('retained recovery journal does not reach the fresh witness head')
+     result=subprocess.run([str(directory/'hsm-audit'),'--witness-config',str(observer_path),'--input',str(retained)],capture_output=True)
+     assert result.returncode==0;receipt['retention_export_verification']=json.loads(result.stdout)
+     kube('exec','-i','deployment/hsm-lab','-c','inspector','--','python3','-c',"import os,sys;from pathlib import Path;os.umask(0o077);Path('/recovery/retained.jsonl').write_bytes(sys.stdin.buffer.read())",body=retained.read_bytes())
+     kube('exec','deployment/hsm-lab','-c','inspector','--','python3','-c',"from pathlib import Path;Path('/recovery/latest.jsonl').unlink();[(p.rename(p.with_name('lost-'+p.name))) for p in Path('/state').glob('management.sqlite*')]")
+     recovery_journal='/recovery/retained.jsonl'
+     passed('fresh-witness verified recovery export survives source journal loss and includes operations after the encrypted backup')
+    restored=kube('exec','deployment/hsm-lab','-c','hsm','--','hsm-server','platform-restore','--archive','/recovery/platform.age','--identity-file','/recovery/age.key','--target-dir','/restored-store/instance','--administrator','audit-admin','--credential-output','/recovery/restored-admin.key','--witness-config','/run/witness/config.json','--audit-journal',recovery_journal,'--confirm','RESTORE_PLATFORM')
     recovered=json.loads(restored.stdout);assert recovered['audit_stream']==stream and recovered['credentials_invalidated'] and recovered['sessions_invalidated']
+    if a.retention:kube('exec','deployment/hsm-lab','-c','inspector','--','python3','-c',"from pathlib import Path;[(p.rename(p.with_name(p.name.removeprefix('lost-')))) for p in Path('/state').glob('lost-management.sqlite*')]")
     fenced=kube('exec','deployment/hsm-lab','-c','hsm','--','hsm-server','audit-export','--data-dir','/data','--witness-config','/run/witness/config.json','--output','/recovery/fenced-prefix.jsonl',check=False)
     assert fenced.returncode!=0;passed('witnessed recovery fences an older store without resetting the witness stream')
     old_admin=admin;admin=kube('exec','deployment/hsm-lab','-c','inspector','--','cat','/recovery/restored-admin.key').stdout.decode().strip();admin_path.write_text(admin)
     new_pod_after_env('HSM_DATA','/restored-store/instance');kube('rollout','status','deployment/hsm-lab','--timeout=120s');reconnect()
     api(old_admin,'GET','status',expected=401);assert native_run('use')['verified'];assert api(admin,'GET','audit/integrity')['integrity']=='verified';export_verify('platform-restored')
     passed('encrypted full-platform recovery preserves protected-key operation and complete journal while archived access is invalidated')
+   if a.retention:receipt['collector_binary_sha256']=hashlib.sha256((directory/'hsm-retain').read_bytes()).hexdigest()
    receipt['images']={}
    for name in ('hsm-lab','witness'):
     pod=json.loads(kube('get','pods','-l','app='+name,'-o','json').stdout)['items'][0];receipt['images'][name]=[{'name':c['name'],'image_id':c.get('imageID')} for c in pod['status']['containerStatuses']]
-   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'cmd/hsmctl/main.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
+   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
   except Exception as error:receipt['failure']=str(error) if type(error) is RuntimeError else type(error).__name__
   finally:
+   for process in retainers:
+    if process.poll() is None:process.terminate();process.wait(timeout=15)
+   if retention_state and retention_state['data'].exists():retention_state['data'].chmod(0o700)
    for process in native_clients:
     if process.poll() is None:process.terminate();process.wait(timeout=5)
    for process in forwards:

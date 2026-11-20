@@ -16,7 +16,7 @@ RUN test -n "$SOFTHSM_SHA256" && curl --fail --location https://codeload.github.
 COPY . .
 COPY tests/abi.c /src/tests/abi.c
 RUN python3 scripts/generate_gateway.py --check && cc -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -fPIC -shared -Igateway gateway/gateway.c -o /libhsm-gateway.so -lcjson -ldl -lpthread && cc -std=c11 -O2 -Igateway tests/abi.c -ldl -o /abi-check
-RUN --mount=type=cache,target=/root/.cache/go-build go build -trimpath -o /hsm-server ./cmd/hsm-server && go build -trimpath -o /hsmctl ./cmd/hsmctl && go build -trimpath -o /go-sign ./examples/go && go build -trimpath -o /hsm-witness ./cmd/hsm-witness && CGO_ENABLED=0 go build -trimpath -o /hsm-audit ./cmd/hsm-audit
+RUN --mount=type=cache,target=/root/.cache/go-build go build -trimpath -o /hsm-server ./cmd/hsm-server && go build -trimpath -o /hsmctl ./cmd/hsmctl && go build -trimpath -o /go-sign ./examples/go && go build -trimpath -o /hsm-witness ./cmd/hsm-witness && CGO_ENABLED=0 go build -trimpath -o /hsm-audit ./cmd/hsm-audit && go build -trimpath -o /hsm-retain ./cmd/hsm-retain
 
 FROM node:24.19.0-bookworm-slim AS web
 WORKDIR /web
@@ -69,3 +69,10 @@ COPY --from=build /hsm-witness /usr/local/bin/hsm-witness
 USER 10001:10001
 EXPOSE 8443
 ENTRYPOINT ["hsm-witness"]
+
+# Independent read-only journal collector. No engine, token store or HSM gateway.
+FROM debian:trixie-slim AS retainer
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --create-home lab
+COPY --from=build /hsm-retain /usr/local/bin/hsm-retain
+USER 10001:10001
+ENTRYPOINT ["hsm-retain"]
