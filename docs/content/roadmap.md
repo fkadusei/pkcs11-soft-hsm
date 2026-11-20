@@ -10,7 +10,7 @@ The preferred architecture uses **enforced partitions and server-owned applicati
 
 ## Active operational improvement programme
 
-The approved delivery order is **verifiable audit → secure scanner access → broader key permissions and quorum → qualified failover**. Release engineering, observability, updated guides and verified labs accompany every milestone. [P3 witnessed audit](witnessed-audit.html) now has a tested fresh-store profile, a local rehearsal and a documented remote witness deployment. Independent remote-environment acceptance, working-lab enrollment and witnessed full-platform recovery remain pending. Host administrators remain trusted, and physical tamper protection remains a hardware assurance.
+The approved delivery order is **verifiable audit → secure scanner access → broader key permissions and quorum → qualified failover**. Release engineering, observability, updated guides and verified labs accompany every milestone. [P3 witnessed audit](witnessed-audit.html) now has a tested fresh-store profile, a local rehearsal and a documented remote witness deployment. Unpartitioned [existing-store enrollment and strict full recovery](audit-adoption.html) also have fourteen-group local evidence. Independent remote-environment acceptance, combined P1/P2 recovery and actual working-lab enrollment remain pending. Host administrators remain trusted, and physical tamper protection remains a hardware assurance.
 
 ## Delivered baseline to preserve
 
@@ -22,7 +22,7 @@ The approved delivery order is **verifiable audit → secure scanner access → 
 | Joining and algorithm discovery | Implemented and qualified workflows | [Joining](join-existing-lab.html), [probe](probe.html), [external client](external-probe.html); network and client authorization remain separate |
 | PIN/credential reminders | Implemented, best effort | [Reminders](reminders.html): dates only, console notices and optional Codex desktop checks; no automatic secret rotation or guaranteed OS delivery |
 | Complete platform recovery | Implemented and tested in disposable legacy/P1 stores | [Offline full snapshots](platform-recovery.html), fresh-storage activation, preserved audit/lockouts/reminders, invalidated archived access and a new private administrator credential |
-| Audit and encrypted token recovery | Implemented with explicit boundaries | Local durable intent/completion; age-encrypted staged token recovery; no external audit witness or vendor recovery-domain equivalence |
+| Audit and encrypted token recovery | Implemented with explicit boundaries | Local durable intent/completion by default; opt-in witnessed history and age-encrypted staged recovery; no vendor recovery-domain equivalence |
 
 Automatic renewal, external secret-vault integration, identity federation, email/SMS delivery and unattended PIN rotation are not delivered by reminders.
 
@@ -34,13 +34,13 @@ Build and test changes in disposable namespaces first. Retain the existing store
 
 ## Proposed milestone sequence
 
-Production promotion of every milestone below remains **planned**. P1 has an [experimental partition/membership implementation](partitions.html), and P2 has an [experimental sign-only implementation](key-permissions.html). Both have bounded functional and load/failure evidence. A tested [fresh-store P3 audit profile](witnessed-audit.html) is also available. Their broader promotion gates and the remaining P3–P7 gates describe evidence still to obtain. The order is a dependency guide, not a delivery-date commitment; target qualification accompanies each milestone.
+Production promotion of every milestone below remains **planned**. P1 has an [experimental partition/membership implementation](partitions.html), and P2 has an [experimental sign-only implementation](key-permissions.html). Both have bounded functional and load/failure evidence. A tested [P3 audit profile](witnessed-audit.html) with bounded unpartitioned enrollment/recovery is also available. Their broader promotion gates and the remaining P3–P7 gates describe evidence still to obtain. The order is a dependency guide, not a delivery-date commitment; target qualification accompanies each milestone.
 
 | Milestone | Planned improvement | Required promotion gate |
 | --- | --- | --- |
 | P1 · Identity and partitions | Partition membership, private store/worker boundaries and authenticated native application admission | Two applications use their own partitions but cannot discover/use another's even with foreign PINs/identifiers; forged identity, revoked grants and interface bypasses fail |
 | P2 · Key ownership and usage | [Experimental sign-only prototype](key-permissions.html): fresh-store logical identities, RSA/ML-DSA grants, console and [bounded load/failure evidence](p2-load-qualification.html); broader permissions remain planned | Signing permission does not imply deletion, sharing, wrapping or attribute changes; object creation/copy/import/derive/unwrap cannot escape policy |
-| P3 · Verifiable audit | [Fresh-store witnessed-audit profile](witnessed-audit.html), independent verifier and ten-group local rehearsal implemented/tested. Remote ownership, migration and full cold recovery require promotion | Modification, omission, truncation and rollback are detected; witness outages and unresolved outcomes have tested contracts |
+| P3 · Verifiable audit | [Witnessed-audit profile](witnessed-audit.html), independent verifier, ten-group fresh-store and fourteen-group unpartitioned enrollment/recovery rehearsals tested. Independent remote acceptance, combined P1/P2 recovery and working-lab adoption remain gated | Modification, omission, truncation and rollback are detected; witness outages and unresolved outcomes have tested contracts |
 | P4 · Quorum and recovery custody | Distinct approvers, exact-operation authorization and defined recovery domains | Replayed, altered, expired or self-counted approvals fail on management and native paths; recovery preserves current authority, attributes and working operations |
 | P5 · Secure external access | Opt-in authenticated external management API and separately qualified cryptographic access | Verified transport, unique identities, scoped grants, expiry/revocation, limits and audit pass positive/negative tests; loopback stays the default |
 | P6 · Replication and failover | A supported replication model for keys and authority metadata | Crash, stale-replica and network-partition tests prevent split-brain and preserve policy/membership/lockout/audit continuity; measure RPO/RTO against agreed targets |
@@ -89,7 +89,7 @@ The GitHub issues below define scope and acceptance checks. Their open state tra
 | --- | --- |
 | [P5: Qualify secure read-only access for external scanners](https://github.com/fkadusei/pkcs11-soft-hsm/issues/1) | Planning and acceptance work |
 | [Add administrator MFA and identity-provider federation](https://github.com/fkadusei/pkcs11-soft-hsm/issues/2) | Planning and acceptance work |
-| [P3: Implement independently witnessed audit integrity](https://github.com/fkadusei/pkcs11-soft-hsm/issues/3) | Fresh-store profile and local rehearsal tested. Remote deployment, adoption and recovery promotion remain gated |
+| [P3: Implement independently witnessed audit integrity](https://github.com/fkadusei/pkcs11-soft-hsm/issues/3) | Fresh-store and unpartitioned enrollment/recovery rehearsals tested. Remote acceptance, combined P1/P2 recovery and actual working-lab adoption remain gated |
 | [P4: Add exact-operation quorum approvals and recovery custody](https://github.com/fkadusei/pkcs11-soft-hsm/issues/4) | Planning and acceptance work |
 | [P2: Expand per-key permissions beyond the sign-only prototype](https://github.com/fkadusei/pkcs11-soft-hsm/issues/5) | Planning and acceptance work |
 | [P6: Design and qualify replication and automatic failover](https://github.com/fkadusei/pkcs11-soft-hsm/issues/6) | Planning and acceptance work |

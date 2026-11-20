@@ -1,4 +1,4 @@
-.PHONY: qualify-audit audit-tools qualify-fips images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc qualify-p2-load foundation docs check test build cli external-probe reminders
+.PHONY: qualify-audit-adoption qualify-audit audit-tools qualify-fips images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc qualify-p2-load foundation docs check test build cli external-probe reminders
 
 images:
 	./scripts/build-images.sh
@@ -73,3 +73,6 @@ audit-tools:
 	mkdir -p bin
 	go build -trimpath -o bin/hsm-witness ./cmd/hsm-witness
 	CGO_ENABLED=0 go build -trimpath -o bin/hsm-audit ./cmd/hsm-audit
+
+qualify-audit-adoption:
+	python3 tests/qualify_audit.py --context "$$(cat .lab/kube-context)" --adoption-recovery --output outputs/audit-adoption-qualification.json

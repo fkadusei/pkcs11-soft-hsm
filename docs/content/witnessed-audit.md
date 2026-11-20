@@ -1,10 +1,10 @@
 Blurb: Independently retain audit checkpoints, verify exported evidence and rehearse tampering without changing the existing lab.
 
-<span class="status implemented">IMPLEMENTED AND TESTED · FRESH-STORE REHEARSAL</span>
+<span class="status implemented">IMPLEMENTED AND TESTED · BOUNDED LOCAL REHEARSALS</span>
 
 ## Scope and trust boundary
 
-P3 adds a versioned audit journal and a separately administered checkpoint witness. The existing working lab keeps its current local audit mode during development. The fresh-store profile has bounded local runtime evidence. Production promotion and existing-store adoption are separate gates in [issue #3](https://github.com/fkadusei/pkcs11-soft-hsm/issues/3).
+P3 adds a versioned audit journal and a separately administered checkpoint witness. The existing working lab keeps its current local audit mode during development. Fresh-store use and unpartitioned existing-store enrollment/full recovery have bounded local runtime evidence. Production promotion and actual working-lab adoption are separate gates in [issue #3](https://github.com/fkadusei/pkcs11-soft-hsm/issues/3).
 
 The first delivery supports a local rehearsal and a documented remote witness deployment. A local process or Kubernetes namespace on the same laptop shares the host/cluster administrator trust boundary. Its separation is a **simulation of independent ownership**. An independently administered remote host retains checkpoints beyond the HSM database owner's mutable storage.
 
@@ -130,7 +130,7 @@ Prepare an owner-only HSM client configuration. The identifiers and public pin b
 
 Use an empty `ca_file` only when the witness certificate chains to the system trust store. Remote HTTPS is mandatory. The client never disables certificate verification and refuses redirects and credential-bearing URLs. The writer and observer credentials are distinct. The observer configuration uses the same independently authenticated public pin and stream but points to its own `reader.key` file.
 
-Deploy a **new, isolated HSM store** with the private configuration mounted read-only, and set `HSM_AUDIT_WITNESS_CONFIG` to that file. The configuration and writer credential must be readable by the HSM service owner with mode 0600. Keep the witness database, signing seed and observer credential outside all HSM mounts. The checked-in rehearsal demonstrates the file-permission initialization pattern.
+For fresh storage, deploy a **new, isolated HSM store** with the private configuration mounted read-only, and set `HSM_AUDIT_WITNESS_CONFIG` to that file. The configuration and writer credential must be readable by the HSM service owner with mode 0600. Keep the witness database, signing seed and observer credential outside all HSM mounts. The checked-in rehearsal demonstrates the file-permission initialization pattern. Existing unpartitioned stores require the explicit offline [inspection and enrollment procedure](audit-adoption.html) before daemon startup with that configuration.
 
 Before accepting the remote deployment, repeat authorized signing, independent verification, wrong-credential/pin/CA rejection, observer write denial, service restart, witness outage and state-rollback exercises. Confirm mount and network isolation in the actual environment. Record the independently administered witness owner and restoration policy with the evidence.
 
@@ -142,7 +142,7 @@ Only `C_Finalize`, `C_CloseSession`, `C_CloseAllSessions` and `C_Logout` may use
 
 A witnessed store requires its original stream and public pin on restart. Removing the configuration cannot select local-only auditing. A stale restored HSM database is rejected when the retained witness is ahead. A witness behind an acknowledged local checkpoint is also rejected. Preserve both stores for investigation. Do not initialize a replacement stream to conceal a gap.
 
-**The first profile requires fresh audit storage.** Existing-lab enrollment, witness signing-key rotation, witnessed full-platform cold recovery, retention/segmented export and sustained-capacity promotion remain separate gates. The current platform backup/restore path explicitly rejects witnessed stores. Existing local-audit backup and recovery retain their qualified behavior. Keep the working lab on its present profile until its adoption and recovery gates pass.
+The [enrollment and witnessed recovery guide](audit-adoption.html) supports explicit offline adoption of an existing unpartitioned store and format-2 full-platform recovery with the original witness and complete independent journal. Historical events remain unwitnessed at original execution. Missing journal bodies cannot be recovered from witness hashes. Combined P1/P2 adoption/recovery, continuous journal retention, witness signing-key rotation, segmented export and sustained-capacity promotion remain separate gates. Existing local-audit recovery retains its format-1 procedure. Working-lab enrollment remains an explicit operator decision.
 
 The witness itself is trusted durable state. Its owner must preserve its signing identity and complete checkpoint database together. Simultaneously rolling back the HSM and witness behind every independently retained checkpoint cannot be detected by those two rolled-back copies alone. Independent observers should retain their prior verified checkpoints outside both systems as part of their recovery controls.
 
@@ -168,14 +168,14 @@ hsm-server recover-management --data-dir /data --name ADMINISTRATOR \
   --witness-config /run/witness/config.json
 ```
 
-Run this inside the stopped service's controlled Linux environment with its existing private store and configuration. The Kubernetes rehearsal executes it with synthetic identities, verifies that old access is invalid, independently verifies the extended audit chain and signs with the same protected key afterward. The replacement credential must be saved privately and verified before cleanup, following the [management recovery guide](credential-recovery.html). Full-platform cold restore remains a separate witnessed-continuity gate.
+Run this inside the stopped service's controlled Linux environment with its existing private store and configuration. The Kubernetes rehearsal executes it with synthetic identities, verifies that old access is invalid, independently verifies the extended audit chain and signs with the same protected key afterward. The replacement credential must be saved privately and verified before cleanup, following the [management recovery guide](credential-recovery.html). For full-platform recovery, follow the separate [witnessed cold-recovery procedure](audit-adoption.html#recover-into-fresh-storage).
 
 
 ## Recorded qualification evidence
 
 The [local ARM64 receipt](assets/audit-qualification.json) records ten passing Kubernetes acceptance groups, explicit cleanup-only admission during witness outage, retained observer-checkpoint continuity and offline administrator recovery with protected-key continuity. It contains selected source fingerprints, image identities, its pre-commit source base and dirty-tree state, and successful namespace cleanup. CI repeats the same suite on AMD64 and uploads its own commit-specific receipt.
 
-Go race tests cover journal/projection modification, omission, truncation, stale restored snapshots, interrupted operations, lost acknowledgements, observer write denial, checkpoint forks/gaps, nonce replay, incorrect pins/CA trust, retained-checkpoint rollback and non-blocking export admission. The Linux policy test separately verifies withholding a completed native result after witness acknowledgement loss. These are bounded tests, with local ownership separation explicitly simulated. Remote environment acceptance, existing-store enrollment and witnessed full-platform recovery remain open.
+Go race tests cover journal/projection modification, omission, truncation, stale restored snapshots, interrupted operations, lost acknowledgements, observer write denial, checkpoint forks/gaps, nonce replay, incorrect pins/CA trust, retained-checkpoint rollback and non-blocking export admission. The Linux policy test separately verifies withholding a completed native result after witness acknowledgement loss. These are bounded tests, with local ownership separation explicitly simulated. A separate [fourteen-group enrollment/recovery receipt](audit-adoption.html#reproduce-and-verify-the-rehearsal) covers existing unpartitioned stores. Independent remote environment acceptance and broader promotion remain open.
 
 Two earlier local FAIL receipts remain under `outputs/audit-qualification-first-fail.json` and `outputs/audit-qualification-recovery-pause-fail.json`. The first exposed a denial occurring at SDK initialization before discovery. The second exposed the fixture's direct process-control invocation in the slim image. The passing run handles initialization denial explicitly, uses the shell's built-in process control, and completes both the open-session cleanup and offline-recovery exercises. Historical failures are not relabelled as passes.
 

@@ -29,6 +29,13 @@ func main() {
 		log.Fatal(err)
 	}
 
+	if len(os.Args) > 1 && (os.Args[1] == "audit-inspect" || os.Args[1] == "audit-enroll" || os.Args[1] == "audit-export" || os.Args[1] == "platform-restore-resume") {
+		if err := auditCommand(os.Args[1], os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "recover-management" {
 		fs := flag.NewFlagSet("recover-management", flag.ExitOnError)
 		data := fs.String("data-dir", "/data", "existing lab data directory")
@@ -67,19 +74,44 @@ func main() {
 		administrator := fs.String("administrator", "", "existing individual administrator to recover")
 		credential := fs.String("credential-output", "", "new private credential output outside data directory")
 		confirm := fs.String("confirm", "", "RESTORE_PLATFORM confirmation for cold recovery")
+		witnessPath := fs.String("witness-config", os.Getenv("HSM_AUDIT_WITNESS_CONFIG"), "original private witness configuration")
+		journal := fs.String("audit-journal", "", "complete independent journal for witnessed recovery")
+		journalOutput := fs.String("journal-output", "", "new independent private journal output after witnessed backup")
 		_ = fs.Parse(os.Args[2:])
 		if fs.NArg() != 0 {
 			log.Fatal("unexpected positional arguments")
 		}
 		var result any
 		var e error
+		var witnessConfig *auditlog.Config
+		if *witnessPath != "" {
+			witnessConfig, e = auditlog.ReadConfig(*witnessPath)
+			if e != nil {
+				log.Fatal(e)
+			}
+		}
 		if os.Args[1] == "platform-backup" {
-			result, e = control.BackupPlatform(*data, *recipient, *output)
+			if witnessConfig == nil {
+				result, e = control.BackupPlatform(*data, *recipient, *output)
+			} else {
+				if *journalOutput == "" {
+					log.Fatal("witnessed backup requires --journal-output outside source data")
+				}
+				if err := control.CheckAuditJournalOutput(*data, *journalOutput); err != nil {
+					log.Fatal(err)
+				}
+				result, e = control.BackupPlatformWithAudit(*data, *recipient, *output, witnessConfig)
+				if e == nil {
+					if err := control.ExportOfflineAudit(*data, *journalOutput, witnessConfig); err != nil {
+						log.Fatal("archive published but independent journal export failed; retain source state and use audit-export with a new output: ", err)
+					}
+				}
+			}
 		} else {
 			if *confirm != "RESTORE_PLATFORM" {
 				log.Fatal("confirm must equal RESTORE_PLATFORM")
 			}
-			result, e = control.RestorePlatform(control.PlatformRestoreOptions{Archive: *archive, IdentityFile: *identity, Target: *target, Administrator: *administrator, CredentialOutput: *credential})
+			result, e = control.RestorePlatform(control.PlatformRestoreOptions{Archive: *archive, IdentityFile: *identity, Target: *target, Administrator: *administrator, CredentialOutput: *credential, WitnessConfig: witnessConfig, AuditJournal: *journal})
 		}
 		if e != nil {
 			log.Fatal(e)

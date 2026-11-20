@@ -129,6 +129,10 @@
         "Witnessed audit integrity"
       ],
       [
+        "audit-adoption",
+        "Audit enrollment & full recovery"
+      ],
+      [
         "probe",
         "Algorithm probe"
       ],

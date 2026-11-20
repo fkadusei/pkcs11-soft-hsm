@@ -133,6 +133,9 @@ func (s *Store) verifyAuditTrailLocked() error {
 	}
 	latest := map[int64]expected{}
 	seq, previous := int64(0), auditlog.Zero
+	baseline := baselineHasher()
+	var baselineCount, baselineThrough int64
+	baselineBlock := true
 	for rows.Next() {
 		var storedSeq, id int64
 		var hash, raw string
@@ -147,7 +150,23 @@ func (s *Store) verifyAuditTrailLocked() error {
 		if e = record.Validate(s.auditClient.Config().Stream, seq+1, previous); e != nil {
 			break
 		}
-		if record.Kind == "intent" {
+		if record.Kind != "baseline" {
+			baselineBlock = false
+		}
+		if record.Kind == "baseline" {
+			if !baselineBlock {
+				e = errors.New("legacy baseline appeared after witnessed operations")
+				break
+			}
+			if _, exists := latest[id]; exists {
+				e = errors.New("duplicate legacy baseline identity")
+				break
+			}
+			addBaseline(baseline, record.Event)
+			baselineCount++
+			baselineThrough = id
+		} else if record.Kind == "intent" {
+			baselineBlock = false
 			if _, exists := latest[id]; exists || record.Event.Status != "intent" {
 				e = errors.New("audit intent identity reused")
 				break
@@ -165,6 +184,26 @@ func (s *Store) verifyAuditTrailLocked() error {
 	rows.Close()
 	if e != nil {
 		return e
+	}
+	var enrollment int
+	if e = s.DB.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='audit_enrollment'").Scan(&enrollment); e != nil {
+		return e
+	}
+	if baselineCount > 0 || enrollment > 0 {
+		var raw string
+		var plan AuditEnrollmentPlan
+		if enrollment == 0 {
+			return errors.New("unreviewed legacy baseline")
+		}
+		if e = s.DB.QueryRow("SELECT plan FROM audit_enrollment WHERE id=1").Scan(&raw); e != nil {
+			return e
+		}
+		if json.Unmarshal([]byte(raw), &plan) != nil || !plan.validConfig(s.auditClient.Config()) {
+			return errors.New("invalid enrollment provenance")
+		}
+		if plan.AuditCount != baselineCount || plan.AuditThrough != baselineThrough || plan.BaselineDigest != fmt.Sprintf("%x", baseline.Sum(nil)) {
+			return errors.New("legacy baseline differs from reviewed enrollment plan")
+		}
 	}
 	var count int
 	if e = s.DB.QueryRow("SELECT COUNT(*) FROM audit").Scan(&count); e != nil {
@@ -327,6 +366,15 @@ func (s *Store) AuditIntegrity() map[string]any {
 	var sequence int64
 	_ = s.DB.QueryRow("SELECT acknowledged FROM audit_trail_identity WHERE id=1").Scan(&sequence)
 	result["integrity"] = "verified"
+	var enrolled int
+	if e := s.DB.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='audit_enrollment'").Scan(&enrolled); e == nil && enrolled != 0 {
+		var raw string
+		var plan AuditEnrollmentPlan
+		if s.DB.QueryRow("SELECT plan FROM audit_enrollment WHERE id=1").Scan(&raw) == nil && json.Unmarshal([]byte(raw), &plan) == nil {
+			result["legacy_baseline_records"] = plan.AuditCount
+			result["historical_execution_assurance"] = "legacy baseline not witnessed at original execution"
+		}
+	}
 	result["through_sequence"] = sequence
 	return result
 }

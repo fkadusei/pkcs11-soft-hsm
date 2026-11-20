@@ -59,6 +59,14 @@ func DefaultPolicy() Policy {
 }
 func Open(dir string) (*Store, error) { return OpenWithAudit(dir, nil) }
 func OpenWithAudit(dir string, config *auditlog.Config) (*Store, error) {
+	if _, e := os.Lstat(filepath.Join(dir, auditRecoveryPending)); !os.IsNotExist(e) {
+		return nil, errors.New("witnessed platform recovery is pending; use explicit recovery resumption before starting the service")
+	}
+	return openStore(dir, config, false)
+}
+
+// skipAudit is only for exclusively locked offline enrollment and authenticated private recovery staging.
+func openStore(dir string, config *auditlog.Config, skipAudit bool) (*Store, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
@@ -128,6 +136,9 @@ func OpenWithAudit(dir string, config *auditlog.Config) (*Store, error) {
 	if err = s.migrateReminders(); err != nil {
 		db.Close()
 		return nil, err
+	}
+	if skipAudit {
+		return s, nil
 	}
 	// Enrolled stores cannot fall back to local-only auditing.
 	if err = s.initAuditTrail(config); err != nil {

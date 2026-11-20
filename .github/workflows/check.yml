@@ -47,6 +47,8 @@ jobs:
         run: |
           kind load docker-image hsm-lab/witness:local --name hsm-ci
           python3 tests/qualify_audit.py --context kind-hsm-ci
+      - name: Qualify audit enrollment and witnessed platform recovery
+        run: python3 tests/qualify_audit.py --context kind-hsm-ci --adoption-recovery --output outputs/audit-adoption-qualification.json
       - run: python3 tests/qualify_load.py --context kind-hsm-ci
       - run: python3 tests/qualify_key_load.py --context kind-hsm-ci
       - run: make stop

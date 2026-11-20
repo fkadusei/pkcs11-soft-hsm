@@ -12,6 +12,8 @@ Blurb: Back up engine and management state together, recover into fresh Kubernet
 
 A full-platform archive is not accepted by the console's token-store restore form. There is no HTTP endpoint that replaces the platform authority database. Whole-platform recovery requires trusted Kubernetes/PVC administration, which is separate from management administrator, SO, operator and auditor roles.
 
+For the default **local-audit format-1** archive, use the Kubernetes helper below. For an opt-in witnessed store, use the separate [format-2 backup and strict recovery procedure](audit-adoption.html). That procedure requires the original witness and complete independently retained journal, binds ciphertext publication to that journal, and preserves post-snapshot audit evidence. The Kubernetes helper on this page does not orchestrate witnessed recovery.
+
 ## Recovery contract
 
 Backup stops the selected single-writer deployment, obtains the same exclusive data lock used by the daemon, inventories engine tokens through an isolated policy gateway, and creates a consistent SQLite snapshot using `VACUUM INTO`. Engine objects and that database snapshot are encrypted together with the maintained age library. It resumes the original replica count after ciphertext transfer, digest verification and private receipt saving. Source keys, PINs and management credentials are not rotated. Sessions end; P1 application grants require explicit readmission after maintenance.
@@ -27,7 +29,7 @@ This prevents an old snapshot from silently reviving an old credential. It does 
 - Private host directories and enough protected PVC space for temporary SQLite/engine staging and a fresh recovered store.
 - An age X25519 recovery identity stored **outside the archive, source PVC and checkout**. Keep an independently trusted backup receipt/hash too. Both need separate off-device custody to survive loss of the laptop.
 
-Age encryption protects confidentiality and ciphertext integrity; anyone with the public recipient can construct a new encrypted archive. The receipt is not a digital signature. Keep its expected digest in a separately trusted location; replacing both an archive and an untrusted companion receipt defeats that check. No external signing/witness service is configured.
+Age encryption protects confidentiality and ciphertext integrity; anyone with the public recipient can construct a new encrypted archive. The receipt is not a digital signature. Keep its expected digest in a separately trusted location; replacing both an archive and an untrusted companion receipt defeats that check. This describes the default local-audit archive. The opt-in witnessed format-2 path instead requires a matching externally witnessed ciphertext-publication record.
 
 Archive encryption currently uses **X25519**, not PQC/hybrid encryption. Native ML-DSA/ML-KEM support does not change that archive-encryption contract. Source and recovery must use the same supported engine version, database schema, operating system and architecture. Cross-architecture conversion and automatic schema upgrades are not qualified.
 

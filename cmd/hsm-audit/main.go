@@ -59,7 +59,7 @@ func run() error {
 			return err
 		}
 	}
-	sequence, e := auditlog.VerifyExportWithAnchor(file, head, previous)
+	sequence, baseline, e := auditlog.VerifyExportDetailed(file, head, previous)
 	if e != nil {
 		return e
 	}
@@ -72,5 +72,5 @@ func run() error {
 			return err
 		}
 	}
-	return json.NewEncoder(os.Stdout).Encode(map[string]any{"verdict": "PASS", "profile": auditlog.Profile, "through_sequence": sequence, "fresh_witness_head": true, "ownership_assurance": "operator_assessed"})
+	return json.NewEncoder(os.Stdout).Encode(map[string]any{"verdict": "PASS", "profile": auditlog.Profile, "through_sequence": sequence, "fresh_witness_head": true, "ownership_assurance": "operator_assessed", "legacy_baseline_records": baseline, "historical_execution_assurance": "baseline records were not witnessed at original execution time"})
 }

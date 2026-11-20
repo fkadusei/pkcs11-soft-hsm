@@ -121,3 +121,19 @@ An active duplicate registration returns 409. Restart and maintenance revoke gra
 ## Experimental P2 key policy
 
 See [the per-key signing guide](key-permissions.html) for the fresh-store boundary and runnable workflow. `GET /api/v1/key-policy` reports whether the profile is enabled. `GET/POST /api/v1/key-policy/keys` lists visible logical keys or provisions RSA-2048/ML-DSA-65 for an active operating owner (security role). `GET /api/v1/key-policy/keys/{id}/grants` returns visible grant metadata. Owners/administrators use `PUT/DELETE /api/v1/key-policy/keys/{id}/grants/{application}` to grant/revoke signing; PUT accepts `ttl_seconds` 1–86400. `DELETE /api/v1/key-policy/keys/{id}` retires use and preserves physical objects. No API supplies crypto privileges to an auditor. All routes require authenticated role/membership checks and mandatory audit; native operations independently enforce the same key registry. Token-only backup/restore is forbidden in P2.
+
+
+## Offline audit adoption and witnessed recovery
+
+These trusted-host commands require a stopped, exclusively locked store and private outputs. They add no management HTTP mutation route. See [the operator procedure](audit-adoption.html) for prerequisites, examples, verification and failure handling.
+
+| Command | Required inputs and behavior |
+| --- | --- |
+| `hsm-server audit-inspect` | `--data-dir`, `--witness-config`, `--output`: save exact historical audit boundary/digest and fresh pinned stream for review |
+| `hsm-server audit-enroll` | Same store/config, `--plan-file`, new `--output`, `--confirm ENROLL_WITNESSED_AUDIT`: import historical baseline without changing original outcomes |
+| `hsm-server audit-export` | `--data-dir`, `--witness-config`, new `--output`: save complete private JSONL journal to separate custody |
+| `hsm-server platform-backup` | Witnessed stores additionally require `--witness-config` and `--journal-output`; archive publication binds ciphertext hash in the retained stream |
+| `hsm-server platform-restore` | Witnessed format 2 additionally requires `--witness-config` and `--audit-journal`; complete history, original stream, new target and saved replacement access are mandatory |
+| `hsm-server platform-restore-resume` | `--target-dir`, `--witness-config`, `--credential-output`, `--confirm RESUME_WITNESSED_RECOVERY`: complete an explicitly pending target without discarding acknowledged evidence |
+
+The independent `hsm-audit` verifier reports `legacy_baseline_records` and historical execution assurance. Baseline records were not witnessed at their original execution time. Combined P1/P2 adoption/recovery remains outside this bounded contract.

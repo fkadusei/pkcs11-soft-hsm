@@ -106,4 +106,8 @@ Follow [native EC provider qualification](fips-ec-provider.html) for P-256/P-384
 
 ## Operational assurance programme
 
-The next delivery sequence is witnessed audit, secure scanner access, broader per-key controls and quorum, then qualified failover. The [witnessed-audit guide](witnessed-audit.html) records the first milestone's protocol, local/remote trust boundaries and acceptance gates. These features remain in development until their evidence passes. Existing lab instructions continue to apply.
+The next delivery sequence is witnessed audit, secure scanner access, broader per-key controls and quorum, then qualified failover. The [witnessed-audit guide](witnessed-audit.html) records the first milestone's protocol, local/remote trust boundaries and acceptance gates. The bounded P3 audit profile has passed local qualification. Later milestones retain their individual gates. Existing lab instructions continue to apply.
+
+## Enroll and recover witnessed stores
+
+Use [audit inspection, explicit enrollment and witnessed full recovery](audit-adoption.html) for the unpartitioned store. Plan downtime, retain a pre-enrollment archive, provision the original pinned witness and keep complete journal custody outside the source. Format-2 recovery rejects missing history, revokes archived access, fences the old writer and retains pending targets for explicit resumption. The guide includes commands, verification and cleanup. Installing this code does not enroll the working lab. Combined P1/P2 adoption/recovery and independent remote acceptance remain gated.

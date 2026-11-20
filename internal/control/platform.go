@@ -23,6 +23,7 @@ import (
 	"time"
 	"unicode"
 
+	"example.com/soft-hsm/internal/auditlog"
 	"example.com/soft-hsm/internal/p11"
 	"example.com/soft-hsm/internal/privatefile"
 	"filippo.io/age"
@@ -37,22 +38,31 @@ type PlatformFile struct {
 	Size   int64  `json:"size"`
 	SHA256 string `json:"sha256"`
 }
+type PlatformAuditSnapshot struct {
+	Profile   string `json:"profile"`
+	Stream    string `json:"stream"`
+	PublicKey string `json:"public_key"`
+	Sequence  int64  `json:"sequence"`
+	Head      string `json:"head"`
+}
 type PlatformManifest struct {
-	Kind         string         `json:"kind"`
-	Format       int            `json:"format"`
-	ID           string         `json:"id"`
-	Created      string         `json:"created"`
-	Engine       string         `json:"engine"`
-	OS           string         `json:"os"`
-	Architecture string         `json:"architecture"`
-	Schema       string         `json:"schema_sha256"`
-	AuditThrough int64          `json:"audit_through"`
-	Partition    string         `json:"partition,omitempty"`
-	PartitionUID string         `json:"partition_uid,omitempty"`
-	Applications []string       `json:"applications,omitempty"`
-	KeyPolicy    string         `json:"key_policy,omitempty"`
-	Tokens       []p11.Token    `json:"tokens"`
-	Files        []PlatformFile `json:"files"`
+	BackupAuditID int64                  `json:"backup_audit_id,omitempty"`
+	Audit         *PlatformAuditSnapshot `json:"audit,omitempty"`
+	Kind          string                 `json:"kind"`
+	Format        int                    `json:"format"`
+	ID            string                 `json:"id"`
+	Created       string                 `json:"created"`
+	Engine        string                 `json:"engine"`
+	OS            string                 `json:"os"`
+	Architecture  string                 `json:"architecture"`
+	Schema        string                 `json:"schema_sha256"`
+	AuditThrough  int64                  `json:"audit_through"`
+	Partition     string                 `json:"partition,omitempty"`
+	PartitionUID  string                 `json:"partition_uid,omitempty"`
+	Applications  []string               `json:"applications,omitempty"`
+	KeyPolicy     string                 `json:"key_policy,omitempty"`
+	Tokens        []p11.Token            `json:"tokens"`
+	Files         []PlatformFile         `json:"files"`
 }
 type PlatformRestoreOptions struct {
 	Archive          string
@@ -60,8 +70,12 @@ type PlatformRestoreOptions struct {
 	Target           string
 	Administrator    string
 	CredentialOutput string
+	WitnessConfig    *auditlog.Config
+	AuditJournal     string
 }
 type PlatformReceipt struct {
+	AuditStream            string             `json:"audit_stream,omitempty"`
+	AuditRestoredThrough   int64              `json:"audit_restored_through,omitempty"`
 	ArchiveID              string             `json:"archive_id"`
 	ArchiveSHA256          string             `json:"archive_sha256"`
 	RecoveredAt            string             `json:"recovered_at"`
@@ -195,7 +209,14 @@ func checkPlatformDB(path string, partition bool, immutable bool) (string, error
 		}
 	}
 	if _, witnessed := actual["table:audit_trail_identity"]; witnessed {
-		return "", errors.New("witnessed-audit platform backup/restore is not qualified; retain original witness and store, and follow the audit recovery guide")
+		if _, err = reference.DB.Exec(auditTrailSchema); err != nil {
+			return "", err
+		}
+		if _, enrolled := actual["table:audit_enrollment"]; enrolled {
+			if _, err = reference.DB.Exec(auditEnrollmentSchema); err != nil {
+				return "", err
+			}
+		}
 	}
 	expected, _, err := normalizedSchema(reference.DB)
 	if err != nil {
@@ -354,7 +375,13 @@ func archivePlatform(root, output, recipient string, m PlatformManifest) error {
 func BackupPlatform(dir, recipient, output string) (PlatformManifest, error) {
 	return backupPlatform(dir, recipient, output, validatePlatformEngine)
 }
-func backupPlatform(dir, recipient, output string, validate platformValidator) (manifest PlatformManifest, err error) {
+func BackupPlatformWithAudit(dir, recipient, output string, config *auditlog.Config) (PlatformManifest, error) {
+	return backupPlatformWithAudit(dir, recipient, output, validatePlatformEngine, config)
+}
+func backupPlatform(dir, recipient, output string, validate platformValidator) (PlatformManifest, error) {
+	return backupPlatformWithAudit(dir, recipient, output, validate, nil)
+}
+func backupPlatformWithAudit(dir, recipient, output string, validate platformValidator, config *auditlog.Config) (manifest PlatformManifest, err error) {
 	if !filepath.IsAbs(dir) || !filepath.IsAbs(output) || strings.ContainsAny(dir, "?\r\n") {
 		return manifest, errors.New("absolute data and output paths required")
 	}
@@ -408,10 +435,13 @@ func backupPlatform(dir, recipient, output string, validate platformValidator) (
 	if e != nil {
 		return manifest, e
 	}
+	if config != nil && partitionTable != 0 {
+		return manifest, errors.New("combined P1/P2 witnessed platform recovery remains a separate qualification gate")
+	}
 	if (name != "") != (partitionTable == 1) {
 		return manifest, errors.New("partition schema and binding differ")
 	}
-	s, e := Open(dir)
+	s, e := OpenWithAudit(dir, config)
 	if e != nil {
 		return manifest, e
 	}
@@ -462,6 +492,23 @@ func backupPlatform(dir, recipient, output string, validate platformValidator) (
 	manifest.KeyPolicy = p2ModeFromDB(s.DB)
 	if manifest.KeyPolicy != "" && manifest.KeyPolicy != keyPolicyMode {
 		return manifest, errors.New("incompatible key policy")
+	}
+	if s.auditClient != nil {
+		if name != "" {
+			return manifest, errors.New("combined partition/key-policy witnessed recovery remains unqualified")
+		}
+		manifest.Format = 2
+		manifest.BackupAuditID = id
+		manifest.Audit = &PlatformAuditSnapshot{Profile: auditlog.Profile, Stream: config.Stream, PublicKey: config.PublicKey}
+		db, e := sqliteRead(snapshot, true)
+		if e != nil {
+			return manifest, e
+		}
+		e = db.QueryRow("SELECT sequence,hash FROM audit_trail ORDER BY sequence DESC LIMIT 1").Scan(&manifest.Audit.Sequence, &manifest.Audit.Head)
+		db.Close()
+		if e != nil {
+			return manifest, e
+		}
 	}
 	manifest.ID, e = RandomSecret()
 	if e != nil {
@@ -558,7 +605,21 @@ func backupPlatform(dir, recipient, output string, validate platformValidator) (
 	if e = archivePlatform(staging, output, recipient, manifest); e != nil {
 		return manifest, e
 	}
-	if e = s.Complete(id, "completed", 200, "encrypted platform archive "+manifest.ID+" published"); e != nil {
+	publication := "encrypted platform archive " + manifest.ID + " published"
+	if manifest.Audit != nil {
+		file, err := regularFile(output)
+		if err != nil {
+			return manifest, errors.New("archive published but publication hash unavailable; retain source state")
+		}
+		digest := sha256.New()
+		_, err = io.Copy(digest, file)
+		file.Close()
+		if err != nil {
+			return manifest, err
+		}
+		publication += " sha256 " + hex.EncodeToString(digest.Sum(nil))
+	}
+	if e = s.Complete(id, "completed", 200, publication); e != nil {
 		return manifest, errors.New("archive published but source audit completion failed; inspect before retry")
 	}
 	return manifest, nil

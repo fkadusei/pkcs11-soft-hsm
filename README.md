@@ -88,7 +88,7 @@ The image build performs compilation and documentation generation in containers;
 
 ## Planning state
 
-P1 membership/application identity and a bounded P2 sign-only prototype are implemented and tested on disposable storage. General per-key permissions, independently witnessed audit, quorum/recovery custody, opt-in secure external access, production migration and qualified failover remain planned. The current lab stays local and single-instance. The management API and cryptographic interface remain separate; a general HTTPS crypto API is an open design choice, not an existing endpoint.
+P1 membership/application identity and a bounded P2 sign-only prototype are implemented and tested on disposable storage. General per-key permissions, quorum/recovery custody, opt-in secure external access, production migration and qualified failover remain planned. The current lab stays local and single-instance. The management API and cryptographic interface remain separate; a general HTTPS crypto API is an open design choice, not an existing endpoint.
 
 See the [roadmap](docs/content/roadmap.md) and [HSM evolution plan](docs/content/hsm-evolution.md) for alternatives, acceptance gates and the preservation/rollback contract. The roadmap distinguishes tested prototypes from remaining production gates; it does not activate them in the working lab or claim HSM parity. New milestones will ship matching guides, labs and evidence.
 
@@ -125,4 +125,4 @@ The console’s **Reminders** page tracks token user-PIN and management-credenti
 
 ## Witnessed audit rehearsal
 
-The opt-in `witnessed-audit-v1` profile adds a separately held signed checkpoint service and an independent export verifier. Follow the [P3 guide](docs/content/witnessed-audit.md) for the disposable Kubernetes rehearsal, remote TLS deployment template, outage/cleanup contracts, observer checkpoints and offline administrator recovery. The first profile requires fresh audit storage. Existing-store adoption and witnessed full-platform cold recovery remain gated. The normal working lab keeps local audit mode. Host administrators remain trusted, and physical tamper protection remains a hardware assurance.
+The opt-in `witnessed-audit-v1` profile adds a separately held signed checkpoint service and an independent export verifier. Follow the [P3 guide](docs/content/witnessed-audit.md) for the disposable Kubernetes rehearsal, remote TLS deployment template, outage/cleanup contracts, observer checkpoints and offline administrator recovery. Fresh stores and explicit unpartitioned [existing-store enrollment/full recovery](docs/content/audit-adoption.md) have bounded local qualification. Recovery requires the original witness and complete independent journal. Combined P1/P2 adoption/recovery and independent remote acceptance remain gated. The normal working lab keeps local audit mode. Host administrators remain trusted, and physical tamper protection remains a hardware assurance.

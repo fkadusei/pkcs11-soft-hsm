@@ -19,12 +19,12 @@ This is a qualified subset for the documented workflows, not a claim of complete
 | Individual credential lifecycle and onboarding | Implemented and tested workflows | Staged saving/activation, expiry, rotation, revocation and trusted recovery; not native per-key permissions |
 | Personal PIN/credential reminders | Implemented, best effort | Dates only; console and optional desktop scheduling; no automatic rotation or guaranteed delivery |
 | PIN retry limit and recovery | Implemented software policy | Persistent cross-process counter; host administrators remain trusted |
-| Audit intent and completion | Implemented | SQLite durability; no external immutable witness |
+| Audit intent and completion | Implemented | Default local SQLite durability; opt-in witnessed profile below |
 | age-encrypted backup and restore | Implemented | Quiesced store copy, authenticated staging, version validation |
 | Latency, unavailability, session limits, audit outage | Simulated | Controlled failure drills, not physical failure reproduction |
 | Enforced application identity and partitions | Implemented and tested experimental P1 | Private stores, membership and registered workers have bounded functional and load/failure evidence. Working-lab adoption, remote native identity and production promotion remain planned |
 | Per-key ownership and operation ACLs | Implemented and tested experimental P2 sign-only profile | Trusted logical identities and RSA/ML-DSA signing grants have bounded functional and load/failure evidence. Broader permissions and migration remain planned |
-| Independently witnessed audit integrity | Planned · P3 | Local SQLite durability does not provide external tamper/rollback detection |
+| Independently witnessed audit integrity | Implemented and tested bounded P3 | Fresh-store protocol plus unpartitioned enrollment/recovery; local ownership simulated. Remote acceptance and production promotion remain open |
 | Exact-operation quorum and recovery domains | Planned · P4 | Defined approvers, anti-replay and recovery contracts require qualification |
 | Secure externally deployed management API | Planned · P5 | Loopback remains default; client HTTPS support is not server-deployment qualification |
 | Authenticated external cryptographic access | Planned · P5; interface open | Native gateway design or optional HTTPS crypto API; no general REST crypto service exists today |
@@ -45,7 +45,7 @@ The lab enforces policy and records operations in software. It can teach a locko
 
 ## Implementation and promotion status
 
-P1 partitions and membership, P2 sign-only permissions, complete platform recovery and the bounded P1/P2 load/failure profiles have implementations and named laboratory evidence. The default working deployment uses its existing local access model. Production promotion and migration require separate acceptance. The [fresh-store P3 audit profile](witnessed-audit.html) has bounded implementation and runtime evidence. Its promotion and P4–P7 controls retain separate qualification gates. The [roadmap](roadmap.html) links the tracked backlog and the [HSM evolution plan](hsm-evolution.html) defines its acceptance requirements.
+P1 partitions and membership, P2 sign-only permissions, complete platform recovery and the bounded P1/P2 load/failure profiles have implementations and named laboratory evidence. The default working deployment uses its existing local access model. Production promotion and migration require separate acceptance. The [P3 audit profile](witnessed-audit.html) has bounded implementation and runtime evidence. Its promotion and P4–P7 controls retain separate qualification gates. The [roadmap](roadmap.html) links the tracked backlog and the [HSM evolution plan](hsm-evolution.html) defines its acceptance requirements.
 
 
 ## P2 sign-only profile
@@ -65,4 +65,4 @@ The [FIPS readiness assessment](fips-readiness.html) records an initial FIPS 140
 
 ## Witnessed audit profile
 
-The opt-in [P3 profile](witnessed-audit.html) provides sequenced journal records, separately retained signed checkpoints, observer authorization and an independent verifier. Ten local Kubernetes groups passed, including native signing, witness outages/cleanup, restart and offline credential recovery. Go tests cover journal tampering and stale snapshot rejection. Local witness ownership is simulated. The default lab retains local audit mode. Existing-store enrollment, witnessed full-platform cold recovery and intended-environment promotion remain open.
+The opt-in [P3 profile](witnessed-audit.html) provides sequenced journal records, separately retained signed checkpoints, observer authorization and an independent verifier. Ten local Kubernetes groups passed, including native signing, witness outages/cleanup, restart and offline credential recovery. Go tests cover journal tampering and stale snapshot rejection. Local witness ownership is simulated. The default lab retains local audit mode. The [unpartitioned enrollment/recovery suite](audit-adoption.html) passed fourteen local groups. Combined P1/P2 adoption, continuous external journal custody, independent remote acceptance and intended-environment promotion remain open.

@@ -115,3 +115,9 @@ This does not qualify central membership, per-key ownership, remote authenticate
 ## P3 witness trust boundary
 
 The [witnessed-audit design and procedure](witnessed-audit.html) assume an honestly operated witness retaining its signing identity and full checkpoint state outside the HSM database owner's mutable storage. A local rehearsal shares laptop and cluster administrator trust, so its ownership separation is simulated. Hashes and signatures detect changes against retained checkpoints, while metadata truthfulness and live host memory remain within the trusted HSM-host boundary. A compromised witness signing key or rollback of every independent checkpoint defeats that witness's historical assurance. Fresh nonce-bound queries prevent replaying captured older responses as a new observation.
+
+## Witnessed adoption and recovery boundary
+
+[Existing-store enrollment](audit-adoption.html) preserves original events and labels them historical baselines. Publishing their hashes now does not prove they were witnessed before execution. Recovery requires authenticated archive contents plus a source-witnessed ciphertext-publication record, original witness identity and a complete independently retained journal through its fresh head. Missing bodies, stale history or re-encrypted substitutes are rejected. A pending target cannot start normally or silently select local audit. Extending the retained stream fences the older writer, while already admitted operations retain outcome uncertainty.
+
+Key/PIN/policy state comes from the archive point. Later audit metadata cannot reconstruct those values. All archived management access is revoked before selected replacement access is saved. Host recovery operators remain trusted. The current bounded contract excludes combined P1/P2 adoption/recovery and does not implement continuous external journal replication, independent remote custody or a gap override.
