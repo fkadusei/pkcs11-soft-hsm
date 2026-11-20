@@ -68,3 +68,10 @@ The opt-in [P3 audit profile](witnessed-audit.html) adds immutable journal recor
 ## Independent event-body custody
 
 The [continuous collector](audit-retention.html) runs outside HSM storage and pulls `/api/v1/audit/records` with current observer authority. It uses a separately pinned witness checkpoint as the fixed batch boundary, validates contiguous records, and commits their bodies and checkpoint atomically in private SQLite storage. It measures subsequent witness lag without blocking source writers. The collector has no engine, token volume or witness signing/writer material. Its loopback status/metrics service reports metadata and age-bounded readiness. Copying is asynchronous; loss of an uncollected witnessed tail remains a strict recovery failure. Local ownership separation is simulated.
+
+
+## Opt-in scanner transport
+
+A separate TLS 1.3 HTTP/1.1 listener handles [dedicated scanner reads](secure-scanner.html). Current client certificate fingerprint and a finite scoped machine credential identify a service independently of management users and token PINs. Its isolated router accepts public probe, reduced status and integrity reads. It buffers bounded responses until witnessed audit completion and rechecks authority before release. Accepted connections, handshakes, requests, native metadata output, usage groups and response sizes have explicit budgets. The public probe uses the same policy-gateway worker with a fixed read-only action.
+
+Machine authority is a versioned hashed record in existing settings storage, with staged activation, immutable IDs, generations, expiry, scope and revocation. This adds no database schema migration. Platform restore removes archived machine authority; TLS private keys and issuer custody remain external deployment inputs. The local management console and Unix socket keep their existing interfaces. Partition-scoped access, full HTTPS management/console and broader external cryptography retain separate gates.

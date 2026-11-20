@@ -74,6 +74,10 @@
       [
         "external-probe",
         "Standalone external probe"
+      ],
+      [
+        "secure-scanner",
+        "Secure scanner API"
       ]
     ]
   },

@@ -295,3 +295,30 @@ func TestPlatformExclusiveActivationRefusesConcurrentTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestPlatformColdRecoveryDoesNotReviveScannerAccess(t *testing.T) {
+	s, _, _, options := platformFixture(t)
+	fingerprint := strings.Repeat("a", 64)
+	issue, e := s.IssueScanner("snapshot-scanner", fingerprint, []string{scannerProbeScope}, 3600, true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ActivateScanner(issue.Name, issue.ID, issue.Credential); e != nil {
+		t.Fatal(e)
+	}
+	fixtureBackup(t, s, options)
+	if _, e = restorePlatform(options, fixtureInventory); e != nil {
+		t.Fatal(e)
+	}
+	recovered, e := Open(options.Target)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer recovered.DB.Close()
+	if _, _, e = recovered.authenticateScanner(issue.Credential, fingerprint); e == nil {
+		t.Fatal("archived machine credential revived")
+	}
+	if _, _, e = s.authenticateScanner(issue.Credential, fingerprint); e != nil {
+		t.Fatal("source scanner authority changed", e)
+	}
+}

@@ -24,8 +24,8 @@ const maxResponse int64 = 16 << 20
 const maxSecret int64 = 4096
 
 type Config struct {
-	URL, Credential, Token, PIN, CAFile string
-	Timeout                             time.Duration
+	URL, Credential, Token, PIN, CAFile, ClientCert, ClientKey string
+	Timeout                                                    time.Duration
 }
 
 func endpoint(raw string) (*url.URL, error) {
@@ -97,6 +97,32 @@ func probe(ctx context.Context, c Config) (Result, error) {
 			return out, errors.New("CA file could not be loaded as PEM certificates")
 		}
 		tlsConfig.RootCAs = roots
+	}
+	if (c.ClientCert == "") != (c.ClientKey == "") {
+		return out, errors.New("client certificate and private key must be supplied together")
+	}
+	if c.ClientCert != "" {
+		if target.Scheme != "https" {
+			return out, errors.New("mTLS client credentials require HTTPS")
+		}
+		key, e := privateFile(c.ClientKey)
+		if e != nil {
+			return out, e
+		}
+		file, e := os.Open(c.ClientCert)
+		if e != nil {
+			return out, errors.New("client certificate unavailable")
+		}
+		certificate, e := io.ReadAll(io.LimitReader(file, 65537))
+		file.Close()
+		if e != nil || len(certificate) > 65536 {
+			return out, errors.New("client certificate size invalid")
+		}
+		pair, e := tls.X509KeyPair(certificate, []byte(key))
+		if e != nil {
+			return out, errors.New("client certificate/private-key mismatch")
+		}
+		tlsConfig.Certificates = []tls.Certificate{pair}
 	}
 	transport := &http.Transport{Proxy: nil, TLSClientConfig: tlsConfig, DialContext: (&net.Dialer{Timeout: 10 * time.Second}).DialContext, TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: c.Timeout}
 	defer transport.CloseIdleConnections()

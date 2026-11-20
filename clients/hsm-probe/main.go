@@ -20,6 +20,8 @@ func run(args []string, in io.Reader, out, errout io.Writer) int {
 	token := f.String("token", "", "token serial for authenticated private/secret key metadata")
 	pinfile := f.String("pin-file", "", "private normal-user PIN file; requires --token")
 	ca := f.String("ca-file", "", "additional trusted CA certificates in PEM format")
+	clientCert := f.String("client-cert", "", "public mTLS client certificate")
+	clientKey := f.String("client-key", "", "private mTLS client key")
 	timeout := f.Duration("timeout", 120*time.Second, "request timeout, maximum 5m; no automatic retries")
 	asJSON := f.Bool("json", false, "emit a versioned JSON result envelope with the validated API metadata")
 	output := f.String("output", "", "write a new report file with mode 0600; refuses overwrite")
@@ -64,7 +66,7 @@ func run(args []string, in io.Reader, out, errout io.Writer) int {
 			return fail(e.Error())
 		}
 	}
-	result, e := probe(context.Background(), Config{URL: *address, Credential: secret, Token: *token, PIN: pin, CAFile: *ca, Timeout: *timeout})
+	result, e := probe(context.Background(), Config{URL: *address, Credential: secret, Token: *token, PIN: pin, CAFile: *ca, ClientCert: *clientCert, ClientKey: *clientKey, Timeout: *timeout})
 	secret = ""
 	pin = ""
 	if e != nil {

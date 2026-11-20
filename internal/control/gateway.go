@@ -107,11 +107,14 @@ func runWorkerTimeout(r p11.Request, config string, timeout time.Duration) (json
 	return runWorkerAs(r, config, timeout, nil)
 }
 func runWorkerAs(r p11.Request, config string, timeout time.Duration, principal *Principal, provision ...string) (json.RawMessage, error) {
+	return runWorkerBounded(context.Background(), r, config, timeout, principal, 0, provision...)
+}
+func runWorkerBounded(parent context.Context, r p11.Request, config string, timeout time.Duration, principal *Principal, maximum int, provision ...string) (json.RawMessage, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
-	ctx := context.Background()
+	ctx := parent
 	if timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, timeout)
@@ -136,7 +139,17 @@ func runWorkerAs(r p11.Request, config string, timeout time.Duration, principal 
 		return nil, err
 	}
 	go func() { defer in.Close(); _ = json.NewEncoder(in).Encode(r) }()
-	output, err := outputCommand(cmd)
+	var output []byte
+	if maximum > 0 {
+		capture := &scannerCapture{maximum: maximum}
+		cmd.Stdout = capture
+		if err = startCommand(cmd); err == nil {
+			err = waitCommand(cmd)
+		}
+		output = capture.body.Bytes()
+	} else {
+		output, err = outputCommand(cmd)
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, errors.New("probe worker timed out; inspect audit before retrying")

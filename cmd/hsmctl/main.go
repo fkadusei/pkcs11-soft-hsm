@@ -68,6 +68,12 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	if args[0] == "scanner" {
+		if e := scannerCommand(client, args[1:]); e != nil {
+			fatal(e)
+		}
+		return
+	}
 	if args[0] == "audit-export" {
 		if len(args) != 2 {
 			fatal(fmt.Errorf("audit-export requires a new output file"))

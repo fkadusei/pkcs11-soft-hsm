@@ -185,3 +185,8 @@ Implementation references: [SQLite consistent snapshots](https://sqlite.org/lang
 ## P2 key-policy recovery
 
 P2 archives include the logical-key registry and sign grants with the engine store. Cold recovery retains bindings, fingerprints and retirement while revoking key grants along with other archived authority. The generated deployment retains `HSM_KEY_POLICY=sign-only-v1`; a missing/mismatched setting refuses startup. Reissue credentials, membership, assignment, admission and key grants explicitly. P2 forbids token-only backup/restore; see [the P2 runbook](key-permissions.html).
+
+
+## Scanner credentials after full recovery
+
+Full-platform restore removes archived dedicated scanner authority, including pending issues and active hashes. The source store's live scanner access is unchanged by rehearsal. The recovered administrator must review and onboard new machine access and deliver current TLS deployment material independently. Current server/client TLS private keys and issuer keys are not added to the platform archive by this feature. See [scanner recovery](secure-scanner.html#rotation-expiry-revocation-and-recovery).

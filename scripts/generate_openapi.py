@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 root=Path(__file__).resolve().parents[1]
-source=(root/'internal/control/http.go').read_text()
+source=(root/'internal/control/http.go').read_text()+(root/'internal/control/scanner_identity.go').read_text()
 routes=re.findall(r's\.route\(mux,\s*"(GET|POST|PUT|DELETE) ([^"]+)",\s*"([^"]+)"',source)
 shapes={
  '/api/v1/key-policy/keys':{'token':'string','pin':'string','owner':'string','algorithm':'string','label':'string'},
@@ -128,6 +128,20 @@ spec['paths']['/api/v1/audit/records']={'get':{
  'description':'Administrator/auditor diagnostic read with current partition membership. No audit admission or cryptographic authority. Clients must independently validate every record and target checkpoint. At most 128 records; active writers may advance beyond the explicit through boundary.',
  'parameters':[{'name':name,'in':'query','required':True,'schema':{'type':'integer','minimum':0}} for name in ('after','through')],
  'responses':{'200':{'description':'Bounded untrusted transport envelope','content':{'application/json':{'schema':{'type':'object','required':['version','profile','stream','after','through','next','records'],'properties':{'version':{'const':1},'profile':{'const':'witnessed-audit-v1'},'stream':string,'after':integer,'through':integer,'next':integer,'records':{'type':'array','maxItems':128,'items':{'type':'object'}}},'additionalProperties':False}}}},'400':{'description':'Explicit bounds invalid or repeated/unknown query parameters'},'401':{'description':'Authentication required'},'403':{'description':'Current audit observer authority required'},'409':{'description':'Witnessed range unavailable'}}}}
+
+scanner_meta=obj({'id':string,'name':string,'generation':integer,'certificate_sha256':string,'scopes':arr(string),'expires_at':integer,'revoked':boolean,'state':string},('id','name','generation','certificate_sha256','scopes','expires_at','revoked','state'))
+spec['paths']['/api/v1/scanners']['get']['responses']['200']={'description':'Dedicated machine identities; no credential hashes or pending secrets.','content':{'application/json':{'schema':arr(scanner_meta)}}}
+issue=spec['paths']['/api/v1/scanners/{name}/issues']['post']
+issue['requestBody']['content']['application/json']['schema']=obj({'certificate_sha256':{'type':'string','pattern':'^[0-9a-f]{64}$'},'scopes':{'type':'array','minItems':1,'maxItems':3,'uniqueItems':True,'items':{'type':'string','enum':['probe.read','status.read','audit.integrity.read']}},'ttl_seconds':{'type':'integer','minimum':0,'maximum':2592000},'create':boolean},('certificate_sha256','scopes','create'))
+issue['responses']['201']={'description':'One-time pending scanner credential. Save privately before administrator activation.'};issue['responses'].pop('200',None)
+spec['paths']['/api/v1/scanners/{name}/activate']['post']['requestBody']['content']['application/json']['schema']=obj({'issue_id':string,'proof':{'type':'string','writeOnly':True}},('issue_id','proof'))
+scanner_spec={'openapi':'3.1.0','info':{'title':'HSM Lab read-only scanner API','version':'1.0.0','description':'Opt-in TLS 1.3 and certificate-bound opaque machine credentials. Unpartitioned witnessed-audit profile only. No console, administration, PIN inventory or cryptographic service. HTTP/1.1 with one request per connection; proxy identity headers are ignored.'},'servers':[{'url':'https://127.0.0.1:8444'}],'security':[{'scannerCertificate':[],'scannerCredential':[]}],'components':{'securitySchemes':{'scannerCertificate':{'type':'mutualTLS'},'scannerCredential':{'type':'http','scheme':'bearer'}},'schemas':{k:v for k,v in spec['components']['schemas'].items() if k.startswith('Probe')}},'paths':{}}
+for path,scope,schema in [('/api/v1/probe','probe.read',ref('ProbeReport')),('/api/v1/status','status.read',obj({'engine':string,'audit_profile':string,'crypto_profile':string,'fips_validation':string,'gateway_ready':boolean},('engine','audit_profile','crypto_profile','fips_validation','gateway_ready'))),('/api/v1/audit/integrity','audit.integrity.read',{'type':'object'})]:
+ scanner_spec['paths'][path]={'get':{'summary':'Read '+scope,'description':'Required scope: '+scope+'. Current client certificate fingerprint and finite credential lifetime are checked before and after collection. Body/query/cookie/Origin input is rejected. Responses are buffered until audit completion; failures release no metadata. Transport failures are counted separately from authenticated request audit.','responses':{'200':{'description':'Bounded public metadata','content':{'application/json':{'schema':schema}}},'400':{'description':'Machine read input contract violated'},'401':{'description':'Dedicated scanner credential/certificate invalid, expired or revoked'},'403':{'description':'Route or scope denied'},'429':{'description':'Per-identity rate or global concurrency budget exceeded'},'503':{'description':'Witness, audit, metadata or response budget unavailable'}}}}
+scanner_text=json.dumps(scanner_spec,indent=2)+'\n';scanner_target=root/'docs/scanner-openapi.json'
+if '--check' in __import__('sys').argv:
+ if not scanner_target.exists() or scanner_target.read_text()!=scanner_text:raise SystemExit('Scanner OpenAPI is stale')
+else:scanner_target.write_text(scanner_text)
 text=json.dumps(spec,indent=2)+'\n';target=root/'docs/openapi.json'
 if '--check' in __import__('sys').argv:
  if not target.exists() or target.read_text()!=text:raise SystemExit('OpenAPI route inventory is stale')

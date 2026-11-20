@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -141,6 +142,20 @@ func main() {
 		log.Fatal(reaperErr)
 	}
 	defer stopReaper()
+	var scannerConfig *control.ScannerConfig
+	if path := os.Getenv("HSM_SCANNER_CONFIG"); path != "" {
+		value, e := control.ReadScannerConfig(path)
+		if e != nil {
+			log.Fatal(e)
+		}
+		if _, e = value.TLS(); e != nil {
+			log.Fatal(e)
+		}
+		if os.Getenv("HSM_AUDIT_WITNESS_CONFIG") == "" || os.Getenv("HSM_PARTITION") != "" {
+			log.Fatal("scanner listener requires an explicit witness configuration and unpartitioned storage")
+		}
+		scannerConfig = &value
+	}
 	dir := env("HSM_DATA", "/data")
 	lock, err := control.LockData(dir)
 	if err != nil {
@@ -219,10 +234,36 @@ func main() {
 	}
 	defer gateway.Stop()
 	server := &control.Server{Store: store, Gateway: gateway, TokenDir: tokens, WebDir: env("HSM_WEB", "/opt/hsm/web"), DocsDir: env("HSM_DOCS", "/opt/hsm/docs")}
+	var scannerRuntime *control.ScannerRuntime
+	if scannerConfig != nil {
+		scannerRuntime, err = control.NewScannerRuntime(server, *scannerConfig)
+		if err != nil {
+			log.Fatal(err)
+		}
+		scannerListener, e := net.Listen("tcp", scannerConfig.Listen)
+		if e != nil {
+			log.Fatal("scanner TLS listener unavailable")
+		}
+		defer scannerRuntime.Close()
+		go func() {
+			if e := scannerRuntime.Serve(scannerListener); e != nil && e != http.ErrServerClosed {
+				log.Print("scanner TLS listener stopped")
+				_ = gateway.Stop()
+				os.Exit(1)
+			}
+		}()
+	}
 	httpServer := &http.Server{Addr: env("HSM_LISTEN", ":8080"), Handler: server.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, syscall.SIGTERM, syscall.SIGINT)
-	go func() { <-done; _ = httpServer.Close(); _ = gateway.Stop() }()
+	go func() {
+		<-done
+		if scannerRuntime != nil {
+			_ = scannerRuntime.Close()
+		}
+		_ = httpServer.Close()
+		_ = gateway.Stop()
+	}()
 	log.Print("HSM Lab ready; use individual credentials after onboarding (bootstrap is initial provisioning only)")
 	if err = httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)

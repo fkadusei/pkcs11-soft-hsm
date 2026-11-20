@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"example.com/soft-hsm/internal/p11"
@@ -65,8 +66,11 @@ func legacyDefinite(fn string) bool {
 	return false
 }
 func (s *Store) AlgorithmUsage() (UsageReport, error) {
+	return s.algorithmUsage(context.Background(), 0)
+}
+func (s *Store) algorithmUsage(ctx context.Context, maximum int) (UsageReport, error) {
 	out := UsageReport{Entries: []AlgorithmUsage{}}
-	if err := s.DB.QueryRow("SELECT COALESCE(MAX(id),0),COUNT(*),COALESCE((SELECT at FROM audit ORDER BY id LIMIT 1),''),COALESCE((SELECT at FROM audit ORDER BY id DESC LIMIT 1),'') FROM audit").Scan(&out.ThroughID, &out.Retained, &out.From, &out.To); err != nil {
+	if err := s.DB.QueryRowContext(ctx, "SELECT COALESCE(MAX(id),0),COUNT(*),COALESCE((SELECT at FROM audit ORDER BY id LIMIT 1),''),COALESCE((SELECT at FROM audit ORDER BY id DESC LIMIT 1),'') FROM audit").Scan(&out.ThroughID, &out.Retained, &out.From, &out.To); err != nil {
 		return out, err
 	}
 	placeholders := make([]string, len(usageFunctions))
@@ -75,13 +79,16 @@ func (s *Store) AlgorithmUsage() (UsageReport, error) {
 		placeholders[i] = "?"
 		args = append(args, fn)
 	}
-	rows, err := s.DB.Query("SELECT token,function,mechanism,status,rv,executed,COUNT(*),MAX(at) FROM audit WHERE id<=? AND function IN ("+strings.Join(placeholders, ",")+") GROUP BY token,function,mechanism,status,rv,executed ORDER BY token,mechanism,function", args...)
+	rows, err := s.DB.QueryContext(ctx, "SELECT token,function,mechanism,status,rv,executed,COUNT(*),MAX(at) FROM audit WHERE id<=? AND function IN ("+strings.Join(placeholders, ",")+") GROUP BY token,function,mechanism,status,rv,executed ORDER BY token,mechanism,function", args...)
 	if err != nil {
 		return out, err
 	}
 	defer rows.Close()
 	byKey := map[string]int{}
 	for rows.Next() {
+		if maximum > 0 && len(out.Entries) >= maximum {
+			return out, fmt.Errorf("scanner usage group budget exceeded")
+		}
 		var token, fn, status, at string
 		var mechanism, rv uint64
 		var executed sql.NullBool
@@ -145,6 +152,9 @@ func keyCounts(tokens []p11.DiscoveryToken) []KeyCount {
 	return out
 }
 func (s *Server) probe(w http.ResponseWriter, r *http.Request, principal Principal) {
+	s.probeLimited(w, r, principal, false)
+}
+func (s *Server) probeLimited(w http.ResponseWriter, r *http.Request, principal Principal, limited bool) {
 	var input struct {
 		Token string `json:"token"`
 		PIN   string `json:"pin"`
@@ -158,14 +168,34 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request, principal Princip
 			return
 		}
 	}
-	s.runMu.Lock()
+	if limited {
+		for !s.runMu.TryLock() {
+			select {
+			case <-r.Context().Done():
+				bad(w, 503, "scanner probe deadline exceeded")
+				return
+			case <-time.After(10 * time.Millisecond):
+			}
+		}
+	} else {
+		s.runMu.Lock()
+	}
 	defer s.runMu.Unlock()
-	usage, err := s.Store.AlgorithmUsage()
+	maximum := 0
+	if limited {
+		maximum = 5000
+	}
+	usage, err := s.Store.algorithmUsage(r.Context(), maximum)
 	if err != nil {
 		bad(w, 503, "audit history unavailable")
 		return
 	}
-	data, err := runWorkerAs(p11.Request{Action: "probe"}, "", 45*time.Second, &principal)
+	var data json.RawMessage
+	if limited {
+		data, err = runWorkerBounded(r.Context(), p11.Request{Action: "probe"}, "", 35*time.Second, &principal, 8<<20)
+	} else {
+		data, err = runWorkerAs(p11.Request{Action: "probe"}, "", 45*time.Second, &principal)
+	}
 	if err != nil {
 		bad(w, 422, err.Error())
 		return

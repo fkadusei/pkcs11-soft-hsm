@@ -42,7 +42,7 @@ Production promotion of every milestone below remains **planned**. P1 has an [ex
 | P2 · Key ownership and usage | [Experimental sign-only prototype](key-permissions.html): fresh-store logical identities, RSA/ML-DSA grants, console and [bounded load/failure evidence](p2-load-qualification.html); broader permissions remain planned | Signing permission does not imply deletion, sharing, wrapping or attribute changes; object creation/copy/import/derive/unwrap cannot escape policy |
 | P3 · Verifiable audit | [Witnessed-audit profile](witnessed-audit.html), independent verifier, ten-group fresh-store, fourteen-group unpartitioned enrollment/recovery and twenty-group continuous-custody rehearsals tested. Independent remote acceptance, combined P1/P2 recovery and working-lab adoption remain gated | Modification, omission, truncation and rollback are detected; witness outages and unresolved outcomes have tested contracts |
 | P4 · Quorum and recovery custody | Distinct approvers, exact-operation authorization and defined recovery domains | Replayed, altered, expired or self-counted approvals fail on management and native paths; recovery preserves current authority, attributes and working operations |
-| P5 · Secure external access | Opt-in authenticated external management API and separately qualified cryptographic access | Verified transport, unique identities, scoped grants, expiry/revocation, limits and audit pass positive/negative tests; loopback stays the default |
+| P5 · Secure external access | [Dedicated mTLS scanner profile](secure-scanner.html) implemented with separate qualification; broader management and cryptographic access remain planned | Verified transport, unique identities, scoped grants, expiry/revocation, limits and audit pass positive/negative tests; loopback stays the default |
 | P6 · Replication and failover | A supported replication model for keys and authority metadata | Crash, stale-replica and network-partition tests prevent split-brain and preserve policy/membership/lockout/audit continuity; measure RPO/RTO against agreed targets |
 | P7 · Target-product qualification | Versioned vendor/module/firmware/SDK profiles and production-oriented evaluation | Exact parameters, attributes, errors, concurrency, sustained load, recovery and failover work on the selected target; unsupported behavior stays visible |
 
@@ -50,7 +50,7 @@ P5 may start with a narrow read-only management surface after its identity, auth
 
 ## Secure external access is an explicit goal
 
-The authenticated `/api/v1` API is currently management and observation, not a general REST signing/encryption service. Client-side HTTPS verification does not establish a qualified external server or HTTPS console.
+The authenticated `/api/v1` API is currently management and observation, not a general REST signing/encryption service. The [dedicated scanner listener](secure-scanner.html) adds an opt-in, bounded mTLS machine-read profile. Full external management and an HTTPS console retain separate qualification gates.
 
 We plan separate tracks:
 
@@ -87,7 +87,7 @@ The GitHub issues below define scope and acceptance checks. Their open state tra
 
 | Issue | Delivery state |
 | --- | --- |
-| [P5: Qualify secure read-only access for external scanners](https://github.com/fkadusei/pkcs11-soft-hsm/issues/1) | Planning and acceptance work |
+| [P5: Qualify secure read-only access for external scanners](https://github.com/fkadusei/pkcs11-soft-hsm/issues/1) | Bounded unpartitioned mTLS profile implemented with nineteen-group local evidence; intended-environment acceptance remains separate |
 | [Add administrator MFA and identity-provider federation](https://github.com/fkadusei/pkcs11-soft-hsm/issues/2) | Planning and acceptance work |
 | [P3: Implement independently witnessed audit integrity](https://github.com/fkadusei/pkcs11-soft-hsm/issues/3) | Fresh-store and unpartitioned enrollment/recovery rehearsals tested. Remote acceptance, combined P1/P2 recovery and actual working-lab adoption remain gated |
 | [P4: Add exact-operation quorum approvals and recovery custody](https://github.com/fkadusei/pkcs11-soft-hsm/issues/4) | Planning and acceptance work |

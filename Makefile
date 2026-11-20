@@ -1,4 +1,4 @@
-.PHONY: retention-tools qualify-audit-retention qualify-audit-adoption qualify-audit audit-tools qualify-fips images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc qualify-p2-load foundation docs check test build cli external-probe reminders
+.PHONY: qualify-scanner retention-tools qualify-audit-retention qualify-audit-adoption qualify-audit audit-tools qualify-fips images deploy serve start stop status diagnose logs events resources audit probe monitor qualify qualify-pqc qualify-p2-load foundation docs check test build cli external-probe reminders
 
 images:
 	./scripts/build-images.sh
@@ -82,3 +82,6 @@ retention-tools:
 	go build -trimpath -o bin/hsm-retain ./cmd/hsm-retain
 qualify-audit-retention:
 	python3 tests/qualify_audit.py --context "$$(cat .lab/kube-context)" --retention --output outputs/audit-retention-qualification.json
+
+qualify-scanner:
+	python3 tests/qualify_audit.py --context "$$(cat .lab/kube-context)" --scanner --output outputs/scanner-qualification.json

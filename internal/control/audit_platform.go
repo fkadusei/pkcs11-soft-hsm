@@ -149,7 +149,7 @@ func revokeSnapshotAccess(s *Store) error {
 		return e
 	}
 	defer tx.Rollback()
-	for _, statement := range []string{"DELETE FROM cookie_generations", "DELETE FROM cookies", "DELETE FROM credential_issues"} {
+	for _, statement := range []string{"DELETE FROM settings WHERE name='scanner-authority-v1'", "DELETE FROM cookie_generations", "DELETE FROM cookies", "DELETE FROM credential_issues"} {
 		if _, e = tx.Exec(statement); e != nil {
 			return e
 		}

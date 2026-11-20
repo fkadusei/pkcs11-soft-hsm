@@ -241,3 +241,8 @@ Follow the commands above for the current trusted training model. Future applica
 ## Joining an opt-in P1 partition
 
 The default joining commands above retain their existing scope. In [P1 membership mode](partition-membership.html), the administrator must additionally grant explicit partition membership and assign an operating identity to its own preprovisioned endpoint. Auditors receive metadata membership only. Do not share socket mounts or assume a management credential authorizes native key use. Full recovery requires reviewed membership/assignment regrant and fresh admission; old credentials remain revoked. Kubernetes administration is trusted and is not an ordinary participant privilege.
+
+
+## Dedicated external scanner access
+
+Use [the secure scanner guide](secure-scanner.html) for the opt-in mTLS listener, certificate-bound machine credentials, narrow scopes, private staged saving, rotation/expiry/revocation, request limits and independent probe verification. The profile requires an unpartitioned witnessed store and has a separate OpenAPI. Human console credentials and token PINs keep their existing workflows. Installing the code does not enable a listener for the working lab.

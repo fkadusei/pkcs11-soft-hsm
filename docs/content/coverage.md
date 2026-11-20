@@ -26,7 +26,7 @@ This is a qualified subset for the documented workflows, not a claim of complete
 | Per-key ownership and operation ACLs | Implemented and tested experimental P2 sign-only profile | Trusted logical identities and RSA/ML-DSA signing grants have bounded functional and load/failure evidence. Broader permissions and migration remain planned |
 | Independently witnessed audit integrity | Implemented and tested bounded P3 | Fresh-store protocol plus unpartitioned enrollment/recovery; local ownership simulated. Remote acceptance and production promotion remain open |
 | Exact-operation quorum and recovery domains | Planned · P4 | Defined approvers, anti-replay and recovery contracts require qualification |
-| Secure externally deployed management API | Planned · P5 | Loopback remains default; client HTTPS support is not server-deployment qualification |
+| Secure external scanner reads | Implemented bounded P5 profile · qualification tracked separately | Dedicated mTLS listener, certificate-bound finite machine credentials, read scopes and limits; see [secure scanner](secure-scanner.html). Working-lab activation and broader external management remain gated |
 | Authenticated external cryptographic access | Planned · P5; interface open | Native gateway design or optional HTTPS crypto API; no general REST crypto service exists today |
 | Clustering and replicated failover | Planned · P6 | No qualified shared-write or failover model |
 | ML-KEM-512/768/1024 and ML-DSA-44/65/87 | Implemented and tested on Linux ARM64 | Native 3.2 KEM and legacy pure signatures; see [PQC evidence](pqc-verification.html) |

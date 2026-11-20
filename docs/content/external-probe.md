@@ -153,3 +153,8 @@ Management access now supports private saving, staged rotation, expiry and recov
 ## External client support and planned server access
 
 This client already validates an authorized HTTPS API; it does not configure the server, grant network access or qualify external exposure. The [secure external-access gate](hsm-evolution.html#secure-external-access-gate) adds planned service identity, scoped authorization, lifecycle, request limits and audit requirements. A general HTTPS signing/encryption API remains a separate design choice, outside this probe client’s contract.
+
+
+## Dedicated external scanner access
+
+Use [the secure scanner guide](secure-scanner.html) for the opt-in mTLS listener, certificate-bound machine credentials, narrow scopes, private staged saving, rotation/expiry/revocation, request limits and independent probe verification. The profile requires an unpartitioned witnessed store and has a separate OpenAPI. Human console credentials and token PINs keep their existing workflows. Installing the code does not enable a listener for the working lab.

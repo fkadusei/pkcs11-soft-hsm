@@ -19,6 +19,7 @@ import (
 )
 
 type Server struct {
+	Scanner  *ScannerRuntime
 	Store    *Store
 	Gateway  *Gateway
 	TokenDir string
@@ -196,6 +197,7 @@ func (s *Server) maintenance(work func() error) error {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	s.auditRoutes(mux)
+	s.scannerRoutes(mux)
 	mux.HandleFunc("POST /api/v1/credentials/activate", s.activate)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if !s.Gateway.Ready() || !policyReady() {

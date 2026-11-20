@@ -1,0 +1,10 @@
+{
+  "listen": "127.0.0.1:8444",
+  "allow_remote": false,
+  "certificate_file": "/run/scanner/server.crt",
+  "private_key_file": "/run/scanner/server.key",
+  "client_ca_file": "/run/scanner/ca.pem",
+  "requests_per_minute": 30,
+  "connections_per_minute": 120,
+  "max_concurrent": 2
+}

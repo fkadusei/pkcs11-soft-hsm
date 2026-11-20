@@ -131,3 +131,8 @@ The opt-in `witnessed-audit-v1` profile adds a separately held signed checkpoint
 ## Continuous audit retention
 
 `make retention-tools` builds `bin/hsm-retain`. Run it separately from an enrolled unpartitioned HSM using an individual auditor credential, pinned witness observer configuration and dedicated private custody directory. `serve`, `once`, `status` and `export` provide asynchronous verified copying, monitored lag/staleness/storage failures and strict recovery JSONL. See [the operator/developer guide](docs/content/audit-retention.md). A missing tail still blocks recovery. Installing this release does not enroll or activate a collector for the existing local-audit lab.
+
+
+## Secure read-only scanner API
+
+The opt-in [scanner profile](docs/content/secure-scanner.md) provides TLS 1.3/mTLS, dedicated certificate-bound finite machine credentials, three read scopes, bounded requests and witnessed result release. `hsmctl scanner` saves credentials before activation and manages rotation/revocation; `hsm-probe --client-cert FILE --client-key FILE` verifies scans without Kubernetes or a native module. Its separate OpenAPI is `docs/scanner-openapi.json`. The working store and listener defaults remain unchanged until explicit witnessed enrollment and scanner deployment.

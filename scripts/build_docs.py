@@ -47,6 +47,8 @@ def build(out):
     shutil.copytree(ROOT/'docs/assets',out/'assets',dirs_exist_ok=True)
     api=ROOT/'docs/openapi.json'
     if api.exists():shutil.copyfile(api,out/'assets/openapi.json')
+    scanner_api=ROOT/'docs/scanner-openapi.json'
+    if scanner_api.exists():shutil.copyfile(scanner_api,out/'assets/scanner-openapi.json')
     evidence=ROOT/'docs/evidence/latest.json'
     if evidence.exists():shutil.copyfile(evidence,out/'assets/qualification.json')
     validate(out)
