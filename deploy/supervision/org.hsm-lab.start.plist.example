@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>org.hsm-lab.start</string>
+<key>ProgramArguments</key><array><string>__REPO__/scripts/labctl</string><string>boot</string><string>--context</string><string>__CONTEXT__</string><string>--wait-seconds</string><string>300</string></array>
+<key>WorkingDirectory</key><string>__REPO__</string>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><false/>
+<key>ProcessType</key><string>Background</string>
+</dict></plist>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Startup supervision &amp; preflight · HSM Lab</title><meta name="description" content="Check activation readiness without changing the store, and supervise existing witness/collector dependencies with safe reboot/start/stop ordering."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a><a href="secure-scanner.html">Secure scanner API</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="supervision-preflight.html" aria-current="page">Startup supervision &amp; preflight</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="activation-plan.html">Working-lab activation plan</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="witnessed-audit.html">Witnessed audit integrity</a><a href="audit-adoption.html">Audit enrollment &amp; full recovery</a><a href="audit-retention.html">Continuous audit retention</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="fips-readiness.html">FIPS readiness &amp; target levels</a><a href="fips-ec-provider.html">Native EC provider qualification</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Operator Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Operator Guide</span><h1>Startup supervision &amp; preflight</h1><p>Check activation readiness without changing the store, and supervise existing witness/collector dependencies with safe reboot/start/stop ordering.</p></header><p><span class="status implemented">IMPLEMENTED AND TESTED · OPT-IN LOCAL SUPERVISION</span></p>
+<h2 id="contract-and-preservation-boundary">Contract and preservation boundary<a class="headerlink" href="#contract-and-preservation-boundary" title="Permanent link">&para;</a></h2>
+<p><code>labctl preflight</code> reads deployment/storage/image metadata, current credential access and configured dependency evidence. It does not start/stop workloads, create a cluster, enroll a store, rotate credentials/PINs, edit policy, initialize a token or open the age recovery identity. A requested output is a new private metadata report. Authenticated source GETs retain their ordinary metadata audit, and fresh witness queries sign a nonce-bound observation; those observations may advance metadata history without changing source authority or keys.</p>
+<p>The working lab keeps its existing local-audit mode and disabled scanner listener. No supervision profile, login agent or new witness/collector identity is installed automatically. Enrolling/activating the real store still follows the <a href="activation-plan.html">reviewed activation plan</a>. A configured dependency profile is not authorization to perform enrollment.</p>
+<h2 id="three-separate-readiness-gates">Three separate readiness gates<a class="headerlink" href="#three-separate-readiness-gates" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>preflight<span class="w"> </span>--stage<span class="w"> </span>startup<span class="w"> </span>--json
+./scripts/labctl<span class="w"> </span>preflight<span class="w"> </span>--stage<span class="w"> </span>activation<span class="w"> </span>--json
+./scripts/labctl<span class="w"> </span>preflight<span class="w"> </span>--stage<span class="w"> </span>operations<span class="w"> </span>--json
+</code></pre></div>
+
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ready_for_startup</code></td>
+<td>Existing cluster, original Bound storage and required image caches are available. Witnessed mode additionally needs its explicit profile and verified pinned witness.</td>
+</tr>
+<tr>
+<td><code>ready_for_enrollment</code></td>
+<td>Current source is local/unpartitioned, idle and healthy; staging has a fresh signed witness genesis, finite auditor access, matching ciphertext/custody metadata and explicit owner custody review. This is an observation, never an enrollment action.</td>
+</tr>
+<tr>
+<td><code>ready_for_operations</code></td>
+<td>Current source/credentials are healthy. A witnessed profile additionally needs current source-prefix proof, a live owned collector and healthy recent custody within its configured lag budget.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The process exit code follows the selected stage; default is <code>activation</code>. A ready local lab can therefore pass startup/operations while activation exits nonzero because no dependency profile/custody acceptance exists. JSON names each blocked check. Reports omit usernames, token selectors, credential values and private paths. Missing image reports include only node/image references needed for correction.</p>
+<p>Save a report without overwriting an old one:</p>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>preflight<span class="w"> </span>--stage<span class="w"> </span>activation<span class="w"> </span>--json<span class="w"> </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PREFLIGHT_REPORT</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>The report is mode <code>0600</code>. It is a dated observation, not an approval token. Recheck immediately before maintenance. Recovery-material checks compare ciphertext against its private receipt and inspect identity-file presence/permissions; they do not decrypt it or prove off-device custody. Actual recovery remains a separate rehearsal.</p>
+<h2 id="catch-unloaded-images-before-maintenance">Catch unloaded images before maintenance<a class="headerlink" href="#catch-unloaded-images-before-maintenance" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>preflight<span class="w"> </span>--stage<span class="w"> </span>startup<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--helper-image<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PINNED_SERVER_IMAGE</span><span class="s2">&quot;</span><span class="w"> </span>--json
+</code></pre></div>
+
+<p>Required deployment/init-container images and additional helper images must be present on every Ready local node. On kind, the checker validates the node's cluster label and reads containerd image names with <code>ctr images list</code>; kubelet image metadata may be absent. It does not pull/import/tag an image, execute engine code or start Docker. On Docker Desktop, unavailable image-cache evidence blocks readiness rather than assuming success.</p>
+<p>The <a href="platform-recovery.html">platform backup wrapper</a> now invokes this cache check before stopping the source, and restore checks its selected image before creating new storage. An unloaded or unverifiable image fails before scale-down. Load the reviewed image deliberately, then re-run preflight. This prevents the pinned-helper alias error encountered during earlier preparation.</p>
+<h2 id="explicit-supervision-profile">Explicit supervision profile<a class="headerlink" href="#explicit-supervision-profile" title="Permanent link">&para;</a></h2>
+<p>Copy <code>deploy/supervision/profile.example.json</code> into an owner-only directory and set the file mode <code>0600</code>. Replace all placeholders with reviewed values. The profile binds the context/namespace and both original PVC UIDs; it also names an independently delivered witness stream/public pin, private observer configuration, collector configuration/dedicated custody path and local health ports. It supports the existing local kind/Docker Desktop single-writer layout.</p>
+<p>The observer configuration must use <code>https://127.0.0.1:WITNESS_LOCAL_PORT</code>, include that IP in its trusted server certificate and reference the original observer credential. The collector uses the selected <code>http://127.0.0.1:WEBSITE_PORT</code> with explicit loopback allowance and the same observer configuration. Its source identity must be an active <strong>finite auditor</strong>, not a human administrator. Store writer/signing credentials remain under their original HSM/witness custody rules.</p>
+<p>The profile contains references and public pins, not secret values. Never use the source PVC as witness storage. Keep collector bodies/configuration outside HSM mounts. <code>custody.reviewed</code> and <code>off_device_confirmed</code> are operator attestations, not automated transfer or proof of remote ownership. False/missing custody acceptance blocks enrollment readiness. Local same-laptop ownership remains simulated.</p>
+<p>Inspect a draft without saving it as startup configuration:</p>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>preflight<span class="w"> </span>--profile<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$SUPERVISION_PROFILE</span><span class="s2">&quot;</span><span class="w"> </span>--stage<span class="w"> </span>activation<span class="w"> </span>--json
+</code></pre></div>
+
+<p>Only after the source is explicitly enrolled and its deployment has the original <code>HSM_AUDIT_WITNESS_CONFIG</code>, select the profile for startup:</p>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>configure-supervision<span class="w"> </span>--profile<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$SUPERVISION_PROFILE</span><span class="s2">&quot;</span><span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_CONTEXT</span><span class="s2">&quot;</span>
+./scripts/labctl<span class="w"> </span>start<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_CONTEXT</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Configuration saves only a private context-bound reference/digest. It performs no deployment or source-authority change. A saved profile edit fails visibly; review and explicitly configure the new digest. Changing a running supervisor's profile requires stopping its owned connections first. Startup refuses to use a witnessed profile to silently convert a local store.</p>
+<p>Build the check/runtime tools before use:</p>
+<div class="codehilite"><pre><span></span><code>make<span class="w"> </span>audit-tools<span class="w"> </span>retention-tools
+</code></pre></div>
+
+<p>The verifier's <code>hsm-audit --head --witness-config FILE</code> authenticates a fresh pinned checkpoint without reading an export or saving state. <code>hsm-retain check --config FILE</code> verifies finite auditor access, the independently pinned head and a matching source prefix without opening/creating its database. The explicit <code>--unbound-source</code> staging check validates access and witness before enrollment and reports prefix verification pending; it is not an operations gate.</p>
+<h2 id="startup-recovery-and-shutdown-ordering">Startup, recovery and shutdown ordering<a class="headerlink" href="#startup-recovery-and-shutdown-ordering" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>start</code> resumes only the selected existing local cluster. It never creates/replaces missing cluster storage.</li>
+<li>Source PVC/image identity checks run before source scaling. An occupied unmanaged website port is refused before workload changes.</li>
+<li>A configured witness's original PVC and images are checked. Only its existing deployment can scale to one. Fresh pinned TLS verification must succeed before the HSM is started.</li>
+<li>The owned supervisor keeps the website and witness loopback tunnels connected. It starts its collector only after the source API is available.</li>
+<li>Unexpected owned collector/tunnel exits are restarted using live child-process objects. Cached PIDs never authorize killing an unrelated process. Witness/profile/storage changes degrade readiness or stop supervision without resetting policy or rebinding identity.</li>
+<li><code>start</code> succeeds only after the configured witness/collector supervision is ready. Repeated start retains one owner. <code>status</code> rejects stale dependency observations or a dead/foreign owner.</li>
+</ol>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>status<span class="w"> </span>--json
+./scripts/labctl<span class="w"> </span>stop
+./scripts/labctl<span class="w"> </span>start
+</code></pre></div>
+
+<p>Stop terminates only owned collector/tunnel children and scales the source to zero. It retains both PVCs and leaves witness durable state running. <code>--website-only</code> stops owned connections/dependency children while leaving the source workload in place. A later explicit start recreates those connections. Logs are private in the selected state directory: supervisor, website port-forward, witness-forward and collector logs. No failure exercise or credential is reset automatically.</p>
+<p>Collector copying remains asynchronous. Supervisor readiness is an operator gate; it is <strong>not a new native admission barrier or zero-loss replication policy</strong>. A shutdown can leave final source events ahead of retained bodies until restart/catch-up. Witness outages still enforce the existing critical-operation denial, and missing-tail recovery still fails. Preserve both source and external evidence and inspect uncertain outcomes before retrying mutations.</p>
+<h2 id="rebootlogin-integration-opt-in">Reboot/login integration — opt in<a class="headerlink" href="#rebootlogin-integration-opt-in" title="Permanent link">&para;</a></h2>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>boot<span class="w"> </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>--wait-seconds<span class="w"> </span><span class="m">300</span>
+</code></pre></div>
+
+<p><code>boot</code> waits for Docker, then runs the same safe start path against existing resources. If Docker does not become available, it exits without creating/scaling workloads. It does not launch Docker Desktop, rebuild/import images, issue credentials or reset a cluster. The private-cluster qualification tests this command from stopped services; it does not reboot your laptop or install an OS agent.</p>
+<p>Reviewed templates are provided at <code>deploy/supervision/hsm-lab-start.service.example</code> (systemd user service) and <code>deploy/supervision/org.hsm-lab.start.plist.example</code> (macOS login agent). Replace <code>__REPO__</code>/<code>__CONTEXT__</code>, inspect file ownership/environment and install only through your chosen user service manager. They run an explicit one-shot boot action, not a perpetual restart loop that would undo an intentional stop. Automatic OS installation and intended-environment login verification are outside this change. The working laptop receives no new boot agent merely by updating the code.</p>
+<h2 id="failure-diagnosis-and-recovery">Failure diagnosis and recovery<a class="headerlink" href="#failure-diagnosis-and-recovery" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image missing/cache unknown</td>
+<td>Preload the reviewed tag/digest on eligible nodes; repeat preflight before maintenance</td>
+</tr>
+<tr>
+<td>Source/witness PVC UID differs</td>
+<td>Stop and investigate original storage; never recreate or accept the new UID silently</td>
+</tr>
+<tr>
+<td>Witness wrong pin, unavailable or non-genesis for enrollment</td>
+<td>Restore the original endpoint/identity or stage a genuinely fresh reviewed stream for first enrollment; never reset an enrolled stream</td>
+</tr>
+<tr>
+<td>Collector authentication expired/revoked</td>
+<td>Use the existing staged credential lifecycle; update the private reference; supervision does not rotate it</td>
+</tr>
+<tr>
+<td>Collector process exited</td>
+<td>Owned supervision restarts it, verifies retained continuity and reports health; a foreign occupied health port is refused</td>
+</tr>
+<tr>
+<td>Dependency profile changed/unreadable</td>
+<td>Stop owned connections, review the profile and explicitly configure/restart; no fallback/retargeting</td>
+</tr>
+<tr>
+<td>Cached state says ready but owner is dead/stale</td>
+<td>Treat readiness as false; inspect the process supervisor and private logs</td>
+</tr>
+<tr>
+<td>Missing backup/key metadata or custody acknowledgement</td>
+<td>Finish the preparation/custody review; do not mistake permissions checks for decryption proof</td>
+</tr>
+</tbody>
+</table></div>
+<p>A signature-verified witness head proves checkpoint consistency, not independent administrative ownership. The preflight cannot establish actual firewall/CNI enforcement, remote custody, OS notification delivery or physical assurance. Those acceptance items remain explicit in the activation plan.</p>
+<h2 id="qualification-and-cleanup">Qualification and cleanup<a class="headerlink" href="#qualification-and-cleanup" title="Permanent link">&para;</a></h2>
+<p>Use the <a href="witnessed-audit.html#run-the-disposable-kubernetes-rehearsal">private-context audit rehearsal</a> and run before its cluster cleanup:</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$AUDIT_PRIVATE</span><span class="s2">/kubeconfig&quot;</span><span class="w"> </span>python3<span class="w"> </span>tests/qualify_audit.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span><span class="s2">&quot;kind-</span><span class="nv">$AUDIT_CLUSTER</span><span class="s2">&quot;</span><span class="w"> </span>--hsm-image<span class="w"> </span>hsm-lab/server:audit<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--client-image<span class="w"> </span>hsm-lab/client:audit<span class="w"> </span>--witness-image<span class="w"> </span>hsm-lab/witness:audit<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--supervision<span class="w"> </span>--output<span class="w"> </span>outputs/supervision-qualification.json
+</code></pre></div>
+
+<p>The variant uses isolated lifecycle state/namespace/binary references and synthetic credentials. It tests preflight non-mutation, witness-first ordering, idempotent start, missing images, actual owned-child crash recovery, outage degradation/recovery, safe stop and boot, original PVC/stream continuity and protected native-key operation. It removes its namespace, private host children and temporary credentials. Delete only the cluster created by the rehearsal procedure. No working-lab witness/collector or boot-agent configuration is installed.</p>
+<p>The <a href="assets/supervision-qualification.json">local ARM64 receipt</a> records <strong>16 passing acceptance groups</strong>, selected source/image fingerprints and namespace/private-cluster/context cleanup. The <a href="assets/working-preflight-qualification.json">working-lab read-only receipt</a> records startup readiness, blocked unconfigured enrollment, missing-image rejection, unchanged metadata/profile references and verified existing protected-key operation. CI repeats the disposable suite on AMD64 with its own exact-commit receipt. No working profile or boot agent was installed. Host tests additionally cover wrong profiles/PVCs, no fallback on edited configuration, unavailable Docker, ciphertext-only metadata checks, process ownership and unloaded-image refusal before backup scale-down.</p><nav class="pager" aria-label="Page navigation"><a href="lifecycle.html"><small>Previous</small><b>Start, stop &amp; status</b></a><a class="next" href="provisioning.html"><small>Next</small><b>Tokens, roles &amp; PINs</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#contract-and-preservation-boundary">Contract and preservation boundary</a></li>
+<li><a href="#three-separate-readiness-gates">Three separate readiness gates</a></li>
+<li><a href="#catch-unloaded-images-before-maintenance">Catch unloaded images before maintenance</a></li>
+<li><a href="#explicit-supervision-profile">Explicit supervision profile</a></li>
+<li><a href="#startup-recovery-and-shutdown-ordering">Startup, recovery and shutdown ordering</a></li>
+<li><a href="#rebootlogin-integration-opt-in">Reboot/login integration — opt in</a></li>
+<li><a href="#failure-diagnosis-and-recovery">Failure diagnosis and recovery</a></li>
+<li><a href="#qualification-and-cleanup">Qualification and cleanup</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

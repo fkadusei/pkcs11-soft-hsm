@@ -15,17 +15,26 @@ import subprocess
 import sys
 import tempfile
 import threading
+import types
 import time
 import urllib.error
 import urllib.request
 import uuid
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import operations
+
 ROOT = Path(__file__).resolve().parents[1]
-STATE = ROOT / '.lab'
+STATE = Path(os.environ.get('HSM_LAB_STATE_DIR',str(ROOT/'.lab')))
+BIN = Path(os.environ.get('HSM_LAB_BIN_DIR',str(ROOT/'bin')))
+if not STATE.is_absolute() or not BIN.is_absolute():raise RuntimeError('state and binary overrides must be absolute')
 CONTROL = STATE / 'controller.json'
 FORWARD = STATE / 'forward.json'
-NAMESPACE = 'hsm-lab'
+NAMESPACE = os.environ.get('HSM_LAB_NAMESPACE','hsm-lab')
+if not re.fullmatch('[a-z0-9][a-z0-9-]{0,62}',NAMESPACE):raise RuntimeError('invalid lifecycle namespace')
 DEPLOYMENT = 'hsm-lab'
+
+def operations_host():return types.SimpleNamespace(**globals())
 
 class LabError(Exception):
     pass
@@ -256,6 +265,20 @@ def snapshot(ctx, port, detail=True):
         elif app.get('maintenance') or not app.get('gateway_ready') or app.get('faults', {}).get('unavailable') or app.get('faults', {}).get('audit_unavailable'):
             result['state'] = 'degraded'
             result['issues'].append('Maintenance or an application failure exercise is active; controls were not reset automatically.')
+    try:
+        profile,digest,_=operations.selected_profile(types.SimpleNamespace(profile=None),operations_host(),ctx)
+        if profile:
+            dependency=read_json(STATE/'dependency-state.json')
+            checked=dt.datetime.fromisoformat(dependency.get('checked_at',''))
+            age=(dt.datetime.now(dt.timezone.utc)-checked).total_seconds()
+            verified=owned(record) and dependency.get('owner')==record.get('owner') and dependency.get('profile_sha256')==digest and dependency.get('ready') is True and 0<=age<=30
+            result['dependencies']={'ready':bool(verified),'code':dependency.get('code','not_observed')}
+            if not verified and result['state']=='ready':result['state']='degraded';result['issues'].append('Configured witness/collector supervision is not freshly ready; inspect preflight and dependency logs.')
+        elif (result.get('application') or {}).get('audit_profile')=='witnessed-audit-v1':
+            result['state']='degraded';result['issues'].append('Witnessed mode needs an explicit dependency supervision profile.')
+    except (operations.OperationsError,OSError,ValueError,TypeError):
+        if result['state']=='ready':result['state']='degraded'
+        result['issues'].append('Dependency profile/state is unreadable or stale; no fallback was selected.')
     if result['state'] == 'ready' and not result['storage_bound']:
         result['state'] = 'degraded'
     if result['state'] == 'ready' and not result['docker_ready']:
@@ -306,7 +329,7 @@ def stop_owned(record):
     if not owned(record):
         return False
     os.kill(record['pid'], signal.SIGTERM)
-    end = time.monotonic() + 10
+    end = time.monotonic() + (60 if record.get('profile_sha256') else 10)
     while time.monotonic() < end and owned(record):
         time.sleep(.1)
     if owned(record):
@@ -320,7 +343,31 @@ def start(args):
         port = local_port(record, args.port)
         if owned(record) and (record.get('context') != ctx or record.get('port') != port):
             raise LabError('A supervisor is running with another context/port. Stop that instance before changing targets.')
+        if not owned(record) and port_busy(port):raise LabError('Port is occupied by an unmanaged listener; startup refused before workload changes.')
         ensure_cluster(ctx)
+        profile,digest,profile_path=operations.selected_profile(args,operations_host(),ctx)
+        preliminary=operations.preflight(operations_host(),ctx,port,profile,helper_images=getattr(args,'helper_image',()),startup_only=True)
+        if not all(any(c['check']==name and c['status']=='pass' for c in preliminary['checks']) for name in ('source_storage','source_images')) or not profile and not preliminary['ready_for_startup']:
+            raise LabError('Startup preflight blocked; run labctl preflight --json. No workload was scaled.')
+        if owned(record) and record.get('profile_sha256')!=digest:raise LabError('Stop the owned supervisor before changing its dependency profile.')
+        if profile:
+            if preliminary.get('deployed_profile')!='witnessed-audit-v1':raise LabError('Supervision cannot enroll a local store; review activation separately.')
+            operations.collector_settings(profile,operations_host(),port)
+            operations.startup_witness(operations_host(),ctx,profile)
+            # The temporary check tunnel is owned by this start call, never adopted by PID.
+            if port_busy(profile['witness']['local_port']):
+                if not owned(record):raise LabError('Unmanaged witness listener; startup refused.')
+                operations.witness_head(operations_host(),profile)
+            else:
+                with subprocess.Popen(['kubectl','--context',ctx,'-n',profile['witness']['namespace'],'port-forward','--address','127.0.0.1','deployment/'+profile['witness']['deployment'],str(profile['witness']['local_port'])+':'+str(profile['witness']['remote_port'])],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as tunnel:
+                    try:
+                        deadline=time.monotonic()+20
+                        while True:
+                            try:operations.witness_head(operations_host(),profile);break
+                            except operations.OperationsError:
+                                if time.monotonic()>=deadline:raise
+                                time.sleep(.3)
+                    finally:terminate_child(tunnel)
         rc, _, error = run(ns(ctx, 'get', 'deployment', DEPLOYMENT))
         if rc:
             raise LabError('The lab is not installed. Run make images and make deploy first; startup does not initialize or replace key storage.')
@@ -339,12 +386,12 @@ def start(args):
                 os.replace(log, STATE / 'supervisor.previous.log')
             with open(log, 'a') as output:
                 os.chmod(log, 0o600)
-                process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '_supervise', '--context', ctx, '--port', str(port), '--owner', marker], stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
-            record = {'pid': process.pid, 'owner': marker, 'context': ctx, 'port': port}
+                process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '_supervise', '--context', ctx, '--port', str(port), '--owner', marker]+(['--profile',profile_path,'--profile-sha',digest] if profile else []), stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
+            record = {'pid': process.pid, 'owner': marker, 'context': ctx, 'port': port,'profile_sha256':digest}
             write_json(CONTROL, record)
         end = time.monotonic() + 30
         while time.monotonic() < end:
-            if health(port):
+            if health(port) and (not profile or (read_json(STATE/'dependency-state.json').get('owner')==record.get('owner') and read_json(STATE/'dependency-state.json').get('ready') is True)):
                 (STATE / 'kube-context').write_text(ctx + '\n')
                 print(f'Lab started: http://localhost:{port}/\nGuides: http://localhost:{port}/docs/\nContext: {ctx}; namespace: {NAMESPACE}\nWebsite supervisor runs independently of this terminal. Keys and configuration are preserved.')
                 return
@@ -352,7 +399,7 @@ def start(args):
                 break
             time.sleep(.5)
         stop_owned(record)
-        raise LabError('Website connection did not become ready. Workload/storage retained. Inspect .lab/supervisor.log and run make diagnose.')
+        raise LabError('Website or configured dependencies did not become ready. Workload/storage retained. Inspect .lab/supervisor.log and run make diagnose.')
 
 def stop(args):
     with lock():
@@ -386,6 +433,11 @@ def supervisor(args):
     child_log = None
     previous_uid = None
     waiting = False
+    dependencies=None
+    if getattr(args,'profile',None):
+        profile,digest,path=operations.selected_profile(args,operations_host(),args.context)
+        if digest!=args.profile_sha:raise LabError('Supervision profile changed before startup.')
+        dependencies=operations.Children(operations_host(),args.context,profile,digest,path,args.owner,args.port)
     try:
         event('supervisor_started', context=args.context, port=args.port)
         # Parent records ownership after spawning this detached process.
@@ -394,6 +446,10 @@ def supervisor(args):
             record = read_json(CONTROL)
             if record.get('owner') != args.owner or record.get('pid') != os.getpid():
                 break
+            if dependencies:
+                try:dependencies.tick()
+                except operations.OperationsError:
+                    event('dependency_supervision_stopped',reason='profile_changed_or_unreadable');break
             rc, output, error = run(ns(args.context, 'get', 'pods', '-l', 'app=hsm-lab', '-o', 'json'), 12)
             uid = None
             if rc == 0:
@@ -422,6 +478,7 @@ def supervisor(args):
                 waiting = True
             stop_event.wait(3)
     finally:
+        if dependencies:dependencies.stop()
         if child:
             terminate_child(child)
         if child_log:
@@ -605,7 +662,7 @@ def reminders(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', choices=['reminders', 'configure', 'start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor', '_supervise'], metavar='{reminders,configure,start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
+    p.add_argument('command', choices=['reminders', 'configure', 'start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor','preflight','configure-supervision','boot', '_supervise'], metavar='{reminders,configure,start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
     p.add_argument('--context')
     p.add_argument('--port', type=int)
     p.add_argument('--json', action='store_true')
@@ -620,6 +677,12 @@ def main(argv=None):
     p.add_argument('--previous', action='store_true')
     p.add_argument('--interval', type=float, default=5)
     p.add_argument('--count', type=int, default=0, help='monitor samples; zero means until Ctrl-C')
+    p.add_argument('--wait-seconds',type=int,default=300,help='boot only: wait for Docker without creating or replacing a cluster')
+    p.add_argument('--stage',choices=['startup','activation','operations'],default='activation',help='preflight exit-status readiness gate')
+    p.add_argument('--profile',help='private context-bound dependency profile; never enrolls a store')
+    p.add_argument('--profile-sha',help=argparse.SUPPRESS)
+    p.add_argument('--helper-image',action='append',default=[],help='preflight image-cache check before maintenance')
+    p.add_argument('--output',help='new private metadata report path')
     p.add_argument('--owner', help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     if args.port is not None and not 1024 <= args.port <= 65535:
@@ -631,10 +694,32 @@ def main(argv=None):
             if not args.owner or not args.context or args.port is None:
                 p.error('supervisor requires explicit ownership/context/port')
             supervisor(args)
+        elif args.command=='preflight':
+            ctx=context(args.context);port=local_port(read_json(CONTROL),args.port)
+            profile,_,_=operations.selected_profile(args,operations_host(),ctx)
+            result=operations.preflight(operations_host(),ctx,port,profile,args.helper_image)
+            if args.output:
+                path=Path(args.output).expanduser().absolute()
+                fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+                with os.fdopen(fd,'w') as f:json.dump(result,f,indent=2);f.flush();os.fsync(f.fileno())
+                parent=os.open(path.parent,os.O_RDONLY);os.fsync(parent);os.close(parent)
+            print(json.dumps(result,indent=2));return 0 if result[{'startup':'ready_for_startup','activation':'ready_for_enrollment','operations':'ready_for_operations'}[args.stage]] else 1
+        elif args.command=='configure-supervision':
+            if not args.profile:raise LabError('configure-supervision requires a private --profile file')
+            ctx=context(args.context);profile,digest,path=operations.selected_profile(args,operations_host(),ctx)
+            write_json(STATE/'supervision-profile.json',{'version':1,'context':ctx,'profile_file':path,'profile_sha256':digest})
+            print('Supervision profile reference saved; no services or source authority were changed.')
         elif args.command == 'reminders':
             return reminders(args)
         elif args.command == 'configure':
             return configure_management(args)
+        elif args.command=='boot':
+            if args.wait_seconds<1 or args.wait_seconds>1800:raise LabError('boot wait must be 1..1800 seconds')
+            deadline=time.monotonic()+args.wait_seconds
+            while run(['docker','info','--format','{{.OSType}}'],5)[0]:
+                if time.monotonic()>=deadline:raise LabError('Docker did not become ready; no workload/storage was changed')
+                time.sleep(2)
+            start(args)
         elif args.command == 'start':
             start(args)
         elif args.command == 'stop':
@@ -664,7 +749,7 @@ def main(argv=None):
         else:
             return observe(args)
         return 0
-    except LabError as error:
+    except (LabError,operations.OperationsError) as error:
         print('HSM Lab: ' + str(error), file=sys.stderr)
         return 1
     except KeyboardInterrupt:

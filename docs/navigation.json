@@ -93,6 +93,10 @@
         "Start, stop & status"
       ],
       [
+        "supervision-preflight",
+        "Startup supervision & preflight"
+      ],
+      [
         "provisioning",
         "Tokens, roles & PINs"
       ],

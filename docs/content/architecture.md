@@ -75,3 +75,10 @@ The [continuous collector](audit-retention.html) runs outside HSM storage and pu
 A separate TLS 1.3 HTTP/1.1 listener handles [dedicated scanner reads](secure-scanner.html). Current client certificate fingerprint and a finite scoped machine credential identify a service independently of management users and token PINs. Its isolated router accepts public probe, reduced status and integrity reads. It buffers bounded responses until witnessed audit completion and rechecks authority before release. Accepted connections, handshakes, requests, native metadata output, usage groups and response sizes have explicit budgets. The public probe uses the same policy-gateway worker with a fixed read-only action.
 
 Machine authority is a versioned hashed record in existing settings storage, with staged activation, immutable IDs, generations, expiry, scope and revocation. This adds no database schema migration. Platform restore removes archived machine authority; TLS private keys and issuer custody remain external deployment inputs. The local management console and Unix socket keep their existing interfaces. Partition-scoped access, full HTTPS management/console and broader external cryptography retain separate gates.
+
+
+## Local lifecycle control plane
+
+The [optional lifecycle supervisor](supervision-preflight.html) binds a private profile to its context, original source/witness PVCs, witness public pin and collector references. It reads image-cache metadata before source scaling, resumes only existing resources, verifies a fresh pinned witness head, and owns its loopback tunnels/collector child processes. Edited profiles stop rather than silently retarget. A live owned process and current health are required; cached readiness alone is insufficient.
+
+The standalone preflight starts no process/service and performs no enrollment or authority/PIN change. Its authenticated metadata reads retain normal audit; recovery material is checked by ciphertext digest and permissions without opening the age identity. Supervision readiness does not change the asynchronous retention or native witness-admission contracts.

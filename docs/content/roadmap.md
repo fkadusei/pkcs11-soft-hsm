@@ -103,3 +103,8 @@ The GitHub issues below define scope and acceptance checks. Their open state tra
 ## Working-lab adoption preparation
 
 The [reviewable activation plan](activation-plan.html) now has a fresh encrypted working-store backup and isolated recovery evidence. The source retains local audit mode, its existing keys/PINs/authority and disabled scanner listener. Actual enrollment, dependency ownership, off-device custody, final maintenance boundary and endpoint admission remain separate actions. A witnessed full restore against the live witness fences the older source and must be treated as deliberate recovery/cutover.
+
+
+## Supervision and activation readiness
+
+[Startup supervision and preflight](supervision-preflight.html) add non-activating startup/enrollment/operation gates, image availability checks before maintenance, explicit pinned dependency profiles, owned witness/collector child recovery and opt-in boot templates. Local/default source activation remains unchanged. Host-login installation, off-device custody and intended-environment ownership/network acceptance remain separate actions.

@@ -137,3 +137,10 @@ The [scanner profile](secure-scanner.html) requires a trusted TLS 1.3 client cer
 The router denies all other routes, mutations, body/query input and browser cookie/origin input. Private inventory is not enabled by possession of a PIN. Connection/request/concurrency and output budgets constrain the declared profile; this is not Internet denial-of-service or hostile-host isolation qualification. Transport and TLS rejections are bounded pre-admission counters; authenticated HTTP requests retain attributed intent/completion without raw inputs. Witness or completion failure withholds results. An already admitted metadata read may execute even when its result is later denied.
 
 The service owner controls certificate/CA provisioning and coordinated server trust rotation. Dedicated leaf binding and identity revocation do not implement federation, automatic CA/CRL lifecycle or external secret-vault custody. Full cold restore must not revive archived service access. Local cluster/host administration remains trusted and deployment ownership/network controls need intended-environment acceptance.
+
+
+## Supervision profile and preflight trust
+
+Lifecycle profiles are owner-only, context-bound local inputs, not remote commands. Original PVC UIDs, independently selected witness identity and immutable profile digest prevent accidental storage replacement or silent retargeting. Only live parent-owned child objects authorize restart/termination. Stale PID metadata or an occupied unmanaged port does not authorize process adoption or killing. Image-cache uncertainty blocks source maintenance.
+
+Preflight does not read token PINs, decrypt recovery identities, enroll a store or claim remote custody/physical assurance. Metadata reads can advance source audit. A source-prefix check and fresh witness signature establish the declared observation, while human custody flags remain attestations. The owned collector must be live and currently healthy for operations readiness; its saved health file is not liveness. Native admission remains the existing witness/policy boundary, and asynchronous retention can still lose an uncollected tail.

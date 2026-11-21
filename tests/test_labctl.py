@@ -106,3 +106,20 @@ class LifecycleTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class DependencyStartupSafetyTests(unittest.TestCase):
+    def args(self):return argparse.Namespace(context='kind-selected',port=8084,profile=None,helper_image=[])
+    def test_missing_image_preflight_cannot_scale_source(self):
+        blocked={'ready_for_startup':False,'deployed_profile':'local','checks':[{'check':'source_storage','status':'pass'},{'check':'source_images','status':'blocked'}]}
+        with patch.object(lab,'lock',return_value=nullcontext()),patch.object(lab,'context',return_value='kind-selected'),patch.object(lab,'read_json',return_value={}),patch.object(lab,'owned',return_value=False),patch.object(lab,'port_busy',return_value=False),patch.object(lab,'ensure_cluster'),patch.object(lab.operations,'selected_profile',return_value=(None,None,None)),patch.object(lab.operations,'preflight',return_value=blocked),patch.object(lab,'run') as execute:
+            with self.assertRaisesRegex(lab.LabError,'preflight blocked'):lab.start(self.args())
+        execute.assert_not_called()
+    def test_dependency_profile_cannot_implicitly_enroll_local_source(self):
+        report={'ready_for_startup':True,'deployed_profile':'local','checks':[{'check':'source_storage','status':'pass'},{'check':'source_images','status':'pass'}]}
+        with patch.object(lab,'lock',return_value=nullcontext()),patch.object(lab,'context',return_value='kind-selected'),patch.object(lab,'read_json',return_value={}),patch.object(lab,'owned',return_value=False),patch.object(lab,'port_busy',return_value=False),patch.object(lab,'ensure_cluster'),patch.object(lab.operations,'selected_profile',return_value=({'witness':{}},'digest','/private/profile')),patch.object(lab.operations,'preflight',return_value=report),patch.object(lab.operations,'startup_witness') as witness,patch.object(lab,'run') as execute:
+            with self.assertRaisesRegex(lab.LabError,'cannot enroll'):lab.start(self.args())
+        witness.assert_not_called();execute.assert_not_called()
+    def test_boot_wait_does_not_create_start_or_reset_when_docker_absent(self):
+        with patch.object(lab,'run',return_value=(1,'','unavailable')),patch.object(lab.time,'monotonic',side_effect=[0,2]),patch.object(lab,'start') as start:
+            self.assertEqual(lab.main(['boot','--context','kind-selected','--wait-seconds','1']),1)
+        start.assert_not_called()

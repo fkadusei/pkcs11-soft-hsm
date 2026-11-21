@@ -31,19 +31,29 @@ func run(args []string) error {
 	fs := flag.NewFlagSet("hsm-retain "+command, flag.ContinueOnError)
 	cfgPath := fs.String("config", "", "private collector configuration")
 	directory := fs.String("data-dir", "", "private external custody directory")
+	unbound := fs.Bool("unbound-source", false, "check only: stage collector credentials before explicit enrollment")
 	output := fs.String("output", "", "new private recovery journal export")
 	listen := fs.String("listen", "127.0.0.1:8091", "loopback-only metadata health endpoint")
 	if e := fs.Parse(args[1:]); e != nil {
 		return e
 	}
-	if fs.NArg() != 0 || *cfgPath == "" || *directory == "" {
+	if fs.NArg() != 0 || *cfgPath == "" || command != "check" && *directory == "" {
 		return errors.New("config and absolute data-dir are required")
 	}
 	cfg, e := auditretention.ReadConfig(*cfgPath)
 	if e != nil {
 		return e
 	}
+	if *unbound && command != "check" {
+		return errors.New("unbound-source is limited to read-only check")
+	}
 	switch command {
+	case "check":
+		result, e := auditretention.Check(context.Background(), cfg, *unbound)
+		if e != nil {
+			return e
+		}
+		return json.NewEncoder(os.Stdout).Encode(result)
 	case "export":
 		return auditretention.Export(*directory, *cfgPath, *output)
 	case "status":

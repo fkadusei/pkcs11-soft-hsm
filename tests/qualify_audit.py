@@ -5,10 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--retention',action='store_true');p.add_argument('--scanner',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--retention',action='store_true');p.add_argument('--scanner',action='store_true');p.add_argument('--supervision',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
  if a.retention:a.adoption_recovery=True
- namespace='hsm-audit-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];owned=False;forwards=[];native_clients=[];checks=[];retainers=[];retention_state={}
- receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'secure-scanner' if a.scanner else 'continuous-retention' if a.retention else 'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
+ namespace='hsm-audit-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];owned=False;forwards=[];native_clients=[];checks=[];retainers=[];retention_state={};supervision_env=None;supervision_cleanup=False
+ receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'startup-supervision' if a.supervision else 'secure-scanner' if a.scanner else 'continuous-retention' if a.retention else 'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
  def kube(*arguments,body=None,check=True,timeout=180):
   result=subprocess.run(base+list(arguments),input=body,capture_output=True,timeout=timeout)
   if check and result.returncode:raise RuntimeError('Kubernetes '+arguments[0]+' failed; sensitive output suppressed')
@@ -330,10 +330,78 @@ def main():
     api(old_admin,'GET','status',expected=401);assert native_run('use')['verified'];assert api(admin,'GET','audit/integrity')['integrity']=='verified';export_verify('platform-restored')
     passed('encrypted full-platform recovery preserves protected-key operation and complete journal while archived access is invalidated')
    if a.retention:receipt['collector_binary_sha256']=hashlib.sha256((directory/'hsm-retain').read_bytes()).hexdigest()
+   if a.supervision:
+    def free_port():
+     with socket.socket() as listener:listener.bind(('127.0.0.1',0));return listener.getsockname()[1]
+    management_port,observer_port,collector_port=free_port(),free_port(),free_port()
+    state_dir=directory/'lifecycle-state';state_dir.mkdir(mode=0o700)
+    custody=directory/'supervised-custody';custody.mkdir(mode=0o700)
+    collector_key=directory/'supervised-auditor.key';collector_key.write_text(auditor);collector_key.chmod(0o600)
+    observer_config['url']=f'https://127.0.0.1:{observer_port}';observer_path.write_text(json.dumps(observer_config))
+    cfg={'source_url':f'http://127.0.0.1:{management_port}','credential_file':str(collector_key),'witness_config':str(observer_path),'allow_loopback_http':True,'interval_seconds':1,'stale_seconds':6,'max_lag_records':128,'max_bytes':32<<20}
+    collector_config=directory/'supervised-collector.json';collector_config.write_text(json.dumps(cfg));collector_config.chmod(0o600)
+    source_uid=json.loads(kube('get','pvc','hsm-data','-o','json').stdout)['metadata']['uid'];witness_uid=json.loads(kube('get','pvc','witness-data','-o','json').stdout)['metadata']['uid']
+    profile={'version':1,'context':a.context,'namespace':namespace,'source_pvc_uid':source_uid,'witness':{'namespace':namespace,'deployment':'witness','pvc':'witness-data','pvc_uid':witness_uid,'observer_config':str(observer_path),'local_port':observer_port,'remote_port':8443,'stream':stream,'public_key':pin},'collector':{'config':str(collector_config),'data_dir':str(custody),'health_port':collector_port},'custody':{'reviewed':False,'off_device_confirmed':False,'selection_file':str(directory/'not-reviewed-selection.json')}}
+    profile_path=directory/'supervision.json';profile_path.write_text(json.dumps(profile));profile_path.chmod(0o600)
+    supervision_env=dict(os.environ,HSM_LAB_STATE_DIR=str(state_dir),HSM_LAB_BIN_DIR=str(directory),HSM_LAB_NAMESPACE=namespace)
+    def lifecycle(command,*extra,expected=0,timeout=300):
+     result=subprocess.run([str(ROOT/'scripts/labctl'),command,'--context',a.context,'--port',str(management_port),*map(str,extra)],env=supervision_env,capture_output=True,timeout=timeout)
+     if result.returncode!=expected:receipt['lifecycle_exit_code']=result.returncode;raise RuntimeError('lifecycle '+command+' failed; private diagnostic output suppressed')
+     return result
+    for child in forwards:
+     if child.poll() is None:child.terminate();child.wait(timeout=5)
+    forwards.clear()
+    kube('scale','deployment/hsm-lab','--replicas=0');kube('wait','--for=delete','pod','-l','app=hsm-lab','--timeout=90s')
+    kube('scale','deployment/witness','--replicas=0');kube('wait','--for=delete','pod','-l','app=witness','--timeout=90s')
+    report=json.loads(lifecycle('preflight','--profile',profile_path,'--json',expected=1).stdout)
+    assert not report['ready_for_startup'] and not report['activation_performed']
+    assert json.loads(kube('get','deployment','hsm-lab','-o','json').stdout)['spec']['replicas']==0
+    assert json.loads(kube('get','deployment','witness','-o','json').stdout)['spec']['replicas']==0
+    passed('read-only preflight reports stopped dependencies without scaling workloads or changing source storage')
+    supervision_cleanup=True
+    lifecycle('start','--profile',profile_path,timeout=360);url=f'http://127.0.0.1:{management_port}'
+    lifecycle('configure','--credential-file',admin_path)
+    lifecycle('configure-supervision','--profile',profile_path)
+    active=json.loads(lifecycle('status','--json').stdout);assert active['state']=='ready' and active['dependencies']['ready']
+    passed('witness-first startup resumes only existing pinned resources and owns one website, witness tunnel and collector')
+    controller=json.loads((state_dir/'controller.json').read_text());first_pid=controller['pid'];lifecycle('start');assert json.loads((state_dir/'controller.json').read_text())['pid']==first_pid
+    report=json.loads(lifecycle('preflight','--stage','operations','--json').stdout);assert report['ready_for_operations'] and not report['ready_for_enrollment']
+    failed=json.loads(lifecycle('preflight','--stage','startup','--helper-image','hsm-lab/server:intentionally-unloaded','--json',expected=1).stdout);assert not failed['ready_for_startup']
+    assert json.loads(kube('get','deployment','hsm-lab','-o','json').stdout)['spec']['replicas']==1
+    passed('idempotent startup retains one owner and missing helper images fail before maintenance')
+    def dependency_ready(old_pid=None,which=None):
+     for _ in range(120):
+      state=json.loads((state_dir/'dependency-state.json').read_text())
+      if state.get('ready') and (old_pid is None or state.get('children',{}).get(which)!=old_pid):return state
+      time.sleep(.5)
+     raise RuntimeError('owned dependency recovery deadline')
+    dependency=dependency_ready()
+    for child_name in ('collector','witness-forward'):
+     child=dependency['children'][child_name];args=subprocess.check_output(['ps','-p',str(child),'-o','args='],text=True)
+     assert (str(directory/'hsm-retain') in args and str(custody) in args) if child_name=='collector' else ('kubectl' in args and a.context in args and namespace in args)
+     os.kill(child,9);dependency=dependency_ready(child,child_name)
+    passed('unexpected collector and witness-tunnel exits restart only verified owned children and retain custody continuity')
+    kube('scale','deployment/witness','--replicas=0');kube('wait','--for=delete','pod','-l','app=witness','--timeout=90s')
+    for _ in range(80):
+     state=json.loads((state_dir/'dependency-state.json').read_text())
+     if not state.get('ready'):break
+     time.sleep(.3)
+    else:raise RuntimeError('dependency outage was reported healthy')
+    degraded=json.loads(lifecycle('status','--json',expected=1).stdout);assert degraded['state']=='degraded'
+    assert json.loads(kube('get','deployment','witness','-o','json').stdout)['spec']['replicas']==0
+    kube('scale','deployment/witness','--replicas=1');kube('rollout','status','deployment/witness','--timeout=120s');dependency_ready()
+    passed('witness outage makes readiness degrade without stream reset or automatic policy changes and recovery is observed')
+    lifecycle('stop');assert json.loads(kube('get','deployment','hsm-lab','-o','json').stdout)['spec']['replicas']==0
+    assert json.loads(kube('get','deployment','witness','-o','json').stdout)['spec']['replicas']==1
+    assert json.loads(kube('get','pvc','hsm-data','-o','json').stdout)['metadata']['uid']==source_uid
+    lifecycle('boot','--wait-seconds','10',timeout=360);dependency_ready();assert native_run('use')['verified']
+    assert json.loads(kube('get','pvc','witness-data','-o','json').stdout)['metadata']['uid']==witness_uid
+    passed('stop preserves witness and both PVCs; boot resumes existing keys and PINs with dependency supervision')
+    lifecycle('stop','--website-only');supervision_cleanup=False
    receipt['images']={}
    for name in ('hsm-lab','witness'):
     pod=json.loads(kube('get','pods','-l','app='+name,'-o','json').stdout)['items'][0];receipt['images'][name]=[{'name':c['name'],'image_id':c.get('imageID')} for c in pod['status']['containerStatuses']]
-   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsmctl/scanner.go',*sorted((ROOT/'internal/control').glob('scanner*.go')),ROOT/'clients/hsm-probe/client.go',ROOT/'clients/hsm-probe/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
+   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'scripts/lab.py',ROOT/'scripts/operations.py',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsmctl/scanner.go',*sorted((ROOT/'internal/control').glob('scanner*.go')),ROOT/'clients/hsm-probe/client.go',ROOT/'clients/hsm-probe/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
   except Exception as error:
    receipt['failure']=str(error) if type(error) is RuntimeError else type(error).__name__
    if a.scanner and owned:
@@ -346,6 +414,8 @@ def main():
    if isinstance(error,urllib.error.URLError):
     reason=error.reason;receipt['transport_failure']={'type':type(reason).__name__,'errno':getattr(reason,'errno',None),'verify_code':getattr(reason,'verify_code',None),'verify_message':getattr(reason,'verify_message',None)}
   finally:
+   if supervision_cleanup:
+    subprocess.run([str(ROOT/'scripts/labctl'),'stop','--context',a.context,'--port',str(management_port),'--website-only'],env=supervision_env,capture_output=True,timeout=90)
    for process in retainers:
     if process.poll() is None:process.terminate();process.wait(timeout=15)
    if retention_state and retention_state['data'].exists():retention_state['data'].chmod(0o700)

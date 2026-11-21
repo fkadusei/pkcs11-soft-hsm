@@ -1,0 +1,12 @@
+# User service template; replace __REPO__ and __CONTEXT__, review, then install explicitly.
+[Unit]
+Description=Resume existing HSM Lab after Docker becomes available
+After=default.target
+[Service]
+Type=oneshot
+ExecStart=__REPO__/scripts/labctl boot --context __CONTEXT__ --wait-seconds 300
+WorkingDirectory=__REPO__
+TimeoutStartSec=600
+RemainAfterExit=yes
+[Install]
+WantedBy=default.target

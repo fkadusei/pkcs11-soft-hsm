@@ -58,6 +58,8 @@ jobs:
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --retention --output outputs/audit-retention-qualification.json
       - name: Qualify secure scanner API
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --scanner --output outputs/scanner-qualification.json
+      - name: Qualify startup supervision and preflight
+        run: python3 tests/qualify_audit.py --context kind-hsm-ci --supervision --output outputs/supervision-qualification.json
       - run: python3 tests/qualify_load.py --context kind-hsm-ci
       - run: python3 tests/qualify_key_load.py --context kind-hsm-ci
       - run: make stop

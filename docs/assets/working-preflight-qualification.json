@@ -1,0 +1,15 @@
+{
+  "verdict": "PASS",
+  "checks": [
+    "working local startup preflight ready",
+    "activation remains blocked without profile",
+    "unloaded helper rejected without maintenance",
+    "working metadata and profile references unchanged",
+    "existing protected RSA operation verified"
+  ],
+  "audit_profile": "local",
+  "scanner_enabled": false,
+  "keys_or_pins_changed": false,
+  "supervision_configured": false,
+  "controller_state_changed": false
+}

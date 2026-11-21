@@ -16,7 +16,7 @@ The start command uses `.lab/kube-context`, not whichever context happens to be 
 
 The detached supervisor runs independently of the terminal. It exposes only `127.0.0.1:8084`, restarts its own port-forward child after an unexpected exit, and reconnects when the selected pod changes. Its operational logs are `.lab/supervisor.log` and `.lab/port-forward.log`.
 
-The supervisor is not installed as a login or boot service. After a laptop reboot, run start again. If you want a foreground connection for manual work, `make serve` remains available; close that terminal to end it. Stop an unmanaged foreground connection before using the managed start command on the same port.
+The supervisor is not installed as a login or boot service automatically. After a laptop reboot, run start again, or explicitly review the one-shot boot templates in the dependency-supervision guide. If you want a foreground connection for manual work, `make serve` remains available; close that terminal to end it. Stop an unmanaged foreground connection before using the managed start command on the same port.
 
 ## Stop safely
 
@@ -88,3 +88,8 @@ make status
 ```
 
 The checkout’s private `.lab/management-profile.json` holds a context-bound reference, not the credential. Lifecycle status, audit, probes, monitoring and diagnosis reuse it across terminal sessions and reboots; explicit `HSM_CREDENTIAL_FILE` takes precedence. Configured credential errors fail visibly, without bootstrap fallback. Run `make start` to establish the website connection after reboot, and reconfigure the path after rotation or recovery.
+
+
+## Dependency supervision and activation preflight
+
+Use [startup supervision and preflight](supervision-preflight.html) for stage-specific readiness, pinned witness/collector profiles, image checks before maintenance, owned-child recovery and opt-in boot templates. The default local lab is unchanged; configuring supervision does not enroll a store. Metadata reads can advance audit observations, but the preflight changes no keys, PINs, roles, policy or workload state.

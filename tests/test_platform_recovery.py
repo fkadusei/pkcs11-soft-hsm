@@ -37,3 +37,18 @@ class PlatformRecoveryTests(unittest.TestCase):
    args=SimpleNamespace(namespace='hsm-recovery-test',credential_output=root/'new.key',receipt=root/'new.json',identity_file=root/'identity',backup_receipt=root/'backup.json',archive=root/'archive',context='test')
    with patch('subprocess.run',side_effect=AssertionError('cluster must not be contacted')):
     with self.assertRaisesRegex(helper.RecoveryError,'digest differs'):helper.restore(args)
+
+class BackupImagePreflightTests(unittest.TestCase):
+ def test_unloaded_backup_image_fails_before_source_scale_down(self):
+  import json
+  from types import SimpleNamespace
+  from unittest.mock import patch,Mock
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);root.chmod(0o700);recipient=root/'recipient';recipient.write_text('age1'+'q'*58)
+   args=SimpleNamespace(context='kind-test',namespace='hsm-lab',deployment='hsm-lab',image='hsm-lab/server:unloaded',recipient_file=recipient,output=root/'platform.age',receipt=root/'receipt.json')
+   deployment={'spec':{'replicas':1,'template':{'spec':{'containers':[{'name':'hsm','image':'hsm-lab/server:local','volumeMounts':[{'name':'data','mountPath':'/data'}]}],'volumes':[{'name':'data','persistentVolumeClaim':{'claimName':'hsm-data'}}]}}}}
+   cluster=Mock();cluster.run.side_effect=[json.dumps(deployment).encode(),b'{"metadata":{"uid":"original-pvc"}}']
+   with patch.object(helper,'Cluster',return_value=cluster),patch.object(helper,'require_images',side_effect=helper.RecoveryError('preload before maintenance')):
+    with self.assertRaisesRegex(helper.RecoveryError,'preload'):helper.backup(args)
+   self.assertTrue(all(call.args[0]=='get' for call in cluster.run.call_args_list))
+   cluster.helper.assert_not_called();self.assertFalse(args.output.exists())

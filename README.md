@@ -141,3 +141,8 @@ The opt-in [scanner profile](docs/content/secure-scanner.md) provides TLS 1.3/mT
 ## Working-lab activation preparation
 
 The [activation plan](docs/content/activation-plan.md) records the fresh encrypted working-store backup, isolated recovery proof, custody/ownership choices and ordered audit/retention/scanner gates. Preparation preserves keys/PINs and leaves the working lab in local audit mode with its scanner disabled. Actual witness binding, off-device custody and endpoint activation require their separately reviewed steps.
+
+
+## Startup supervision and activation preflight
+
+`./scripts/labctl preflight --stage startup|activation|operations --json` reports separate readiness without enrolling or changing the working store. Optional private profiles bind original source/witness PVCs, public pins and collector references. Witness-first startup, owned-child restart, safe stop and one-shot boot templates are described in [the guide](docs/content/supervision-preflight.md). The existing local lab keeps its default mode until an explicit reviewed profile/activation.

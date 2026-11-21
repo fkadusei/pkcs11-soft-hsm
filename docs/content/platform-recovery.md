@@ -78,7 +78,7 @@ The receipt records the source context/namespace/deployment, PVC UID, image, sna
 
 For a P1 deployment with a different name, add `--deployment hsm-p1-alpha` and its exact namespace/confirmation. Each partition/PVC needs its own archive. This is not a globally atomic snapshot of several partitions or a replication protocol. Start the current partition image once before backup so its preprovisioned application configuration is recorded. Backup never renews grants.
 
-The checker refuses live access to the source data lock, unfinished token activation, unsupported schemas/layouts and pre-existing output files. The wrapper performs the required stop/backup/resume sequence. Raw SQLite/WAL copying is not a supported backup method.
+The checker refuses live access to the source data lock, unfinished token activation, unsupported schemas/layouts and pre-existing output files. The wrapper verifies the selected image cache before source scale-down, then performs the required stop/backup/resume sequence. An unverifiable image cache blocks maintenance; no image is pulled automatically. Raw SQLite/WAL copying is not a supported backup method.
 
 ## Operator: rehearse cold recovery
 
@@ -195,3 +195,8 @@ Full-platform restore removes archived dedicated scanner authority, including pe
 ## Working-lab activation preparation
 
 Follow the [working-lab activation plan](activation-plan.html) for fresh encrypted backup custody, isolated recovery acceptance, existing-key/PIN preservation, operator decisions and ordered enrollment/retention/scanner gates. Preparation does not bind the live store or publish an endpoint. A witnessed full restore against the live witness fences its older writer and is not a parallel rehearsal.
+
+
+## Dependency supervision and activation preflight
+
+Use [startup supervision and preflight](supervision-preflight.html) for stage-specific readiness, pinned witness/collector profiles, image checks before maintenance, owned-child recovery and opt-in boot templates. The default local lab is unchanged; configuring supervision does not enroll a store. Metadata reads can advance audit observations, but the preflight changes no keys, PINs, roles, policy or workload state.

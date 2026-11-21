@@ -96,6 +96,15 @@ func makeFixture(t *testing.T) *fixture {
 			http.Redirect(out, r, "https://127.0.0.1:1/private", 302)
 			return
 		}
+		if r.URL.Path == "/api/v1/credentials" {
+			role := "auditor"
+			if f.mode == "bad-role" {
+				role = "operator"
+			}
+			out.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(out).Encode(map[string]any{"role": role, "status": "active", "expires_at": time.Now().Unix() + 3600})
+			return
+		}
 		if r.URL.Path != "/api/v1/audit/records" {
 			out.WriteHeader(404)
 			return
@@ -347,5 +356,31 @@ func TestTransportBoundariesAndWitnessRebinding(t *testing.T) {
 	os.WriteFile(f.cfg.WitnessConfig, raw, 0600)
 	if h, e := c.Sync(context.Background(), f.cfg); e == nil || h.Failure != "integrity_error" {
 		t.Fatal("witness identity rebound", h, e)
+	}
+}
+
+func TestReadinessCheckDoesNotCreateCustodyOrCommitWitnessState(t *testing.T) {
+	f := makeFixture(t)
+	f.append(t, 3, false)
+	before, e := f.observer.Head()
+	if e != nil {
+		t.Fatal(e)
+	}
+	result, e := Check(context.Background(), f.cfg, false)
+	if e != nil || result["source_prefix_verified"] != true {
+		t.Fatal(result, e)
+	}
+	if _, e = os.Stat(f.directory); !os.IsNotExist(e) {
+		t.Fatal("readiness check created custody storage")
+	}
+	after, e := f.observer.Head()
+	if e != nil || after.Sequence != before.Sequence || after.Head != before.Head {
+		t.Fatal("readiness check changed witnessed history", e)
+	}
+	f.mu.Lock()
+	f.mode = "bad-role"
+	f.mu.Unlock()
+	if _, e = Check(context.Background(), f.cfg, true); e == nil {
+		t.Fatal("operating role accepted for collector")
 	}
 }

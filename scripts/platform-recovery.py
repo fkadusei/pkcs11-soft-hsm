@@ -89,6 +89,18 @@ class Cluster:
   if path not in ('/run/recovery/platform.age','/run/recovery/identity.key'):raise RecoveryError('Unsupported private upload path.')
   return self.run('exec','-i',pod,'--','sh','-c','umask 077; cat > "$1"','upload',path,stdin=raw,file=file)
 
+def require_images(context,images):
+ # Read-only local image preflight must complete before source scale-down.
+ import importlib.util,types
+ spec=importlib.util.spec_from_file_location('recovery_operations',ROOT/'scripts/operations.py');operations=importlib.util.module_from_spec(spec);spec.loader.exec_module(operations)
+ def execute(args,timeout=15):
+  try:
+   result=subprocess.run(args,capture_output=True,text=True,timeout=timeout);return result.returncode,result.stdout.strip(),result.stderr.strip()
+  except (OSError,subprocess.TimeoutExpired):return 1,'',''
+ host=types.SimpleNamespace(run=execute,kube=lambda ctx,*args:['kubectl','--context',ctx,'--request-timeout=10s',*args])
+ ready,missing,unknown=operations.image_cache(host,context,images)
+ if not ready:raise RecoveryError('Required image cache is missing or unverifiable; preload the selected image on all Ready nodes before maintenance. Source was not stopped.')
+
 def backup(a):
  cluster=Cluster(a.context,a.namespace);available(a.output);available(a.receipt);private_parent(a.output);private_parent(a.receipt)
  recipient=a.recipient_file.read_text().strip()
@@ -101,7 +113,7 @@ def backup(a):
  data=env.get('HSM_DATA','/data')
  if not data or not data.startswith('/data') or '..' in data.split('/') or not (data=='/data' or data.startswith('/data/')):raise RecoveryError('Unsupported data directory.')
  mount=next(v for v in hsm['volumeMounts'] if v['mountPath']=='/data');volume=next(v for v in pod['volumes'] if v['name']==mount['name']);pvc=volume['persistentVolumeClaim']['claimName']
- uid=json.loads(cluster.run('get','pvc',pvc,'-o','json'))['metadata']['uid'];helper=None;stopped=False
+ uid=json.loads(cluster.run('get','pvc',pvc,'-o','json'))['metadata']['uid'];require_images(a.context,[image]);helper=None;stopped=False
  try:
   print('Stopping the selected single-writer deployment for a consistent platform snapshot.',file=sys.stderr)
   cluster.run('scale','deployment/'+a.deployment,'--replicas=0');stopped=True
@@ -155,7 +167,7 @@ def restore(a):
  if digest!=expected:archive.close();raise RecoveryError('Archive digest differs from the trusted backup receipt; no namespace was created.')
  cluster=Cluster(a.context,a.namespace)
  if cluster.run('get','namespace',a.namespace,'--ignore-not-found').strip():archive.close();raise RecoveryError('Cold recovery namespace already exists; it will not be reused.')
- created=False;helper=None
+ require_images(a.context,[a.image or 'hsm-lab/server:local']);created=False;helper=None
  try:
   cluster.create({'apiVersion':'v1','kind':'Namespace','metadata':{'name':a.namespace,'labels':{'pod-security.kubernetes.io/enforce':'restricted','hsm-lab/profile':'platform-recovery'}}});created=True
   cluster.create({'apiVersion':'v1','kind':'PersistentVolumeClaim','metadata':{'name':'hsm-data','namespace':a.namespace},'spec':{'accessModes':['ReadWriteOnce'],'resources':{'requests':{'storage':'1Gi'}}}})

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "context": "kind-REPLACE",
+  "namespace": "hsm-lab",
+  "source_pvc_uid": "REPLACE-SOURCE-PVC-UID",
+  "witness": {
+    "namespace": "hsm-witness",
+    "deployment": "witness",
+    "pvc": "witness-data",
+    "pvc_uid": "REPLACE-WITNESS-PVC-UID",
+    "observer_config": "/private/hsm-supervision/observer.json",
+    "local_port": 18443,
+    "remote_port": 8443,
+    "stream": "0000000000000000000000000000000000000000000000000000000000000000",
+    "public_key": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "collector": {
+    "config": "/private/hsm-supervision/collector.json",
+    "data_dir": "/private/hsm-journal-custody",
+    "health_port": 18091
+  },
+  "custody": {
+    "reviewed": false,
+    "off_device_confirmed": false,
+    "selection_file": "/private/hsm-recovery/selection.json"
+  }
+}

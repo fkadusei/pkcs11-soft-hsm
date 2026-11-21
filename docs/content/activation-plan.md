@@ -83,7 +83,7 @@ This proof does not individually exercise every private/secret key when their PI
 | Scanner | Pod loopback `127.0.0.1:8444`, remote binding false; host loopback forwarding only | Valid server/client PKI, exact leaf binding, finite scopes, successful read and negative tests |
 | Monitoring | Existing local management/diagnostics plus collector status/metrics | Named owner checks unavailable/stale/lag/storage alerts, reboot/startup ordering and actual notification delivery |
 
-Before admitting normal work, review startup and shutdown dependencies: the witness must be ready before HSM admission, and collector supervision/monitoring must survive an ordinary reboot. Current `labctl` starts/stops the existing HSM and website; preparation does not install an OS collector startup task or claim coordinated dependency supervision. Document and verify the chosen service-manager procedure during actual activation.
+Before admitting normal work, review startup and shutdown dependencies: the witness must be ready before HSM admission, and collector supervision/monitoring must survive an ordinary reboot. The [optional dependency supervisor](supervision-preflight.html) adds an explicit witnessed profile and owned collector/tunnel restart. Preparation still installs no OS startup task and does not activate that profile for the working lab. Document and verify the chosen service-manager procedure during actual activation.
 
 The source deployment currently has a deny-oriented network-policy template. Before activation, qualify actual source-to-witness DNS/TLS flows and any required narrowly scoped egress changes. A manifest alone does not prove CNI enforcement. Do not change unrelated cluster API services or expose management HTTP/native sockets to obtain scanner access.
 
@@ -142,3 +142,8 @@ The current run passed encrypted export/digest checks, source PVC/authority/poli
 The first helper attempt did not start because its pinned image alias had not been loaded into kind. No archive or source-key/PIN change occurred in that attempt; the pending helper was removed and the original deployment resumed and verified. The failed setup receipt remains under `outputs/activation-preparation-first-helper-fail.json`. The successful run preloaded the helper image before maintenance. A transient CI-metadata preflight read also failed before source maintenance; it did not alter the lab.
 
 This working-copy rehearsal is local-audit recovery before enrollment. It does not establish a witnessed restore of the production stream, independent off-device custody or operation of every private/secret key. No live activation action was performed.
+
+
+## Dependency supervision and activation preflight
+
+Use [startup supervision and preflight](supervision-preflight.html) for stage-specific readiness, pinned witness/collector profiles, image checks before maintenance, owned-child recovery and opt-in boot templates. The default local lab is unchanged; configuring supervision does not enroll a store. Metadata reads can advance audit observations, but the preflight changes no keys, PINs, roles, policy or workload state.
