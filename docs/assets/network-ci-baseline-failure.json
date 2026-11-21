@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "verdict": "FAIL",
+  "context": "kind-hsm-ci",
+  "checked_at": "2026-11-21T08:36:05.979116+00:00",
+  "scope": "synthetic TCP/DNS network policy fixture; no HSM store or credential",
+  "checks": [],
+  "denied_flows": [],
+  "working_lab_modified": false,
+  "enforcement_observed": false,
+  "network_daemonsets": [
+    {
+      "name": "kindnet",
+      "images": [
+        "docker.io/kindest/kindnetd:v20260820-69b56db7"
+      ]
+    }
+  ],
+  "eligible_nodes": 1,
+  "placements": {
+    "witness": "hsm-ci-control-plane",
+    "source": "hsm-ci-control-plane",
+    "outsider": "hsm-ci-control-plane"
+  },
+  "cross_node_source_witness": false,
+  "failure": "DNS/TCP baseline unavailable",
+  "fixture_namespaces_cleaned": true,
+  "original_context_preserved": true
+}

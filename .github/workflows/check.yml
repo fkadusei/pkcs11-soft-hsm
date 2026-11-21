@@ -39,6 +39,8 @@ jobs:
       - run: kind create cluster --name hsm-ci
       - run: kind load docker-image hsm-lab/fips-readiness:local --name hsm-ci && python3 scripts/qualify_fips.py --context kind-hsm-ci
       - run: HSM_KUBE_CONTEXT=kind-hsm-ci make deploy
+      - name: Qualify synthetic network policy enforcement
+        run: python3 tests/qualify_network.py --context kind-hsm-ci --confirm-context kind-hsm-ci --output outputs/network-qualification.json
       - run: make qualify && make qualify-pqc && ./scripts/qualify-probe-k8s.sh && python3 tests/policy-outage.py
       - run: make start && python3 tests/qualify_external_probe.py --url http://127.0.0.1:8084
       - run: make cli && python3 tests/qualify_credential_recovery.py --context kind-hsm-ci
@@ -62,8 +64,6 @@ jobs:
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --supervision --output outputs/supervision-qualification.json
       - name: Qualify operational health and notification semantics
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --operations --output outputs/operational-acceptance.json
-      - name: Qualify synthetic network policy enforcement
-        run: python3 tests/qualify_network.py --context kind-hsm-ci --confirm-context kind-hsm-ci --output outputs/network-qualification.json
       - run: python3 tests/qualify_load.py --context kind-hsm-ci
       - run: python3 tests/qualify_key_load.py --context kind-hsm-ci
       - run: make stop

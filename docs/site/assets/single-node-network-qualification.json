@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "verdict": "PASS",
+  "context": "kind-hsm-network-8375f559",
+  "checked_at": "2026-11-21T08:44:11.671575+00:00",
+  "scope": "synthetic TCP/DNS network policy fixture; no HSM store or credential",
+  "checks": [
+    "all allowed and forbidden test paths reachable before policies, excluding dead-endpoint false positives",
+    "explicit source-to-witness DNS and TCP 8443 remains reachable after policies",
+    "wrong port, unrelated egress, unauthorized namespace/label and management ingress blocked through both service and direct pod addresses"
+  ],
+  "denied_flows": [
+    {
+      "flow": "wrong_witness_port",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "management_ingress",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "wrong_witness_port",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "management_ingress",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    }
+  ],
+  "working_lab_modified": false,
+  "enforcement_observed": true,
+  "network_daemonsets": [
+    {
+      "name": "kindnet",
+      "images": [
+        "docker.io/kindest/kindnetd:v20260820-69b56db7"
+      ]
+    }
+  ],
+  "eligible_nodes": 1,
+  "placements": {
+    "witness": "hsm-network-8375f559-control-plane",
+    "source": "hsm-network-8375f559-control-plane",
+    "outsider": "hsm-network-8375f559-control-plane"
+  },
+  "cross_node_source_witness": false,
+  "positive_control_attempts": [
+    {
+      "flow": "witness_dns",
+      "via": "dns",
+      "attempts": 2
+    },
+    {
+      "flow": "wrong_witness_port",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "management_ingress",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "wrong_witness_port",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "management_ingress",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "witness_after_policy",
+      "via": "dns",
+      "attempts": 1
+    }
+  ],
+  "source_inventory": {
+    "tests/qualify_network.py": "06144380359eb77e8c386430940532016b85a141091701eb405d15dbf3eeda10",
+    "scripts/operations.py": "a4c2b40ee325249559d1d05aae1fdef885f63fde05c8eea2ddecb134ce6f0e17"
+  },
+  "source_base": "39a06dd5e9ae597b3b1c7053767ae52364beb9aa",
+  "working_tree_dirty": true,
+  "fixture_namespaces_cleaned": true,
+  "original_context_preserved": true,
+  "private_cluster_cleaned": true,
+  "original_host_context_preserved": true
+}

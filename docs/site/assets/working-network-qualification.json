@@ -2,7 +2,7 @@
   "version": 1,
   "verdict": "PASS",
   "context": "kind-agent-platform",
-  "checked_at": "2026-11-21T07:43:01.742925+00:00",
+  "checked_at": "2026-11-21T08:42:02.201009+00:00",
   "scope": "synthetic TCP/DNS network policy fixture; no HSM store or credential",
   "checks": [
     "all allowed and forbidden test paths reachable before policies, excluding dead-endpoint false positives",
@@ -88,11 +88,74 @@
     "outsider": "agent-platform-worker2"
   },
   "cross_node_source_witness": true,
+  "positive_control_attempts": [
+    {
+      "flow": "witness_dns",
+      "via": "dns",
+      "attempts": 2
+    },
+    {
+      "flow": "wrong_witness_port",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "management_ingress",
+      "via": "pod",
+      "attempts": 1
+    },
+    {
+      "flow": "wrong_witness_port",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "management_ingress",
+      "via": "service",
+      "attempts": 1
+    },
+    {
+      "flow": "witness_after_policy",
+      "via": "dns",
+      "attempts": 1
+    }
+  ],
   "source_inventory": {
-    "tests/qualify_network.py": "93244090f3e32bf79568b47b74ac6b36eef37db0a56e725079119d9c573af563",
+    "tests/qualify_network.py": "06144380359eb77e8c386430940532016b85a141091701eb405d15dbf3eeda10",
     "scripts/operations.py": "a4c2b40ee325249559d1d05aae1fdef885f63fde05c8eea2ddecb134ce6f0e17"
   },
-  "source_base": "d0fca9a164d2ddb61f0e6e9d55a36702d6c7654d",
+  "source_base": "39a06dd5e9ae597b3b1c7053767ae52364beb9aa",
+  "working_tree_dirty": true,
   "fixture_namespaces_cleaned": true,
   "original_context_preserved": true
 }

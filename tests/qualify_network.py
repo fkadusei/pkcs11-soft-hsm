@@ -12,10 +12,17 @@ for port in PORTS:
 while True:time.sleep(3600)
 """
 PROBE="""import json,socket,sys
-r=json.load(sys.stdin);out={'connected':False,'marker':False}
+r=json.load(sys.stdin);out={'connected':False,'marker':False};phase='resolve'
 try:
- s=socket.create_connection((r['host'],r['port']),timeout=1.5);out['connected']=True;s.settimeout(1.5);out['marker']=s.recv(64)==b'HSM synthetic network fixture v1\\n';s.close()
-except OSError:pass
+ address=socket.getaddrinfo(r['host'],r['port'],socket.AF_INET,socket.SOCK_STREAM)[0][4]
+ phase='connect';s=socket.create_connection(address,timeout=1.5);out['connected']=True;s.settimeout(1.5);phase='response';body=b''
+ while len(body)<64 and not body.endswith(b'\\n'):
+  piece=s.recv(64-len(body))
+  if not piece:break
+  body+=piece
+ out['marker']=body==b'HSM synthetic network fixture v1\\n';s.close()
+ if not out['marker']:out['error_phase']='response'
+except OSError as error:out['error_phase']=phase;out['error_type']=type(error).__name__;out['errno']=error.errno
 print(json.dumps(out))
 """
 
@@ -52,7 +59,7 @@ def main():
   for ns in (source,witness,outside):
    create({'apiVersion':'v1','kind':'Namespace','metadata':{'name':ns,'labels':{'pod-security.kubernetes.io/enforce':'restricted','hsm-lab/qualification':marker}}});owned.append(ns)
   def fixture(ns,name,role,ports):
-   spec={'automountServiceAccountToken':False,'enableServiceLinks':False,'securityContext':{'runAsNonRoot':True,'runAsUser':10001,'runAsGroup':10001,'seccompProfile':{'type':'RuntimeDefault'}},'containers':[{'name':'fixture','image':a.image,'imagePullPolicy':'Never','command':['python3','-u','-c',SERVER.replace('PORTS',repr(ports))],'securityContext':{'readOnlyRootFilesystem':True,'allowPrivilegeEscalation':False,'capabilities':{'drop':['ALL']}},'resources':{'requests':{'cpu':'25m','memory':'32Mi'},'limits':{'cpu':'250m','memory':'96Mi'}},'readinessProbe':{'tcpSocket':{'port':ports[0]},'periodSeconds':1}}]}
+   spec={'automountServiceAccountToken':False,'enableServiceLinks':False,'securityContext':{'runAsNonRoot':True,'runAsUser':10001,'runAsGroup':10001,'seccompProfile':{'type':'RuntimeDefault'}},'dnsConfig':{'options':[{'name':'ndots','value':'1'},{'name':'timeout','value':'1'},{'name':'attempts','value':'1'}]},'containers':[{'name':'fixture','image':a.image,'imagePullPolicy':'Never','command':['python3','-u','-c',SERVER.replace('PORTS',repr(ports))],'securityContext':{'readOnlyRootFilesystem':True,'allowPrivilegeEscalation':False,'capabilities':{'drop':['ALL']}},'resources':{'requests':{'cpu':'25m','memory':'32Mi'},'limits':{'cpu':'250m','memory':'96Mi'}},'readinessProbe':{'tcpSocket':{'port':ports[0]},'periodSeconds':1}}]}
    if role=='witness' and len(eligible)>1:
     spec['affinity']={'podAntiAffinity':{'requiredDuringSchedulingIgnoredDuringExecution':[{'labelSelector':{'matchLabels':{'role':'source'}},'namespaceSelector':{'matchLabels':{'hsm-lab/qualification':marker}},'topologyKey':'kubernetes.io/hostname'}]}}
    create({'apiVersion':'v1','kind':'Pod','metadata':{'name':name,'namespace':ns,'labels':{'role':role},'annotations':{'linkerd.io/inject':'disabled'}},'spec':spec})
@@ -71,15 +78,25 @@ def main():
   flows=[]
   for via in ('pod','service'):
    flows += [('wrong_witness_port',source,'source',wa[via],9000,via),('unrelated_egress',source,'source',oa[via],8443,via),('unauthorized_namespace',outside,'outsider',wa[via],8443,via),('wrong_source_label',source,'wrong-label',wa[via],8443,via),('management_ingress',outside,'outsider',sa[via],8080,via)]
-  target='witness.'+witness+'.svc.cluster.local'
-  assert probe(source,'source',target,8443)=={'connected':True,'marker':True},'DNS/TCP baseline unavailable'
-  for name,ns,pod,host,port,via in flows:
-   assert probe(ns,pod,host,port)=={'connected':True,'marker':True},'Negative-control baseline unavailable'
+  target='witness.'+witness+'.svc.cluster.local.'
+  receipt['positive_control_attempts']=[]
+  def await_positive(ns,pod,host,port,name,via):
+   deadline=time.monotonic()+30;attempts=0
+   while True:
+    result=probe(ns,pod,host,port);attempts+=1
+    if result.get('connected') and result.get('marker'):
+     receipt['positive_control_attempts'].append({'flow':name,'via':via,'attempts':attempts});return
+    if time.monotonic()>=deadline:
+     receipt['failed_positive_control']={'flow':name,'via':via,'attempts':attempts,**{key:result.get(key) for key in ('connected','marker','error_phase','error_type','errno')}}
+     raise RuntimeError('Required positive control unavailable within readiness budget; no denied-flow acceptance claimed')
+    time.sleep(.25)
+  await_positive(source,'source',target,8443,'witness_dns','dns')
+  for name,ns,pod,host,port,via in flows:await_positive(ns,pod,host,port,name,via)
   print('PASS pre-policy connectivity controls',flush=True)
   checks.append('all allowed and forbidden test paths reachable before policies, excluding dead-endpoint false positives')
   for policy in policies(source,witness):create(policy)
   time.sleep(3)
-  assert probe(source,'source',target,8443)=={'connected':True,'marker':True},'Intended DNS/TCP route blocked after policies'
+  await_positive(source,'source',target,8443,'witness_after_policy','dns')
   checks.append('explicit source-to-witness DNS and TCP 8443 remains reachable after policies')
   for name,ns,pod,host,port,via in flows:
    attempts=[probe(ns,pod,host,port)['connected'] for _ in range(2)]
@@ -89,7 +106,7 @@ def main():
   if not receipt['enforcement_observed']:raise RuntimeError('Forbidden fixture connections succeeded; network-policy acceptance is BLOCKED. Shared cluster configuration was not changed.')
   checks.append('wrong port, unrelated egress, unauthorized namespace/label and management ingress blocked through both service and direct pod addresses')
   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in (Path(__file__),ROOT/'scripts/operations.py')}
-  receipt['source_base']=run(['git','rev-parse','HEAD']).stdout.decode().strip();receipt['verdict']='PASS'
+  receipt['source_base']=run(['git','rev-parse','HEAD']).stdout.decode().strip();receipt['working_tree_dirty']=bool(run(['git','status','--porcelain']).stdout);receipt['verdict']='PASS'
  except (RuntimeError,AssertionError,KeyError,ValueError) as error:receipt['failure']=str(error)
  finally:
   cleanup=True
