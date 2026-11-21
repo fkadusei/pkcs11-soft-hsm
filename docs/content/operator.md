@@ -140,3 +140,6 @@ The [recorded staging and recovery procedure](activation-plan.html#recorded-depe
 ## Operational health and owner acceptance
 
 Use [operational acceptance and alerts](operational-acceptance.html) for read-only health, sanitized/deduplicated notification attempts, private non-installing startup/health drafts and synthetic network-enforcement qualification. Actual desktop display, host-job registration, login/reboot and off-device custody remain explicit owner gates. The working source stays in local audit mode and the collector stays off until separately accepted enrollment.
+
+
+The [authorized macOS acceptance](operational-acceptance.html#authorized-macos-startup-job-acceptance) now records a temporary synthetic startup job running and being removed, with the working source preserved, plus owner-confirmed interactive desktop delivery. Generated drafts pin their selected port. Permanent job installation, actual login/reboot, unattended delivery and off-device custody remain separate gates.

@@ -117,4 +117,9 @@ The [working-lab staging evidence](activation-plan.html#recorded-dependency-stag
 
 ## Operational acceptance automation
 
-[Operational health and network qualification](operational-acceptance.html) now provides sanitized health alerts, deduplicated/retryable notification submissions, private non-installing startup/health drafts, a 21-group synthetic failure rehearsal and measured cross-node Service/Pod deny flows. Actual current policy metadata matches the tested shape. The working source remains local and unenrolled. Owner approval for host startup registration, real login/reboot, visible notification delivery, off-device custody and final enrollment review remain separate gates. No independent administrative or physical assurance is added by same-laptop testing.
+[Operational health and network qualification](operational-acceptance.html) now provides sanitized health alerts, deduplicated/retryable notification submissions, private non-installing startup/health drafts, a 21-group synthetic failure rehearsal and measured cross-node Service/Pod deny flows. Actual current policy metadata matches the tested shape. The working source remains local and unenrolled. Owner approval for permanent working-job installation, real login/reboot, unattended notification delivery, off-device custody and final enrollment review remain separate gates; the later temporary-job and interactive-display acceptance is recorded below. No independent administrative or physical assurance is added by same-laptop testing.
+
+
+## Owner-authorized macOS software acceptance
+
+The [temporary startup and interactive notification checks](operational-acceptance.html#authorized-macos-startup-job-acceptance) now have local evidence: 22 passing groups, exact temporary-job removal, private-cluster cleanup, source preservation and owner-confirmed desktop display. The port handoff defect was fixed and its failure evidence retained, alongside an unclassified intermediate startup failure. Permanent working startup/monitoring installation, intended login/reboot, unattended display, off-device custody and the explicit enrollment window remain gated.

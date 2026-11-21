@@ -1,0 +1,58 @@
+{
+  "checks": [
+    "authenticated management workflows require witnessed intent and completion",
+    "protected RSA signing through the native gateway verifies independently",
+    "independent observer verifies JSONL against a fresh pinned TLS witness checkpoint",
+    "auditor diagnostics allowed and unrestricted export denied to operator",
+    "export contains no fixture PINs or management credentials",
+    "modified and truncated exports fail independent verification",
+    "restart retains keys, audit chain and witness identity",
+    "witness outage blocks management mutation and native cryptography while diagnostics remain available",
+    "witness restart preserves checkpoints and signing recovers without policy weakening",
+    "offline administrator recovery keeps witness continuity and protected keys while invalidating old access",
+    "read-only preflight reports stopped dependencies without scaling workloads or changing source storage",
+    "witness-first startup resumes only existing pinned resources and owns one website, witness tunnel and collector",
+    "idempotent startup retains one owner and missing helper images fail before maintenance",
+    "live read-only health verifies source, pinned witness and owned fresh collector without emitting healthy noise",
+    "unexpected collector and witness-tunnel exits restart only verified owned children and retain custody continuity",
+    "hung owned collector emits stale/unavailable alerts once and recovery notifications follow resumed verified custody",
+    "collector credential rejection is reported without granting cryptographic privileges or changing source policy; private access restoration recovers",
+    "actual witness outage and recovery produce fixed-category notification events without raw private metadata",
+    "witness outage makes readiness degrade without stream reset or automatic policy changes and recovery is observed"
+  ],
+  "collected_at": "2026-11-21T12:40:56.490495+00:00",
+  "context": "kind-hsm-login-test-149c7ba9",
+  "fixture_stop_return_code": 0,
+  "last_verification": {
+    "fresh_witness_head": true,
+    "historical_execution_assurance": "baseline records were not witnessed at original execution time",
+    "legacy_baseline_records": 0,
+    "ownership_assurance": "operator_assessed",
+    "profile": "witnessed-audit-v1",
+    "through_sequence": 486,
+    "verdict": "PASS"
+  },
+  "namespace": "hsm-audit-e0d26308",
+  "namespace_cleaned": true,
+  "native_cleanup_outage": {
+    "cleanup_completed": true,
+    "denied": true
+  },
+  "native_outage": {
+    "denied": true,
+    "initialized": false,
+    "rv": 48
+  },
+  "profile": "witnessed-audit-v1",
+  "slice": "operational-acceptance",
+  "trust_boundary": "local rehearsal, shared host/cluster administrator",
+  "verdict": "FAIL",
+  "working_lab_modified": false,
+  "private_cluster_cleanup_attempted": true,
+  "working_source_preserved": true,
+  "failure": "temporary job selected default website port instead of fixture port",
+  "launch_agent_exit_code": 1,
+  "launch_agent_error_category": "unmanaged_listener",
+  "launch_agent_unloaded": true,
+  "private_cluster_cleaned": true
+}

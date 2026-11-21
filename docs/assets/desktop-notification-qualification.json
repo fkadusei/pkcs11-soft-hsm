@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "checked_at": "2026-11-21T12:52:23.666385+00:00",
+  "backend": "macOS desktop",
+  "backend_accepted": true,
+  "attempts": 2,
+  "first_owner_report": "not seen",
+  "second_owner_report": "seen",
+  "human_delivery_confirmed": true,
+  "owner_screenshot_supplied": true,
+  "notification_settings_changed": false,
+  "lab_mutation_performed": false,
+  "message_category": "fixed harmless HSM Lab health test"
+}

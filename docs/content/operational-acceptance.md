@@ -6,7 +6,7 @@ Blurb: Verify operational health and network isolation without enrolling the wor
 
 The working HSM remains in **local audit mode**, with existing keys/PINs and human access preserved. Its reserved witness remains at signed genesis, the collector is staged but off, and its draft activation profile is not selected for startup. These checks do not authorize live enrollment. Off-device custody remains unconfirmed.
 
-The automated slice adds sanitized health observations, explicit notification attempts, private startup/health drafts and synthetic TCP/DNS policy checks. A backend accepting a notification does not prove that a person received it. A rendered plist or a successful `boot` command does not prove an actual login or laptop reboot. Installation, human delivery and actual login/reboot acceptance remain separate owner actions.
+The automated slice adds sanitized health observations, explicit notification attempts, private startup/health drafts and synthetic TCP/DNS policy checks. A backend accepting a notification does not prove that a person received it. A rendered plist or a successful `boot` command does not prove an actual login or laptop reboot. Permanent installation and actual login/reboot acceptance remain separate owner actions. The subsequent authorized temporary-job test and interactive desktop-delivery acceptance are recorded below.
 
 ## Observe health without changing the lab
 
@@ -52,16 +52,20 @@ Notification history is mode `0600` under the private `.lab/health-notifications
 
 Messages contain fixed categories and the documentation URL, without token selectors, usernames, origins, private file paths, credential values or raw exceptions. The checker distinguishes control metadata failures from source-service failures. Scheduled health observation is not a new native admission barrier or a zero-loss retention guarantee.
 
-## Desktop delivery — owner confirmation pending
+<span id="desktop-delivery-owner-confirmation-pending"></span>
 
-When available at the laptop, submit a harmless fixed test message:
+## Desktop delivery and owner confirmation
+
+For a future delivery check when available at the laptop, submit a harmless fixed test message:
 
 ```sh
 ./scripts/labctl health --test-notification --notify \
   --notification-backend desktop --json
 ```
 
-This command does not read or mutate the lab. On macOS it submits a fixed message through the OS notification backend. `accepted: true` means the backend command succeeded; Focus mode, notification permissions or the absence of a visible user session may still prevent display. `human_delivery_confirmed` remains false. The owner must independently confirm seeing the message and record that acceptance before notification delivery is marked verified. Desktop delivery was not confirmed while the owner was unavailable. Other platforms return a failed desktop attempt; stdout remains available.
+The banner appears at the top-right of the macOS desktop, outside the HSM webpage. If it is missed, click the menu-bar date/time to open Notification Center and look for “HSM Lab health”; it may be grouped under Script Editor.
+
+This command does not read or mutate the lab. On macOS it submits a fixed message through the OS notification backend. `accepted: true` means the backend command succeeded; Focus mode, notification permissions or the absence of a visible user session may still prevent display. `human_delivery_confirmed` remains false. The owner must independently confirm seeing the message and record that acceptance before notification delivery is marked verified. The [desktop notification receipt](assets/desktop-notification-qualification.json) now records explicit owner confirmation and a matching screenshot for the second interactive test. The first submission was not seen. No notification setting was changed. This proves that interactive observation, not unattended delivery after a future login/reboot. Other platforms return a failed desktop attempt; stdout remains available.
 
 ## Prepare startup and monitoring drafts
 
@@ -69,18 +73,18 @@ Use new owner-only output directories outside `~/Library/LaunchAgents`. Set `STA
 
 ```sh
 python3 scripts/prepare_startup.py --context kind-agent-platform \
-  --state-dir "$PWD/.lab" --action boot \
+  --state-dir "$PWD/.lab" --action boot --port 8084 \
   --output "$START_DRAFT_DIR/startup.plist"
 python3 scripts/prepare_startup.py --context kind-agent-platform \
-  --state-dir "$PWD/.lab" --action health --label org.hsm-lab.health \
+  --state-dir "$PWD/.lab" --action health --port 8084 --label org.hsm-lab.health \
   --interval 60 --output "$HEALTH_DRAFT_DIR/health.plist"
 ```
 
-The renderer requires owner-controlled lifecycle state, private output directories, explicit context/namespace and resolved Python/tool paths. It refuses existing outputs and a destination under LaunchAgents. Drafts and empty log files are mode `0600`; generation performs no `launchctl` call or service action. The ignored `.lab/operational-handoff.json` locates the current private drafts and pending acceptance fields without storing any secret value. Review them locally with `plutil -lint FILE` and your editor.
+The renderer requires owner-controlled lifecycle state, private output directories, explicit context/namespace/port and resolved Python/tool paths. Use the actual selected management port for custom layouts; generated boot and health arguments preserve it explicitly. It refuses existing outputs and a destination under LaunchAgents. Drafts and empty log files are mode `0600`; generation performs no `launchctl` call or service action. The ignored `.lab/operational-handoff.json` locates the current private drafts and pending acceptance fields without storing any secret value. Review them locally with `plutil -lint FILE` and your editor.
 
 The startup draft is a one-shot `boot` action with `KeepAlive: false`; it must not override an intentional stop through a restart loop. The health draft runs only observational `health --notify --notification-backend desktop` checks, at a bounded interval. Neither was installed or registered in the working login session. Regenerate/review drafts after Python/tool paths, context or storage selections change.
 
-Before registration, obtain explicit owner approval for the exact job and target. A temporary per-user launch-job test would execute a host startup mechanism even when its HSM target is synthetic; it remains unperformed. Installing the working jobs, testing actual login/reboot, confirming notification display and verifying original source/witness PVCs afterward require separate acceptance. No script reboots/logs out the laptop, launches Docker Desktop, resets a cluster or converts a local store to witnessed mode.
+Before registration, obtain explicit owner approval for the exact job and target. The owner explicitly authorized the subsequent temporary per-user job test against a disposable cluster. It passed with exact-job removal and source-state preservation, as recorded below. Permanent working-job installation remains a separate decision. Installing the working jobs, testing actual login/reboot, confirming notification display and verifying original source/witness PVCs afterward require separate acceptance. No script reboots/logs out the laptop, launches Docker Desktop, resets a cluster or converts a local store to witnessed mode.
 
 ## Measure network-policy enforcement
 
@@ -112,11 +116,11 @@ KUBECONFIG="$AUDIT_PRIVATE/kubeconfig" python3 tests/qualify_audit.py \
 
 This extends the 16-group supervision profile with live health, an actually paused collector, stale/unavailable deduplication and recovery, collector-credential rejection/restoration, actual witness outage/recovery and explicit submission-versus-human-delivery semantics. All keys/credentials are synthetic. The working reserved witness is never enrolled or reset. CI runs this profile without a GUI job or desktop notification and retains its own exact-commit receipt.
 
-The optional `--launch-agent` flag is a separate explicitly authorized macOS test requiring the private kubeconfig. It registers a uniquely named temporary user job against that synthetic cluster and must unload only that exact job. This path was not executed in the recorded run. Its existence, dry rendering tests and a valid plist do not establish host-job or login/reboot acceptance.
+The optional `--launch-agent` flag is a separate explicitly authorized macOS test requiring the private kubeconfig. It registers a uniquely named temporary user job against that synthetic cluster and must unload only that exact job. The later authorized macOS run executed this path successfully and verified job removal. The baseline 21-group/CI runs do not execute it. Temporary job execution does not establish actual logout/reboot acceptance.
 
 ## Acceptance evidence and owner handoff
 
-The [local ARM64 operational receipt](assets/operational-acceptance.json) records **21 passing groups**, selected source/image fingerprints, fixture namespace/private-cluster cleanup and original-context continuity. The [cross-node network receipt](assets/working-network-qualification.json) records three acceptance groups and ten denied-flow entries, each measured twice, against the existing cluster plugin. Source and witness fixtures ran on different workers. The [working read-only receipt](assets/working-operations-qualification.json) records healthy staged observation, actual policy metadata matching that measured shape and private uninstalled/linted drafts. These are local pre-commit receipts with selected source fingerprints, not evidence of a new cryptographic backend or an independent administrator. CI repeats the automated slice on AMD64; its single-node network placement is reported separately. Host tests cover privacy, spoofed/stale health, concurrent deduplication, rejected delivery retries, backend separation, private-state safety and non-installing draft preparation. The owner handoff remains explicit: approve host-job registration if desired, confirm seeing a test desktop alert, perform the planned login/reboot, arrange separate off-device archive/recovery-key/witness custody, then review the final enrollment window. None of these pending gates is marked complete by automation. The working lab stays local, with collection off and keys/PINs preserved.
+The [local ARM64 operational receipt](assets/operational-acceptance.json) records **21 passing groups**, selected source/image fingerprints, fixture namespace/private-cluster cleanup and original-context continuity. The [cross-node network receipt](assets/working-network-qualification.json) records three acceptance groups and ten denied-flow entries, each measured twice, against the existing cluster plugin. Source and witness fixtures ran on different workers. The [working read-only receipt](assets/working-operations-qualification.json) records healthy staged observation, actual policy metadata matching that measured shape and private uninstalled/linted drafts. These are local pre-commit receipts with selected source fingerprints, not evidence of a new cryptographic backend or an independent administrator. CI repeats the automated slice on AMD64; its single-node network placement is reported separately. Host tests cover privacy, spoofed/stale health, concurrent deduplication, rejected delivery retries, backend separation, private-state safety and non-installing draft preparation. The owner handoff remains explicit: review permanent working-job installation if desired, perform the planned login/reboot and unattended-delivery check, arrange separate off-device archive/recovery-key/witness custody, then review the final enrollment window. Temporary job execution/removal and one interactive notification have now been accepted; the remaining gates stay open. None of these pending gates is marked complete by automation. The working lab stays local, with collection off and keys/PINs preserved.
 
 
 ## Positive-control readiness correction
@@ -124,3 +128,16 @@ The [local ARM64 operational receipt](assets/operational-acceptance.json) record
 The [first CI network receipt](assets/network-ci-baseline-failure.json) stopped at its initial DNS/TCP positive control before creating policies or measuring any denied flow. It records cleanup and does not establish an enforcement verdict. The original harness sampled that control once.
 
 The revised harness waits within a bounded readiness budget, uses explicit IPv4/absolute DNS with bounded resolver attempts, reads a complete TCP marker across fragmented responses and records error phase/type/errno without raw exception text. The refreshed [cross-node receipt](assets/working-network-qualification.json) passed after its initial control required two attempts. A new [single-node private-cluster receipt](assets/single-node-network-qualification.json) also passed all three groups and twenty forbidden connection attempts, with namespace/cluster cleanup and original-context preservation. All denied-flow assertions remain strict. CI runs this gate earlier so fixture-readiness problems are detected before the long runtime suites. Host tests now total **103**.
+
+
+## Authorized macOS startup-job acceptance
+
+The [authorized macOS receipt](assets/launch-agent-qualification.json) records **22 passing groups**. A uniquely named per-user job ran `boot` against a new cluster/private kubeconfig and fresh synthetic HSM/witness storage. It restored only that fixture's dependencies, retained its existing synthetic key/PIN operation, completed the one-shot job with exit code 0, and verified the owned website/supervisor/collector were still healthy afterward before explicitly unloading the job. A post-removal query confirmed that exact label was absent. The fixture namespace, cluster and temporary access were removed. The original default context and working source PVC, token inventory, identities, policy, faults, partition settings and token-PIN reminder basis matched the pre-test observations; working mode stayed local.
+
+The [first attempt](assets/launch-agent-first-port-failure.json) exposed a missing port argument: the generated job tried the default website port and safely refused an unmanaged occupied listener before scaling any workload. The renderer now pins `--port` explicitly for both boot and health drafts, with range validation and custom-port regression tests. The qualifier also stops early on a nonzero job exit, records bounded redacted diagnostics and verifies exact-label removal in cleanup.
+
+An [intermediate attempt](assets/launch-agent-second-failure.json) exited nonzero with only a generic startup category; its detailed cause was not retained by the earlier harness. It was unloaded and its cluster cleaned with the source preserved. The final run passed after diagnostic capture was improved, without a further startup behavior change beyond the explicit-port fix. These are bounded observations; they do not prove unconditional startup reliability. Retain both failed receipts and perform intended-environment login/reboot acceptance before promotion.
+
+The independent [desktop receipt](assets/desktop-notification-qualification.json) records OS acceptance, an initial unseen message and a second message the owner confirmed with a matching screenshot. No alert style, Focus, sharing or other notification setting was changed. The qualifier's own `desktop_delivery_confirmed: false` refers to its stdout-only synthetic check; the separate owner-confirmed interactive test has a distinct scope.
+
+Permanent startup/monitoring jobs remain **uninstalled**. Actual logout/reboot, scheduled/unattended desktop delivery and off-device custody remain open. No live enrollment, working PIN/key rotation or scanner activation occurred. The host suite now has **105 passing tests**.

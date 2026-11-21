@@ -453,20 +453,49 @@ def main():
      agent=agent_directory/'qualification.plist';label='org.hsm-lab.qualification.'+secrets.token_hex(4)
      assert os.environ.get('KUBECONFIG'),'launch-agent qualification requires an isolated explicit kubeconfig'
      config=Path(os.environ['KUBECONFIG']);assert config.is_absolute();config.chmod(0o600)
-     subprocess.run([sys.executable,str(ROOT/'scripts/prepare_startup.py'),'--output',str(agent),'--context',a.context,'--state-dir',str(state_dir),'--namespace',namespace,'--label',label,'--kubeconfig',str(config),'--bin-dir',str(directory),'--wait-seconds','10'],check=True,capture_output=True)
-     domain='gui/'+str(os.getuid());registered=False
+     subprocess.run([sys.executable,str(ROOT/'scripts/prepare_startup.py'),'--output',str(agent),'--context',a.context,'--state-dir',str(state_dir),'--namespace',namespace,'--label',label,'--kubeconfig',str(config),'--bin-dir',str(directory),'--wait-seconds','10','--port',str(management_port)],check=True,capture_output=True)
+     domain='gui/'+str(os.getuid());registered=False;attempted=False
+     receipt['launch_agent_label']=label
+     assert subprocess.run(['/bin/launchctl','print',domain+'/'+label],capture_output=True).returncode!=0,'Refuse an existing test label'
      try:
+      attempted=True
       subprocess.run(['/bin/launchctl','bootstrap',domain,str(agent)],check=True,capture_output=True);registered=True
-      for _ in range(360):
+      deadline=time.monotonic()+360
+      while time.monotonic()<deadline:
+       job=subprocess.run(['/bin/launchctl','print',domain+'/'+label],capture_output=True,text=True,check=True)
+       state=re.search(r'^\s*state = (.+)$',job.stdout,re.M);exit_code=re.search(r'^\s*last exit code = (\d+)$',job.stdout,re.M)
+       if state and state.group(1)=='not running' and exit_code and int(exit_code.group(1))!=0:
+        receipt['launch_agent_exit_code']=int(exit_code.group(1))
+        log=(agent_directory/'boot.stderr.log').read_text()[-4096:]
+        receipt['launch_agent_error_category']='unmanaged_listener' if 'Port is occupied by an unmanaged listener' in log else 'startup_failed'
+        line=next((line for line in log.splitlines() if line.startswith('HSM Lab: ')),'No bounded startup message; inspect launch diagnostics')
+        line=re.sub(r'https?://\S+','<endpoint>',line);line=re.sub(r'/\S+','<path>',line);line=re.sub(r'\b[0-9a-fA-F]{32,}\b','<identifier>',line)
+        receipt['launch_agent_error_message']=line[:512]
+        raise RuntimeError('Temporary startup job exited before fixture readiness; bounded diagnostics recorded')
        status=lifecycle('status','--json',expected=None,timeout=90)
        if status.returncode==0 and json.loads(status.stdout).get('dependencies',{}).get('ready'):break
        time.sleep(.5)
       else:raise RuntimeError('temporary login-agent execution deadline')
       dependency_ready();assert native_run('use')['verified']
+      for _ in range(40):
+       completed=subprocess.run(['/bin/launchctl','print',domain+'/'+label],capture_output=True,text=True,check=True)
+       state=re.search(r'^\s*state = (.+)$',completed.stdout,re.M);exit_code=re.search(r'^\s*last exit code = (\d+)$',completed.stdout,re.M)
+       if state and state.group(1)=='not running':
+        assert exit_code and int(exit_code.group(1))==0,'One-shot job did not complete successfully'
+        break
+       time.sleep(.25)
+      else:raise RuntimeError('One-shot startup job did not finish within completion budget')
+      time.sleep(1)
+      post_job=json.loads(lifecycle('status','--json').stdout);assert post_job['supervisor_owned'] and post_job['dependencies']['ready']
+      assert json.loads(lifecycle('health','--json').stdout)['ready'] and native_run('use')['verified']
+      receipt['launch_agent_exit_code']=0;receipt['launch_agent_normal_exit_verified']=True;receipt['post_job_supervision_ready']=True
       receipt['launch_agent_submission_verified']=True;receipt['actual_logout_reboot_verified']=False
       passed('temporary per-user macOS launch-agent starts only synthetic dependencies; actual logout/reboot remains unverified')
      finally:
-      if registered:subprocess.run(['/bin/launchctl','bootout',domain+'/'+label],check=True,capture_output=True)
+      if attempted:
+       if subprocess.run(['/bin/launchctl','print',domain+'/'+label],capture_output=True).returncode==0:subprocess.run(['/bin/launchctl','bootout',domain+'/'+label],check=True,capture_output=True)
+       assert subprocess.run(['/bin/launchctl','print',domain+'/'+label],capture_output=True).returncode!=0,'Temporary job remains registered'
+       receipt['launch_agent_unloaded']=True
      # An explicit stop still remains stopped after the one-shot job is unloaded.
      lifecycle('stop');time.sleep(1)
      assert json.loads(kube('get','deployment','hsm-lab','-o','json').stdout)['spec']['replicas']==0
