@@ -45,7 +45,7 @@
 <span class="w">  </span>--listen<span class="w"> </span><span class="m">127</span>.0.0.1:8091
 </code></pre></div>
 
-<p>Use Ctrl-C in that terminal to stop it. Run <code>serve</code> again to resume the same retained prefix. A second writer is refused by an exclusive lock. For unattended operation, the collector owner must configure a process supervisor and independent monitoring. This delivery does not install an OS startup task or change <code>labctl start</code>.</p>
+<p>Use Ctrl-C in that terminal to stop it. Run <code>serve</code> again to resume the same retained prefix. A second writer is refused by an exclusive lock. For unattended operation, the collector owner must configure a process supervisor and independent monitoring. The <a href="supervision-preflight.html">optional dependency supervisor</a> integrates an explicitly selected witnessed profile with <code>labctl start</code>; it never enrolls a local store or installs an OS startup task automatically. During <a href="activation-plan.html#recorded-dependency-staging-and-refreshed-recovery">working-lab staging</a>, use <code>check --unbound-source</code> only and leave collection off.</p>
 <p>In another terminal:</p>
 <div class="codehilite"><pre><span></span><code>bin/hsm-retain<span class="w"> </span>status<span class="w"> </span>--config<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$COLLECTOR_CONFIG</span><span class="s2">&quot;</span><span class="w"> </span>--data-dir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$CUSTODY_DIR</span><span class="s2">&quot;</span>
 curl<span class="w"> </span>--fail<span class="w"> </span>http://127.0.0.1:8091/readyz

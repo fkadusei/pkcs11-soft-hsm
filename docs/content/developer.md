@@ -128,3 +128,8 @@ Follow the [working-lab activation plan](activation-plan.html) for fresh encrypt
 ## Dependency supervision and activation preflight
 
 Use [startup supervision and preflight](supervision-preflight.html) for stage-specific readiness, pinned witness/collector profiles, image checks before maintenance, owned-child recovery and opt-in boot templates. The default local lab is unchanged; configuring supervision does not enroll a store. Metadata reads can advance audit observations, but the preflight changes no keys, PINs, roles, policy or workload state.
+
+
+## Current working-lab staging boundary
+
+The [recorded staging and recovery procedure](activation-plan.html#recorded-dependency-staging-and-refreshed-recovery) now covers a separate TLS witness/PVC, a securely saved finite collector auditor, private draft profile and refreshed encrypted backup/recovery rehearsal. Existing token keys/PINs and human access remain intact. The source still uses local audit, the collector is not running, and the draft is not selected for startup. Off-device custody is explicitly unconfirmed; live enrollment and post-enrollment recovery evidence remain separate acceptance gates. Use `preflight --profile FILE --stage activation --json`; a nonzero result for the documented custody/future-catch-up gates is expected at this stage.

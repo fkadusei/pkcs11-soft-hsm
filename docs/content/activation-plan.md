@@ -1,16 +1,16 @@
 Blurb: Review working-lab readiness, encrypted backup evidence, isolated recovery, custody and staged activation without changing keys or PINs.
 
-<span class="status planned">PREPARATION ONLY · ACTIVATION NOT PERFORMED</span>
+<span class="status implemented">DEPENDENCIES STAGED · LIVE ENROLLMENT NOT PERFORMED</span>
 
 ## Decision and scope
 
-Prepare the existing unpartitioned lab for witnessed audit, continuous journal retention and the read-only scanner API. Preparation consists of a fresh encrypted whole-platform backup, recovery into an isolated new PVC/cluster, preservation checks and this reviewable sequence. It does not enroll the source, enable scanner access, create live machine/collector identities, rotate PINs or replace the working management profile.
+Prepare the existing unpartitioned lab for witnessed audit, continuous journal retention and the read-only scanner API. Preparation consists of a fresh encrypted whole-platform backup, recovery into an isolated new PVC/cluster, preservation checks and this reviewable sequence. The recorded staging run also provisions a separate TLS witness and a dedicated finite collector auditor, with private draft configurations. It does not enroll the source, start collection, enable scanner access, rotate existing credentials/PINs or replace the working management profile.
 
 The proposed first activation is a **local training rehearsal**: a separate witness namespace/PVC, journal custody outside the source store, and a loopback scanner endpoint. The same laptop/Kubernetes administrator controls these components, so ownership separation is simulated. Independent remote witness/custody and private-network scanner publication require their own owner, PKI, network and recovery acceptance. Host administrators remain trusted, physical assurances are unchanged, and the product remains FIPS-unvalidated.
 
 ## Preparation evidence and custody
 
-The [working-store preparation receipt](assets/activation-preparation.json) records **10 passing checks** against the source image based on `8ffde9c`. The fresh archive covered all **10 initialized tokens** across **11 visible slots**. Recovery authenticated all recorded engine files and verified the same protected RSA-2048 key using its existing PIN, in both source and isolated recovery. It records sanitized outcomes and image/source scope, with no PIN, key, credential, token selector or private path. Detailed receipts, archive selection and recovery-identity references remain private on the laptop, outside the checkout. An ignored `.lab/activation-preparation.json` pointer locates that private selection; it contains references, not secret values.
+The original [working-store preparation receipt](assets/activation-preparation.json) records **10 passing checks** against the source image based on `8ffde9c`. The [refreshed backup/recovery receipt](assets/activation-preparation-refresh.json) records a new ten-check rehearsal against runtime `7ecf600`, after staging the dedicated collector identity. It covers **10 initialized tokens**, **11 visible slots** and **4 management identities**, with existing identities unchanged; the additional identity is the finite collector auditor. Recovery authenticated all recorded engine files and verified the same protected RSA-2048 key using its existing PIN, in both source and isolated recovery. It records sanitized outcomes and image/source scope, with no PIN, key, credential, token selector or private path. Detailed receipts, archive selection and recovery-identity references remain private on the laptop, outside the checkout. An ignored `.lab/activation-preparation.json` pointer locates that private selection; it contains references, not secret values.
 
 | Material | Required custody |
 | --- | --- |
@@ -18,8 +18,8 @@ The [working-store preparation receipt](assets/activation-preparation.json) reco
 | Age recovery identity | Separate private recovery-identity directory; never inside the archive, source PVC, console, Git or a ticket |
 | Rehearsal administrator access | Temporary private files only, invalidated by deleting the isolated rehearsal environment after acceptance |
 | Working administrator credential and token PINs | Existing custody; no rotation, recovery or reconfiguration during preparation |
-| Future witness signing identity/database | Witness-owner custody, outside HSM mounts, with separately retained observer checkpoints |
-| Future collector credential and bodies | Dedicated finite auditor access, separate observer access and private body-custody storage |
+| Staged witness signing identity/database | Witness-owner custody, outside HSM mounts, with separately retained observer checkpoints |
+| Staged collector credential and future bodies | Dedicated finite auditor access, separate observer access and private body-custody storage |
 
 An archive and key held only on this laptop cannot survive loss of the laptop. Off-device custody is an explicit unresolved readiness item until the owner verifies it through an approved channel. The product does not transfer recovery material to a third party automatically. Local permissions and encrypted archives do not establish forensic zeroization.
 
@@ -85,21 +85,21 @@ This proof does not individually exercise every private/secret key when their PI
 
 Before admitting normal work, review startup and shutdown dependencies: the witness must be ready before HSM admission, and collector supervision/monitoring must survive an ordinary reboot. The [optional dependency supervisor](supervision-preflight.html) adds an explicit witnessed profile and owned collector/tunnel restart. Preparation still installs no OS startup task and does not activate that profile for the working lab. Document and verify the chosen service-manager procedure during actual activation.
 
-The source deployment currently has a deny-oriented network-policy template. Before activation, qualify actual source-to-witness DNS/TLS flows and any required narrowly scoped egress changes. A manifest alone does not prove CNI enforcement. Do not change unrelated cluster API services or expose management HTTP/native sockets to obtain scanner access.
+The source retains its deny-oriented network policy. Staging added a separate additive policy permitting only DNS to the selected cluster DNS pods and TLS to the selected witness pods. An actual source-pod DNS/TLS connection passed. Intended deny enforcement by the cluster CNI remains unqualified; a manifest and a successful allowed connection do not prove forbidden flows are blocked. Do not change unrelated cluster API services or expose management HTTP/native sockets to obtain scanner access.
 
 For the proposed witness service, use a certificate matching `witness.hsm-witness.svc.cluster.local` (or the actually approved endpoint). A scanner forwarded to `https://127.0.0.1:8444` needs that IP in the server certificate. CA signing keys stay with the issuer, outside both the HSM and scanner. Remote scanner publication remains a separate reviewed change.
 
-## Ordered activation stages — future work
+## Ordered activation stages — live enrollment remains future work
 
 | Stage | Action | Required gate |
 | --- | --- | --- |
 | 1 · Owner/custody review | Select local simulated ownership or independently administered hosts; confirm archive/key/witness custody and scanner audience | Preparation evidence accepted; off-device recovery custody and operator responsibilities recorded |
-| 2 · Stage dependencies | Prepare fresh witness identity/stream, TLS trust, configurations and monitoring outside source data | Signed fresh genesis and pinned identity verified; intended network flows and failure monitoring accepted |
+| 2 · Stage dependencies | Witness/PVC, finite collector access, private configuration and draft profile are now staged | Signed genesis, pin/TLS, source connectivity and access verified; off-device custody, intended-environment monitoring and OS login verification remain open |
 | 3 · Quiesce source | Schedule downtime, stop clients/metadata writers and the source daemon; retain original configuration/image/PVC | Exclusive data lock; final idle/state snapshot and fresh pre-enrollment backup |
 | 4 · Inspect boundary | Run offline `audit-inspect` to a new private plan; review count, through-ID, digest, stream and pin | Exact reviewed legacy boundary; changed history invalidates this plan |
 | 5 · Enroll | Run offline `audit-enroll` using that exact plan and explicit confirmation | Original outcomes preserved as historical baseline; new binding verified; no local-only fallback |
 | 6 · First witnessed archive | While quiesced, make format-2 platform backup plus separate post-publication journal | Archive publication hash bound in the witness stream; private ciphertext and complete journal retained and independently verified |
-| 7 · Start and retain | Start with the original witness configuration, check integrity, provision collector access through secure staged saving and start custody | Latest observed witness prefix caught up; process/storage/stale/lag failure handling accepted |
+| 7 · Start and retain | Start with the original witness configuration, check integrity, recheck the staged collector expiry/access and start custody | Latest observed witness prefix caught up; process/storage/stale/lag failure handling accepted |
 | 8 · Enable scanner | Supply reviewed TLS config and machine identity through the dedicated lifecycle | mTLS read succeeds; old/wrong/expired access and forbidden operations fail; actual scope/audience accepted |
 | 9 · Admit normal work | Rediscover native sessions/objects and verify existing protected keys/PINs | Preserved source authority/policy/attributes; monitoring ready; actual availability/loss contract accepted |
 
@@ -130,14 +130,15 @@ A rollback image preserves software availability only within compatible state. I
 | Initial ownership and audience | Proposed local rehearsal and loopback scanner; independent remote acceptance outstanding |
 | Off-device archive/age/witness recovery custody | Not configured by this preparation; owner action remains |
 | Final live enrollment boundary, post-enrollment format-2 archive and body catch-up | Not executed; actual maintenance/activation stage |
-| Live scanner/collector identities and endpoint | Not issued/enabled by preparation |
+| Collector staging | Dedicated finite auditor, private configuration and empty custody directory staged; continuous collection remains off |
+| Scanner identities and endpoint | Not issued/enabled by preparation |
 
 Retain dated evidence with its source/image and recovery-point scope. Refresh the backup and re-run necessary acceptance if keys, PINs, policy, authority or compatible versions change before the real maintenance window.
 
 
 ## Recorded preparation outcome
 
-The current run passed encrypted export/digest checks, source PVC/authority/policy/PIN-reminder continuity, isolated restore to a different PVC, fresh recovery login, old-access rejection, protected-key fingerprint/attribute/PIN continuity, source re-verification and private-cluster cleanup. The private custody directory also contains `selection.json`, `backup.json`, `rehearsal-receipt.json` and a concrete `activation-plan.json` with source/image references, proposed components and outstanding owner decisions. The age identity is in a separate private directory; the ignored `.lab/activation-preparation.json` pointer locates the selection without holding secret values.
+The original preparation run passed encrypted export/digest checks, source PVC/authority/policy/PIN-reminder continuity, isolated restore to a different PVC, fresh recovery login, old-access rejection, protected-key fingerprint/attribute/PIN continuity, source re-verification and private-cluster cleanup. The private custody directory also contains `selection.json`, `backup.json`, `rehearsal-receipt.json` and a concrete `activation-plan.json` with source/image references, proposed components and outstanding owner decisions. The age identity is in a separate private directory; the ignored `.lab/activation-preparation.json` pointer locates the selection without holding secret values.
 
 The first helper attempt did not start because its pinned image alias had not been loaded into kind. No archive or source-key/PIN change occurred in that attempt; the pending helper was removed and the original deployment resumed and verified. The failed setup receipt remains under `outputs/activation-preparation-first-helper-fail.json`. The successful run preloaded the helper image before maintenance. A transient CI-metadata preflight read also failed before source maintenance; it did not alter the lab.
 
@@ -147,3 +148,49 @@ This working-copy rehearsal is local-audit recovery before enrollment. It does n
 ## Dependency supervision and activation preflight
 
 Use [startup supervision and preflight](supervision-preflight.html) for stage-specific readiness, pinned witness/collector profiles, image checks before maintenance, owned-child recovery and opt-in boot templates. The default local lab is unchanged; configuring supervision does not enroll a store. Metadata reads can advance audit observations, but the preflight changes no keys, PINs, roles, policy or workload state.
+
+
+## Recorded dependency staging and refreshed recovery
+
+On **November 21, 2026**, the [staging receipt](assets/activation-staging.json) records a separate `hsm-witness` namespace, `witness-data` PVC and ClusterIP TLS service. Witness identity is initialized once inside that PVC; restarting the deployment never overwrites an existing identity. A private CA signs a 30-day server certificate with the service DNS names and loopback IP. The CA signing key stays outside Kubernetes and HSM mounts. The fresh nonce-bound signed head remains **sequence 0**: the working store is not enrolled and no legacy baseline has been published.
+
+Writer access, observer access and collector configuration are saved privately outside the checkout. The writer configuration is also staged as the unmounted `hsm-witness-client-staged` Secret. It is **not** referenced by the source deployment, and `HSM_AUDIT_WITNESS_CONFIG` remains absent. Kubernetes Secrets remain accessible to trusted cluster administrators; staging does not create a separate administrative trust domain.
+
+The collector has its own securely saved **30-day auditor credential**. `hsm-retain check --unbound-source` verifies finite auditor access and the fresh pinned witness without opening/creating a custody database or claiming source-prefix verification. An attempted administrative policy update is denied. The collector custody directory is private and empty: neither `serve` nor `once` has been started. No scanner identity/listener or OS startup task was enabled.
+
+The [refreshed recovery receipt](assets/activation-preparation-refresh.json) verifies a new age-encrypted format-1 archive on the current runtime. All initialized token engine files are authenticated and restored into a different PVC/private-context cluster. Recovery login, archived-access rejection in the recovered copy, protected RSA fingerprint/attributes and existing-PIN signing pass. The recovered cluster and its temporary access are removed afterward. Source authority, policy, original PVC/context and protected-key operation pass again. Other private/secret keys are not individually exercised. The original backup remains retained; the new age recovery identity is saved separately from the new archive.
+
+### Inspect staged readiness without activating
+
+The ignored `.lab/activation-staging.json` contains references to the private selection and draft profile, not credential values. `.lab/activation-preparation.json` points to the latest private backup selection. Read only the path reference into a shell variable:
+
+```sh
+ACTIVATION_PROFILE="$(python3 -c 'import json; print(json.load(open(".lab/activation-staging.json"))["profile"])')"
+./scripts/labctl preflight --context kind-agent-platform \
+  --profile "$ACTIVATION_PROFILE" --stage activation --json
+```
+
+Expected: exit **1**, `activation_performed: false`, `deployed_profile: local`, witness sequence **0**, and passing dependency/access/recovery-metadata checks. The saved [preflight receipt](assets/activation-staging-preflight.json) reports two expected blockers: `custody_review` because owner/off-device attestations remain false, and `collector_verified_catchup` because actual journal collection requires future enrollment. The latter is an operations gate, not a missing staging credential. `ready_for_enrollment` remains false. Do not change the attestations merely to obtain a green result.
+
+A private staging-only loopback tunnel currently exposes the witness on `127.0.0.1:18443`. It is recorded in private `tunnel-owner.json`, with private logs. It is not the source supervisor or an OS login agent. After reboot or tunnel exit, inspect the selected witness/PVC and ensure the port is free before running this foreground connection in another terminal:
+
+```sh
+kubectl --context kind-agent-platform -n hsm-witness \
+  port-forward --address 127.0.0.1 deployment/witness 18443:8443
+```
+
+Do not kill a process using the port solely on the basis of an old PID file. The tunnel is only a connection; a fresh signed pinned checkpoint is still required.
+
+To recheck the staged collector, set `COLLECTOR_CONFIG` from the private draft profile's `collector.config` path, then run:
+
+```sh
+bin/hsm-retain check --config "$COLLECTOR_CONFIG" --unbound-source
+```
+
+Expected: `credentials_valid: true`, `fresh_witness_head: true`, `enrollment_pending: true`, `source_prefix_verified: false`. `check` does not create the collector database or append a witness checkpoint. Credential and TLS expiry must be rechecked near activation; both were provisioned for 30 days and are not rotated automatically.
+
+### Deliberate stopping point
+
+Keep the source in local audit mode. Do not run `audit-enroll`, set its witness environment, select the draft with `configure-supervision`, or start collection as part of this staging procedure. Do not initialize tokens, recover/change existing credentials or change PINs to continue staging. Off-device custody was explicitly left **unconfirmed** by the owner, with a separate personal reminder. This is a blocker, not an implied approval.
+
+Next acceptance requires owner-reviewed off-device archive/key/witness custody, actual startup/monitoring and intended-network acceptance, fresh access/TLS checks, and the final quiesced backup/boundary review. Only a separately authorized maintenance window may bind the working store. The post-enrollment format-2 archive, complete journal and operations gate remain future work. Never run a witnessed full restore against the live witness as a parallel rehearsal.

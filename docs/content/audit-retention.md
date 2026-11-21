@@ -65,7 +65,7 @@ bin/hsm-retain serve --config "$COLLECTOR_CONFIG" --data-dir "$CUSTODY_DIR" \
   --listen 127.0.0.1:8091
 ```
 
-Use Ctrl-C in that terminal to stop it. Run `serve` again to resume the same retained prefix. A second writer is refused by an exclusive lock. For unattended operation, the collector owner must configure a process supervisor and independent monitoring. This delivery does not install an OS startup task or change `labctl start`.
+Use Ctrl-C in that terminal to stop it. Run `serve` again to resume the same retained prefix. A second writer is refused by an exclusive lock. For unattended operation, the collector owner must configure a process supervisor and independent monitoring. The [optional dependency supervisor](supervision-preflight.html) integrates an explicitly selected witnessed profile with `labctl start`; it never enrolls a local store or installs an OS startup task automatically. During [working-lab staging](activation-plan.html#recorded-dependency-staging-and-refreshed-recovery), use `check --unbound-source` only and leave collection off.
 
 In another terminal:
 

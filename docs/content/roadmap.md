@@ -108,3 +108,8 @@ The [reviewable activation plan](activation-plan.html) now has a fresh encrypted
 ## Supervision and activation readiness
 
 [Startup supervision and preflight](supervision-preflight.html) add non-activating startup/enrollment/operation gates, image availability checks before maintenance, explicit pinned dependency profiles, owned witness/collector child recovery and opt-in boot templates. Local/default source activation remains unchanged. Host-login installation, off-device custody and intended-environment ownership/network acceptance remain separate actions.
+
+
+## Working-lab dependencies staged; enrollment held
+
+The [working-lab staging evidence](activation-plan.html#recorded-dependency-staging-and-refreshed-recovery) now includes a separate TLS witness/PVC at signed genesis, finite collector auditor/configuration, an unselected private draft profile and refreshed encrypted backup with isolated recovery/key-PIN continuity. The collector remains off and the source remains local. Owner-approved off-device custody, intended startup/network/monitoring acceptance, final maintenance/boundary review, live enrollment and the first witnessed archive/journal remain open. No scanner activation is bundled with this step.

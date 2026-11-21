@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "checked_at": "2026-11-21T06:26:13.657759+00:00",
+  "context": "kind-agent-platform",
+  "namespace": "hsm-lab",
+  "activation_performed": false,
+  "metadata_audit_may_advance": true,
+  "ready_for_startup": true,
+  "ready_for_enrollment": false,
+  "ready_for_operations": false,
+  "checks": [
+    {
+      "check": "docker",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "cluster",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "source_storage",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "source_images",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "witness_storage",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "witness_images",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "witness_workload",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "dependency_configuration",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "fresh_pinned_witness",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "management_access",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "source_health",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "source_idle",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "profile_consistency",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "collector_storage",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "collector_credentials_and_network",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "collector_verified_catchup",
+      "status": "blocked",
+      "code": "requires_future_enrollment"
+    },
+    {
+      "check": "fresh_genesis_for_enrollment",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "recovery_material_metadata",
+      "status": "pass",
+      "code": "verified"
+    },
+    {
+      "check": "custody_review",
+      "status": "blocked",
+      "code": "not_verified"
+    }
+  ],
+  "blockers": [
+    "collector_verified_catchup",
+    "custody_review"
+  ],
+  "deployed_profile": "local",
+  "missing_images": [],
+  "witness_sequence": 0,
+  "recovery_identity_contents_opened": false
+}
