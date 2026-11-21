@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Working-lab activation plan · HSM Lab</title><meta name="description" content="Review working-lab readiness, encrypted backup evidence, isolated recovery, custody and staged activation without changing keys or PINs."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a><a href="secure-scanner.html">Secure scanner API</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="activation-plan.html" aria-current="page">Working-lab activation plan</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="witnessed-audit.html">Witnessed audit integrity</a><a href="audit-adoption.html">Audit enrollment &amp; full recovery</a><a href="audit-retention.html">Continuous audit retention</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="fips-readiness.html">FIPS readiness &amp; target levels</a><a href="fips-ec-provider.html">Native EC provider qualification</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Operator Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Operator Guide</span><h1>Working-lab activation plan</h1><p>Review working-lab readiness, encrypted backup evidence, isolated recovery, custody and staged activation without changing keys or PINs.</p></header><p><span class="status planned">PREPARATION ONLY · ACTIVATION NOT PERFORMED</span></p>
+<h2 id="decision-and-scope">Decision and scope<a class="headerlink" href="#decision-and-scope" title="Permanent link">&para;</a></h2>
+<p>Prepare the existing unpartitioned lab for witnessed audit, continuous journal retention and the read-only scanner API. Preparation consists of a fresh encrypted whole-platform backup, recovery into an isolated new PVC/cluster, preservation checks and this reviewable sequence. It does not enroll the source, enable scanner access, create live machine/collector identities, rotate PINs or replace the working management profile.</p>
+<p>The proposed first activation is a <strong>local training rehearsal</strong>: a separate witness namespace/PVC, journal custody outside the source store, and a loopback scanner endpoint. The same laptop/Kubernetes administrator controls these components, so ownership separation is simulated. Independent remote witness/custody and private-network scanner publication require their own owner, PKI, network and recovery acceptance. Host administrators remain trusted, physical assurances are unchanged, and the product remains FIPS-unvalidated.</p>
+<h2 id="preparation-evidence-and-custody">Preparation evidence and custody<a class="headerlink" href="#preparation-evidence-and-custody" title="Permanent link">&para;</a></h2>
+<p>The <a href="assets/activation-preparation.json">working-store preparation receipt</a> records <strong>10 passing checks</strong> against the source image based on <code>8ffde9c</code>. The fresh archive covered all <strong>10 initialized tokens</strong> across <strong>11 visible slots</strong>. Recovery authenticated all recorded engine files and verified the same protected RSA-2048 key using its existing PIN, in both source and isolated recovery. It records sanitized outcomes and image/source scope, with no PIN, key, credential, token selector or private path. Detailed receipts, archive selection and recovery-identity references remain private on the laptop, outside the checkout. An ignored <code>.lab/activation-preparation.json</code> pointer locates that private selection; it contains references, not secret values.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Material</th>
+<th>Required custody</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encrypted platform archive and backup receipt</td>
+<td>Private preparation directory outside the checkout/source PVC; retain its expected ciphertext digest independently</td>
+</tr>
+<tr>
+<td>Age recovery identity</td>
+<td>Separate private recovery-identity directory; never inside the archive, source PVC, console, Git or a ticket</td>
+</tr>
+<tr>
+<td>Rehearsal administrator access</td>
+<td>Temporary private files only, invalidated by deleting the isolated rehearsal environment after acceptance</td>
+</tr>
+<tr>
+<td>Working administrator credential and token PINs</td>
+<td>Existing custody; no rotation, recovery or reconfiguration during preparation</td>
+</tr>
+<tr>
+<td>Future witness signing identity/database</td>
+<td>Witness-owner custody, outside HSM mounts, with separately retained observer checkpoints</td>
+</tr>
+<tr>
+<td>Future collector credential and bodies</td>
+<td>Dedicated finite auditor access, separate observer access and private body-custody storage</td>
+</tr>
+</tbody>
+</table></div>
+<p>An archive and key held only on this laptop cannot survive loss of the laptop. Off-device custody is an explicit unresolved readiness item until the owner verifies it through an approved channel. The product does not transfer recovery material to a third party automatically. Local permissions and encrypted archives do not establish forensic zeroization.</p>
+<h2 id="reproduce-the-working-store-backup-preparation">Reproduce the working-store backup preparation<a class="headerlink" href="#reproduce-the-working-store-backup-preparation" title="Permanent link">&para;</a></h2>
+<p>Select the source context/namespace explicitly and use the existing saved management profile for metadata. Check <code>status</code>, active sessions/calls and the scanner-disabled state before maintenance. Record the source PVC UID, exact server/client image identities, token inventory, roles/generations, policy/exercises and token-PIN reminder basis privately. Verify a known protected key with its existing PIN without printing that PIN.</p>
+<div class="codehilite"><pre><span></span><code>./scripts/labctl<span class="w"> </span>status
+</code></pre></div>
+
+<p>Create a new private run directory and a separate identity directory. Do not reuse or overwrite an old archive or recovery key. Generate an age identity through <code>hsmctl recovery-key</code>, saving only its public recipient as command output. The <a href="platform-recovery.html#operator-prepare-private-recovery-material">full-platform recovery guide</a> contains the qualified commands and permission requirements.</p>
+<p>Load the pinned helper image on every eligible source node <strong>before</strong> stopping the deployment. The helper uses <code>imagePullPolicy: Never</code>; a Docker-only alias is not automatically present in kind. Verify the selected image is available, then take the local-audit format-1 backup with the explicit namespace confirmation:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>scripts/platform-recovery.py<span class="w"> </span>backup<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span>--namespace<span class="w"> </span>hsm-lab<span class="w"> </span>--confirm<span class="w"> </span>hsm-lab<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--recipient-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_RECIPIENT_FILE</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLATFORM_ARCHIVE</span><span class="s2">&quot;</span><span class="w"> </span>--receipt<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_RECEIPT</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--image<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PINNED_SERVER_IMAGE</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>The wrapper briefly stops the single writer, obtains its exclusive data lock, inventories tokens through the policy gateway and encrypts the engine objects plus consistent management database. It transfers only ciphertext to the laptop and compares the transfer digest. The original replica count and PVC resume. Sessions end; clients reconnect and rediscover handles. Keys, PINs, roles, policy, lockouts and reminder dates are not rotated or reset.</p>
+<p>If backup fails while stopped, inspect the named helper and private output before resuming. Preserve the source PVC and any valid ciphertext. Do not bypass the lock, copy live SQLite/WAL files or delete evidence to force success. The helper intentionally retains incomplete state for inspection.</p>
+<h2 id="isolated-recovery-acceptance">Isolated recovery acceptance<a class="headerlink" href="#isolated-recovery-acceptance" title="Permanent link">&para;</a></h2>
+<p>Use a newly created kind cluster with a <strong>private kubeconfig</strong>, the same compatible image/OS/architecture and a fresh <code>hsm-recovery-*</code> namespace/PVC. The source volume is never mounted there. Keep the default Kubernetes context and working management profile unchanged. Supply the fresh archive, independently trusted backup receipt and separately held age identity to the restore helper.</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$RECOVERY_PRIVATE_KUBECONFIG</span><span class="s2">&quot;</span><span class="w"> </span>python3<span class="w"> </span>scripts/platform-recovery.py<span class="w"> </span>restore<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_CONTEXT</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--namespace<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span>--confirm<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_NAMESPACE</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--archive<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLATFORM_ARCHIVE</span><span class="s2">&quot;</span><span class="w"> </span>--backup-receipt<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_RECEIPT</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--identity-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$AGE_IDENTITY_FILE</span><span class="s2">&quot;</span><span class="w"> </span>--administrator<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RECOVERY_ADMINISTRATOR</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--credential-output<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$TEMPORARY_RECOVERY_CREDENTIAL</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--receipt<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RESTORE_RECEIPT</span><span class="s2">&quot;</span><span class="w"> </span>--image<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PINNED_SERVER_IMAGE</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Acceptance checks:</p>
+<ol>
+<li>Ciphertext authentication, manifest/file hashes, schema, token inventory and version checks pass before activation of the new store.</li>
+<li>A new limited recovery administrator authenticates. The original working administrator credential is rejected <strong>only by the recovered copy</strong>, where archived authority is deliberately invalidated.</li>
+<li>Initialized token inventory and policy match. A known protected RSA key signs with its existing PIN; public-key fingerprint and restrictive sensitive/non-extractable attributes match the source, with independent verification.</li>
+<li>The source still accepts its original administrator, uses the original PVC, and retains roles, policy/exercises, PIN-reminder basis and protected-key operation.</li>
+<li>The source and restored copy remain in local audit mode with scanner/collector activation absent.</li>
+<li>Delete only the private rehearsal cluster and its temporary access after retaining the encrypted backup and private receipts. Verify the original context afterward.</li>
+</ol>
+<p>This proof does not individually exercise every private/secret key when their PINs/selectors are not already available through authorized private test state. It authenticates and restores all engine files and initialized tokens and verifies the declared key operation. No unknown PIN is guessed and no token is reset to expand coverage.</p>
+<h2 id="proposed-activation-layout">Proposed activation layout<a class="headerlink" href="#proposed-activation-layout" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Initial proposal</th>
+<th>Acceptance before use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Working HSM</td>
+<td>Existing <code>hsm-lab</code> deployment/PVC, unpartitioned, exact compatible image</td>
+<td>Record current state and final maintenance boundary; no source data replacement</td>
+</tr>
+<tr>
+<td>Witness</td>
+<td>Separate <code>hsm-witness</code> namespace, <code>witness</code> service, private <code>witness-data</code> PVC; HTTPS</td>
+<td>Owner retains signing seed/database; fresh genesis, trusted DNS/CA and independently delivered stream/public pin verified</td>
+</tr>
+<tr>
+<td>HSM witness client</td>
+<td>Private writer credential/config mounted read-only; no witness seed/database mount</td>
+<td>Only service owner can read it; DNS and witness TLS access tested before binding</td>
+</tr>
+<tr>
+<td>Collector</td>
+<td>Separate host process/private directory outside HSM PVC and checkout</td>
+<td>Dedicated expiring auditor plus separate observer credential; continuity, restart, lag, stale/status/storage alerts checked</td>
+</tr>
+<tr>
+<td>Scanner</td>
+<td>Pod loopback <code>127.0.0.1:8444</code>, remote binding false; host loopback forwarding only</td>
+<td>Valid server/client PKI, exact leaf binding, finite scopes, successful read and negative tests</td>
+</tr>
+<tr>
+<td>Monitoring</td>
+<td>Existing local management/diagnostics plus collector status/metrics</td>
+<td>Named owner checks unavailable/stale/lag/storage alerts, reboot/startup ordering and actual notification delivery</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before admitting normal work, review startup and shutdown dependencies: the witness must be ready before HSM admission, and collector supervision/monitoring must survive an ordinary reboot. Current <code>labctl</code> starts/stops the existing HSM and website; preparation does not install an OS collector startup task or claim coordinated dependency supervision. Document and verify the chosen service-manager procedure during actual activation.</p>
+<p>The source deployment currently has a deny-oriented network-policy template. Before activation, qualify actual source-to-witness DNS/TLS flows and any required narrowly scoped egress changes. A manifest alone does not prove CNI enforcement. Do not change unrelated cluster API services or expose management HTTP/native sockets to obtain scanner access.</p>
+<p>For the proposed witness service, use a certificate matching <code>witness.hsm-witness.svc.cluster.local</code> (or the actually approved endpoint). A scanner forwarded to <code>https://127.0.0.1:8444</code> needs that IP in the server certificate. CA signing keys stay with the issuer, outside both the HSM and scanner. Remote scanner publication remains a separate reviewed change.</p>
+<h2 id="ordered-activation-stages-future-work">Ordered activation stages — future work<a class="headerlink" href="#ordered-activation-stages-future-work" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Action</th>
+<th>Required gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 · Owner/custody review</td>
+<td>Select local simulated ownership or independently administered hosts; confirm archive/key/witness custody and scanner audience</td>
+<td>Preparation evidence accepted; off-device recovery custody and operator responsibilities recorded</td>
+</tr>
+<tr>
+<td>2 · Stage dependencies</td>
+<td>Prepare fresh witness identity/stream, TLS trust, configurations and monitoring outside source data</td>
+<td>Signed fresh genesis and pinned identity verified; intended network flows and failure monitoring accepted</td>
+</tr>
+<tr>
+<td>3 · Quiesce source</td>
+<td>Schedule downtime, stop clients/metadata writers and the source daemon; retain original configuration/image/PVC</td>
+<td>Exclusive data lock; final idle/state snapshot and fresh pre-enrollment backup</td>
+</tr>
+<tr>
+<td>4 · Inspect boundary</td>
+<td>Run offline <code>audit-inspect</code> to a new private plan; review count, through-ID, digest, stream and pin</td>
+<td>Exact reviewed legacy boundary; changed history invalidates this plan</td>
+</tr>
+<tr>
+<td>5 · Enroll</td>
+<td>Run offline <code>audit-enroll</code> using that exact plan and explicit confirmation</td>
+<td>Original outcomes preserved as historical baseline; new binding verified; no local-only fallback</td>
+</tr>
+<tr>
+<td>6 · First witnessed archive</td>
+<td>While quiesced, make format-2 platform backup plus separate post-publication journal</td>
+<td>Archive publication hash bound in the witness stream; private ciphertext and complete journal retained and independently verified</td>
+</tr>
+<tr>
+<td>7 · Start and retain</td>
+<td>Start with the original witness configuration, check integrity, provision collector access through secure staged saving and start custody</td>
+<td>Latest observed witness prefix caught up; process/storage/stale/lag failure handling accepted</td>
+</tr>
+<tr>
+<td>8 · Enable scanner</td>
+<td>Supply reviewed TLS config and machine identity through the dedicated lifecycle</td>
+<td>mTLS read succeeds; old/wrong/expired access and forbidden operations fail; actual scope/audience accepted</td>
+</tr>
+<tr>
+<td>9 · Admit normal work</td>
+<td>Rediscover native sessions/objects and verify existing protected keys/PINs</td>
+<td>Preserved source authority/policy/attributes; monitoring ready; actual availability/loss contract accepted</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the existing <a href="audit-adoption.html">enrollment</a>, <a href="audit-retention.html">retention</a> and <a href="secure-scanner.html">scanner</a> guides for exact commands. Preparation does not execute these stages against the working store. The final enrollment-boundary plan is created only during the actual quiesced maintenance window; an earlier digest becomes stale when audit history changes.</p>
+<p>Historical baseline publication does not prove those earlier operations were witnessed before execution. Witnessed intent/completion governs new admitted operations after enrollment.</p>
+<h2 id="rollback-fencing-and-recovery-boundaries">Rollback, fencing and recovery boundaries<a class="headerlink" href="#rollback-fencing-and-recovery-boundaries" title="Permanent link">&para;</a></h2>
+<p><strong>Before binding:</strong> failed staging/inspection can leave the original local store and configuration in place. Inspect any maintenance helper and restore only the recorded replica/configuration. Preserve the fresh archive; do not overwrite the source with its recovered rehearsal copy.</p>
+<p><strong>Once enrollment binds the stream:</strong> keep the original witness/configuration and retained source evidence. An acknowledgement failure can leave a resumable bound store. Resume the original reviewed enrollment; do not remove the configuration, reset the stream or restore a local-audit database to bypass continuity. Witness outages deny new critical operations.</p>
+<p><strong>After enrollment:</strong> the pre-activation format-1 archive is historical safety evidence, not a witnessed recovery artifact. Future witnessed disaster recovery needs a compatible format-2 archive, original witness and complete externally retained journal through a fresh head. A missing tail still blocks strict recovery. Async collection is not zero-loss replication.</p>
+<p><strong>Do not rehearse a witnessed full restore against the live witness as a parallel test.</strong> Successful strict recovery extends that stream and fences the older writer. A production-stream recovery is an explicit cutover/incident action, invalidates archived access and needs its own authority/admission review. Independent synthetic/full-stack rehearsals provide the bounded failure evidence; any proposed isolated witness-copy rehearsal needs a separately designed and accepted protocol.</p>
+<p>A rollback image preserves software availability only within compatible state. It cannot undo an accepted witness checkpoint, restore a lost recovery key, reconstruct later PIN/key/policy changes from audit metadata or establish physical tamper protection.</p>
+<h2 id="readiness-register">Readiness register<a class="headerlink" href="#readiness-register" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Preparation status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fresh encrypted working-store snapshot and source continuity</td>
+<td>PASS · see the dated preparation receipt</td>
+</tr>
+<tr>
+<td>Recovery into independent new storage and declared protected-key proof</td>
+<td>PASS · see the dated preparation receipt</td>
+</tr>
+<tr>
+<td>Original context/profile/PVC preserved; rehearsal cleanup</td>
+<td>PASS · see the dated preparation receipt</td>
+</tr>
+<tr>
+<td>Qualified generic enrollment/retention/scanner workflows</td>
+<td>Existing named CI and local evidence; not actual source activation</td>
+</tr>
+<tr>
+<td>Initial ownership and audience</td>
+<td>Proposed local rehearsal and loopback scanner; independent remote acceptance outstanding</td>
+</tr>
+<tr>
+<td>Off-device archive/age/witness recovery custody</td>
+<td>Not configured by this preparation; owner action remains</td>
+</tr>
+<tr>
+<td>Final live enrollment boundary, post-enrollment format-2 archive and body catch-up</td>
+<td>Not executed; actual maintenance/activation stage</td>
+</tr>
+<tr>
+<td>Live scanner/collector identities and endpoint</td>
+<td>Not issued/enabled by preparation</td>
+</tr>
+</tbody>
+</table></div>
+<p>Retain dated evidence with its source/image and recovery-point scope. Refresh the backup and re-run necessary acceptance if keys, PINs, policy, authority or compatible versions change before the real maintenance window.</p>
+<h2 id="recorded-preparation-outcome">Recorded preparation outcome<a class="headerlink" href="#recorded-preparation-outcome" title="Permanent link">&para;</a></h2>
+<p>The current run passed encrypted export/digest checks, source PVC/authority/policy/PIN-reminder continuity, isolated restore to a different PVC, fresh recovery login, old-access rejection, protected-key fingerprint/attribute/PIN continuity, source re-verification and private-cluster cleanup. The private custody directory also contains <code>selection.json</code>, <code>backup.json</code>, <code>rehearsal-receipt.json</code> and a concrete <code>activation-plan.json</code> with source/image references, proposed components and outstanding owner decisions. The age identity is in a separate private directory; the ignored <code>.lab/activation-preparation.json</code> pointer locates the selection without holding secret values.</p>
+<p>The first helper attempt did not start because its pinned image alias had not been loaded into kind. No archive or source-key/PIN change occurred in that attempt; the pending helper was removed and the original deployment resumed and verified. The failed setup receipt remains under <code>outputs/activation-preparation-first-helper-fail.json</code>. The successful run preloaded the helper image before maintenance. A transient CI-metadata preflight read also failed before source maintenance; it did not alter the lab.</p>
+<p>This working-copy rehearsal is local-audit recovery before enrollment. It does not establish a witnessed restore of the production stream, independent off-device custody or operation of every private/secret key. No live activation action was performed.</p><nav class="pager" aria-label="Page navigation"><a href="platform-recovery.html"><small>Previous</small><b>Complete platform recovery</b></a><a class="next" href="operations.html"><small>Next</small><b>Monitoring &amp; upgrades</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#decision-and-scope">Decision and scope</a></li>
+<li><a href="#preparation-evidence-and-custody">Preparation evidence and custody</a></li>
+<li><a href="#reproduce-the-working-store-backup-preparation">Reproduce the working-store backup preparation</a></li>
+<li><a href="#isolated-recovery-acceptance">Isolated recovery acceptance</a></li>
+<li><a href="#proposed-activation-layout">Proposed activation layout</a></li>
+<li><a href="#ordered-activation-stages-future-work">Ordered activation stages — future work</a></li>
+<li><a href="#rollback-fencing-and-recovery-boundaries">Rollback, fencing and recovery boundaries</a></li>
+<li><a href="#readiness-register">Readiness register</a></li>
+<li><a href="#recorded-preparation-outcome">Recorded preparation outcome</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

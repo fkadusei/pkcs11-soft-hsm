@@ -190,3 +190,8 @@ P2 archives include the logical-key registry and sign grants with the engine sto
 ## Scanner credentials after full recovery
 
 Full-platform restore removes archived dedicated scanner authority, including pending issues and active hashes. The source store's live scanner access is unchanged by rehearsal. The recovered administrator must review and onboard new machine access and deliver current TLS deployment material independently. Current server/client TLS private keys and issuer keys are not added to the platform archive by this feature. See [scanner recovery](secure-scanner.html#rotation-expiry-revocation-and-recovery).
+
+
+## Working-lab activation preparation
+
+Follow the [working-lab activation plan](activation-plan.html) for fresh encrypted backup custody, isolated recovery acceptance, existing-key/PIN preservation, operator decisions and ordered enrollment/retention/scanner gates. Preparation does not bind the live store or publish an endpoint. A witnessed full restore against the live witness fences its older writer and is not a parallel rehearsal.

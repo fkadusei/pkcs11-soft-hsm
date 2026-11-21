@@ -136,3 +136,8 @@ The opt-in `witnessed-audit-v1` profile adds a separately held signed checkpoint
 ## Secure read-only scanner API
 
 The opt-in [scanner profile](docs/content/secure-scanner.md) provides TLS 1.3/mTLS, dedicated certificate-bound finite machine credentials, three read scopes, bounded requests and witnessed result release. `hsmctl scanner` saves credentials before activation and manages rotation/revocation; `hsm-probe --client-cert FILE --client-key FILE` verifies scans without Kubernetes or a native module. Its separate OpenAPI is `docs/scanner-openapi.json`. The working store and listener defaults remain unchanged until explicit witnessed enrollment and scanner deployment.
+
+
+## Working-lab activation preparation
+
+The [activation plan](docs/content/activation-plan.md) records the fresh encrypted working-store backup, isolated recovery proof, custody/ownership choices and ordered audit/retention/scanner gates. Preparation preserves keys/PINs and leaves the working lab in local audit mode with its scanner disabled. Actual witness binding, off-device custody and endpoint activation require their separately reviewed steps.

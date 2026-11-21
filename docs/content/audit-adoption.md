@@ -119,3 +119,8 @@ KUBECONFIG="$AUDIT_PRIVATE/kubeconfig" python3 tests/qualify_audit.py \
 Expected: **14 passing acceptance groups**, including enrollment with existing-key continuity, explicit historical-baseline assurance, the original outage/restart/observer checks, full-platform cold recovery, rejection of archived administrator access and fencing of the older store. Retain the PASS or FAIL receipt and delete only the cluster created by that procedure. CI runs both the ten-group fresh-store suite and this fourteen-group suite.
 
 The [local ARM64 receipt](assets/audit-adoption-qualification.json) records 65 imported baseline records, independent verification through sequence 669, selected source fingerprints, image identities and successful namespace cleanup. Its pre-commit base and dirty-tree status are explicit. Go race tests additionally cover stale enrollment plans, lost acknowledgements, pending-recovery resumption, modified/stale/missing journals, re-encrypted archive substitution, recovery-plan changes, and unchanged identities, policy, lockouts and reminder tables during enrollment. Each receipt establishes only its declared source and environment scope.
+
+
+## Working-lab activation preparation
+
+Follow the [working-lab activation plan](activation-plan.html) for fresh encrypted backup custody, isolated recovery acceptance, existing-key/PIN preservation, operator decisions and ordered enrollment/retention/scanner gates. Preparation does not bind the live store or publish an endpoint. A witnessed full restore against the live witness fences its older writer and is not a parallel rehearsal.

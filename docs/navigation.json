@@ -121,6 +121,10 @@
         "Complete platform recovery"
       ],
       [
+        "activation-plan",
+        "Working-lab activation plan"
+      ],
+      [
         "operations",
         "Monitoring & upgrades"
       ],

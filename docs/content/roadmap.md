@@ -98,3 +98,8 @@ The GitHub issues below define scope and acceptance checks. Their open state tra
 | [Add guided scanner onboarding and credential recovery in the console](https://github.com/fkadusei/pkcs11-soft-hsm/issues/9) | Planning and acceptance work |
 | [Assess FIPS 140-3 Level 1 readiness and Level 2 feasibility](https://github.com/fkadusei/pkcs11-soft-hsm/issues/10) | Provider foundation and bounded native EC port implemented/tested. HSM readiness blocked pending remaining service, boundary and environment qualification |
 | [Correct P1/P2 documentation status drift and publish the tracked backlog](https://github.com/fkadusei/pkcs11-soft-hsm/issues/11) | Documentation correction in this update |
+
+
+## Working-lab adoption preparation
+
+The [reviewable activation plan](activation-plan.html) now has a fresh encrypted working-store backup and isolated recovery evidence. The source retains local audit mode, its existing keys/PINs/authority and disabled scanner listener. Actual enrollment, dependency ownership, off-device custody, final maintenance boundary and endpoint admission remain separate actions. A witnessed full restore against the live witness fences the older source and must be treated as deliberate recovery/cutover.
