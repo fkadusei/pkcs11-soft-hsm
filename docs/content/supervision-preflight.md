@@ -137,3 +137,8 @@ The [local ARM64 receipt](assets/supervision-qualification.json) records **16 pa
 ## Prepared working-lab draft
 
 The [recorded staging procedure](activation-plan.html#recorded-dependency-staging-and-refreshed-recovery) provides a private draft bound to the source/witness PVCs and the refreshed backup selection. Inspect it with `--profile` only. It is not saved as the source startup selection: the source remains local, collection stays off, custody attestations remain false and `collector_verified_catchup` awaits future enrollment. The temporary staging tunnel is separate from the optional owned dependency supervisor. Do not select the profile or start a collector against the unenrolled source.
+
+
+## Operational health and owner acceptance
+
+Use [operational acceptance and alerts](operational-acceptance.html) for read-only health, sanitized/deduplicated notification attempts, private non-installing startup/health drafts and synthetic network-enforcement qualification. Actual desktop display, host-job registration, login/reboot and off-device custody remain explicit owner gates. The working source stays in local audit mode and the collector stays off until separately accepted enrollment.

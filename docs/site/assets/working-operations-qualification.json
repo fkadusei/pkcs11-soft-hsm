@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "verdict": "PASS",
+  "checked_at": "2026-11-21T07:56:48.920882+00:00",
+  "checks": [
+    "actual source/witness policy metadata matches the measured deny/allow fixture shape with no additional namespace policies",
+    "read-only staged health verifies local source and fresh signed witness genesis without expecting or starting collection",
+    "private startup/health drafts rendered and plist lint passed; neither installed nor executed",
+    "source stays local with disabled scanner, unselected supervision draft and empty collector directory"
+  ],
+  "lab_mutation_performed": false,
+  "source_audit_profile": "local",
+  "witness_sequence": 0,
+  "collector_started": false,
+  "host_jobs_installed": false,
+  "desktop_delivery_confirmed": false,
+  "login_reboot_verified": false,
+  "off_device_custody_confirmed": false
+}

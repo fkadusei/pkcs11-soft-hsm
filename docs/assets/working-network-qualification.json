@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "verdict": "PASS",
+  "context": "kind-agent-platform",
+  "checked_at": "2026-11-21T07:43:01.742925+00:00",
+  "scope": "synthetic TCP/DNS network policy fixture; no HSM store or credential",
+  "checks": [
+    "all allowed and forbidden test paths reachable before policies, excluding dead-endpoint false positives",
+    "explicit source-to-witness DNS and TCP 8443 remains reachable after policies",
+    "wrong port, unrelated egress, unauthorized namespace/label and management ingress blocked through both service and direct pod addresses"
+  ],
+  "denied_flows": [
+    {
+      "flow": "wrong_witness_port",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "management_ingress",
+      "via": "pod",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "wrong_witness_port",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unrelated_egress",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "unauthorized_namespace",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "wrong_source_label",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    },
+    {
+      "flow": "management_ingress",
+      "via": "service",
+      "connection_attempts": 2,
+      "blocked": true
+    }
+  ],
+  "working_lab_modified": false,
+  "enforcement_observed": true,
+  "network_daemonsets": [
+    {
+      "name": "kindnet",
+      "images": [
+        "docker.io/kindest/kindnetd:v20260820-69b56db7"
+      ]
+    }
+  ],
+  "eligible_nodes": 2,
+  "placements": {
+    "witness": "agent-platform-worker",
+    "source": "agent-platform-worker2",
+    "outsider": "agent-platform-worker2"
+  },
+  "cross_node_source_witness": true,
+  "source_inventory": {
+    "tests/qualify_network.py": "93244090f3e32bf79568b47b74ac6b36eef37db0a56e725079119d9c573af563",
+    "scripts/operations.py": "a4c2b40ee325249559d1d05aae1fdef885f63fde05c8eea2ddecb134ce6f0e17"
+  },
+  "source_base": "d0fca9a164d2ddb61f0e6e9d55a36702d6c7654d",
+  "fixture_namespaces_cleaned": true,
+  "original_context_preserved": true
+}

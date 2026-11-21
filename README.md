@@ -146,3 +146,6 @@ The [activation plan](docs/content/activation-plan.md) records the fresh encrypt
 ## Startup supervision and activation preflight
 
 `./scripts/labctl preflight --stage startup|activation|operations --json` reports separate readiness without enrolling or changing the working store. Optional private profiles bind original source/witness PVCs, public pins and collector references. Witness-first startup, owned-child restart, safe stop and one-shot boot templates are described in [the guide](docs/content/supervision-preflight.md). The existing local lab keeps its default mode until an explicit reviewed profile/activation.
+
+
+Read-only operational checks: `./scripts/labctl health --json`. See [operational acceptance and alerts](docs/content/operational-acceptance.md) for safe notification attempts, non-installing startup drafts, synthetic failure/network evidence and pending owner gates. These commands do not enroll the working lab.

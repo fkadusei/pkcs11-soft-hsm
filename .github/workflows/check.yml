@@ -60,6 +60,10 @@ jobs:
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --scanner --output outputs/scanner-qualification.json
       - name: Qualify startup supervision and preflight
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --supervision --output outputs/supervision-qualification.json
+      - name: Qualify operational health and notification semantics
+        run: python3 tests/qualify_audit.py --context kind-hsm-ci --operations --output outputs/operational-acceptance.json
+      - name: Qualify synthetic network policy enforcement
+        run: python3 tests/qualify_network.py --context kind-hsm-ci --confirm-context kind-hsm-ci --output outputs/network-qualification.json
       - run: python3 tests/qualify_load.py --context kind-hsm-ci
       - run: python3 tests/qualify_key_load.py --context kind-hsm-ci
       - run: make stop

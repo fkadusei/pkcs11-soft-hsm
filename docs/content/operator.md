@@ -135,3 +135,8 @@ Use [startup supervision and preflight](supervision-preflight.html) for stage-sp
 ## Current working-lab staging boundary
 
 The [recorded staging and recovery procedure](activation-plan.html#recorded-dependency-staging-and-refreshed-recovery) now covers a separate TLS witness/PVC, a securely saved finite collector auditor, private draft profile and refreshed encrypted backup/recovery rehearsal. Existing token keys/PINs and human access remain intact. The source still uses local audit, the collector is not running, and the draft is not selected for startup. Off-device custody is explicitly unconfirmed; live enrollment and post-enrollment recovery evidence remain separate acceptance gates. Use `preflight --profile FILE --stage activation --json`; a nonzero result for the documented custody/future-catch-up gates is expected at this stage.
+
+
+## Operational health and owner acceptance
+
+Use [operational acceptance and alerts](operational-acceptance.html) for read-only health, sanitized/deduplicated notification attempts, private non-installing startup/health drafts and synthetic network-enforcement qualification. Actual desktop display, host-job registration, login/reboot and off-device custody remain explicit owner gates. The working source stays in local audit mode and the collector stays off until separately accepted enrollment.

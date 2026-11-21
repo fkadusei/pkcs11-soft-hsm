@@ -662,11 +662,14 @@ def reminders(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', choices=['reminders', 'configure', 'start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor','preflight','configure-supervision','boot', '_supervise'], metavar='{reminders,configure,start,stop,status,diagnose,logs,events,resources,audit,probe,monitor}')
+    p.add_argument('command', choices=['reminders', 'configure', 'start', 'stop', 'status', 'diagnose', 'logs', 'events', 'resources', 'audit', 'probe', 'monitor','health','preflight','configure-supervision','boot', '_supervise'], metavar='{reminders,configure,start,stop,status,diagnose,logs,events,resources,audit,probe,monitor,health,preflight,configure-supervision,boot}')
     p.add_argument('--context')
     p.add_argument('--port', type=int)
     p.add_argument('--json', action='store_true')
-    p.add_argument('--notify', action='store_true', help='reminders only: emit each warning/due phase once; not an OS delivery receipt')
+    p.add_argument('--notify', action='store_true', help='reminders/health: emit deduplicated alerts; not proof of human delivery')
+    p.add_argument('--notification-backend',choices=['stdout','desktop'],default='stdout',help='health only: fixed-text desktop submission is opt-in')
+    p.add_argument('--repeat-seconds',type=int,default=3600,help='health only: repeat persistent alerts after 60..86400 seconds')
+    p.add_argument('--test-notification',action='store_true',help='health only: submit one fixed test message; no lab reads or mutations')
     p.add_argument('--token', help='token serial for authenticated key metadata in a probe')
     p.add_argument('--credential-file', help='private credential path for configure')
     p.add_argument('--pin-file', help='private user PIN file; requires --token')
@@ -694,6 +697,23 @@ def main(argv=None):
             if not args.owner or not args.context or args.port is None:
                 p.error('supervisor requires explicit ownership/context/port')
             supervisor(args)
+        elif args.command=='health':
+            import health_check
+            if not 60<=args.repeat_seconds<=86400:raise LabError('health repeat interval must be 60..86400 seconds')
+            if args.test_notification:
+                if not args.notify:raise LabError('test notification requires explicit --notify')
+                result=health_check.notify_backend('test','active',args.notification_backend)
+                report={'version':1,'test_notification':True,'ready':result['accepted'],'notification_attempt':result,'lab_mutation_performed':False,'human_delivery_confirmed':False}
+            else:
+                ctx=context(args.context);port=local_port(read_json(CONTROL),args.port)
+                profile,digest,_=operations.selected_profile(args,operations_host(),ctx)
+                report=health_check.observe(operations_host(),ctx,port,profile)
+                report['events']=[]
+                if args.notify:
+                    try:report['events']=health_check.emit(report,STATE/'health-notifications',{'context':ctx,'namespace':NAMESPACE,'profile_sha256':digest},args.notification_backend,args.repeat_seconds)
+                    except (health_check.HealthError,OSError,ValueError):raise LabError('Health notification state/delivery failed; inspect private monitoring state.') from None
+            print(json.dumps(report,indent=2))
+            return 0 if report['ready'] and all(item['accepted'] for item in report.get('events',[])) else 1
         elif args.command=='preflight':
             ctx=context(args.context);port=local_port(read_json(CONTROL),args.port)
             profile,_,_=operations.selected_profile(args,operations_host(),ctx)

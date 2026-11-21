@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Qualify witnessed audit in owned disposable storage, never the working lab."""
-import ssl,argparse,base64,datetime,hashlib,json,os,re,secrets,select,socket,subprocess,tempfile,time,urllib.request,urllib.error
+import sys,signal,ssl,argparse,base64,datetime,hashlib,json,os,re,secrets,select,socket,subprocess,tempfile,time,urllib.request,urllib.error
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--retention',action='store_true');p.add_argument('--scanner',action='store_true');p.add_argument('--supervision',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--retention',action='store_true');p.add_argument('--scanner',action='store_true');p.add_argument('--supervision',action='store_true');p.add_argument('--operations',action='store_true');p.add_argument('--launch-agent',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
+ if a.operations:a.supervision=True
+ if a.launch_agent and (not a.operations or sys.platform!='darwin'):p.error('--launch-agent requires --operations on macOS')
  if a.retention:a.adoption_recovery=True
  namespace='hsm-audit-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];owned=False;forwards=[];native_clients=[];checks=[];retainers=[];retention_state={};supervision_env=None;supervision_cleanup=False
- receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'startup-supervision' if a.supervision else 'secure-scanner' if a.scanner else 'continuous-retention' if a.retention else 'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
+ receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'operational-acceptance' if a.operations else 'startup-supervision' if a.supervision else 'secure-scanner' if a.scanner else 'continuous-retention' if a.retention else 'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
  def kube(*arguments,body=None,check=True,timeout=180):
   result=subprocess.run(base+list(arguments),input=body,capture_output=True,timeout=timeout)
   if check and result.returncode:raise RuntimeError('Kubernetes '+arguments[0]+' failed; sensitive output suppressed')
@@ -346,7 +348,7 @@ def main():
     supervision_env=dict(os.environ,HSM_LAB_STATE_DIR=str(state_dir),HSM_LAB_BIN_DIR=str(directory),HSM_LAB_NAMESPACE=namespace)
     def lifecycle(command,*extra,expected=0,timeout=300):
      result=subprocess.run([str(ROOT/'scripts/labctl'),command,'--context',a.context,'--port',str(management_port),*map(str,extra)],env=supervision_env,capture_output=True,timeout=timeout)
-     if result.returncode!=expected:receipt['lifecycle_exit_code']=result.returncode;raise RuntimeError('lifecycle '+command+' failed; private diagnostic output suppressed')
+     if expected is not None and result.returncode!=expected:receipt['lifecycle_exit_code']=result.returncode;raise RuntimeError('lifecycle '+command+' failed; private diagnostic output suppressed')
      return result
     for child in forwards:
      if child.poll() is None:child.terminate();child.wait(timeout=5)
@@ -369,6 +371,10 @@ def main():
     failed=json.loads(lifecycle('preflight','--stage','startup','--helper-image','hsm-lab/server:intentionally-unloaded','--json',expected=1).stdout);assert not failed['ready_for_startup']
     assert json.loads(kube('get','deployment','hsm-lab','-o','json').stdout)['spec']['replicas']==1
     passed('idempotent startup retains one owner and missing helper images fail before maintenance')
+    if a.operations:
+     healthy=json.loads(lifecycle('health','--notify','--notification-backend','stdout','--json').stdout)
+     assert healthy['ready'] and not healthy['events'] and healthy['collector_expected']
+     passed('live read-only health verifies source, pinned witness and owned fresh collector without emitting healthy noise')
     def dependency_ready(old_pid=None,which=None):
      for _ in range(120):
       state=json.loads((state_dir/'dependency-state.json').read_text())
@@ -381,6 +387,43 @@ def main():
      assert (str(directory/'hsm-retain') in args and str(custody) in args) if child_name=='collector' else ('kubectl' in args and a.context in args and namespace in args)
      os.kill(child,9);dependency=dependency_ready(child,child_name)
     passed('unexpected collector and witness-tunnel exits restart only verified owned children and retain custody continuity')
+    if a.operations:
+     collector_pid=dependency_ready()['children']['collector']
+     args=subprocess.check_output(['ps','-p',str(collector_pid),'-o','args='],text=True)
+     assert str(directory/'hsm-retain') in args and str(custody) in args
+     os.kill(collector_pid,signal.SIGSTOP)
+     try:
+      time.sleep(7)
+      stale=json.loads(lifecycle('health','--notify','--notification-backend','stdout','--json',expected=1).stdout)
+      assert 'stale_evidence' in {x['code'] for x in stale['alerts']} and any(x['code']=='stale_evidence' and x['phase']=='active' for x in stale['events'])
+      duplicate=json.loads(lifecycle('health','--notify','--notification-backend','stdout','--json',expected=1).stdout)
+      assert not any(x['code']=='stale_evidence' and x['phase']=='active' for x in duplicate['events'])
+     finally:os.kill(collector_pid,signal.SIGCONT)
+     dependency_ready()
+     for _ in range(60):
+      recovered=lifecycle('health','--notify','--notification-backend','stdout','--json',expected=None)
+      if recovered.returncode==0:break
+      time.sleep(.3)
+     else:raise RuntimeError('health recovery after paused collector deadline')
+     assert any(x['code']=='stale_evidence' and x['phase']=='recovered' for x in json.loads(recovered.stdout)['events'])
+     passed('hung owned collector emits stale/unavailable alerts once and recovery notifications follow resumed verified custody')
+     original_collector_key=collector_key.read_bytes()
+     collector_key.write_text('invalid-synthetic-collector-credential')
+     try:
+      for _ in range(60):
+       denied=lifecycle('health','--notify','--notification-backend','stdout','--json',expected=None)
+       if 'source_authentication' in {x['code'] for x in json.loads(denied.stdout)['alerts']}:break
+       time.sleep(.3)
+      else:raise RuntimeError('collector authentication health alert deadline')
+      assert native_run('use')['verified']
+     finally:collector_key.write_bytes(original_collector_key)
+     dependency_ready()
+     for _ in range(60):
+      healthy=lifecycle('health','--notify','--notification-backend','stdout','--json',expected=None)
+      if healthy.returncode==0:break
+      time.sleep(.3)
+     else:raise RuntimeError('collector credential recovery health deadline')
+     passed('collector credential rejection is reported without granting cryptographic privileges or changing source policy; private access restoration recovers')
     kube('scale','deployment/witness','--replicas=0');kube('wait','--for=delete','pod','-l','app=witness','--timeout=90s')
     for _ in range(80):
      state=json.loads((state_dir/'dependency-state.json').read_text())
@@ -389,19 +432,57 @@ def main():
     else:raise RuntimeError('dependency outage was reported healthy')
     degraded=json.loads(lifecycle('status','--json',expected=1).stdout);assert degraded['state']=='degraded'
     assert json.loads(kube('get','deployment','witness','-o','json').stdout)['spec']['replicas']==0
+    if a.operations:
+     outage=json.loads(lifecycle('health','--notify','--notification-backend','stdout','--json',expected=1).stdout)
+     assert 'witness_unavailable' in {x['code'] for x in outage['alerts']}
     kube('scale','deployment/witness','--replicas=1');kube('rollout','status','deployment/witness','--timeout=120s');dependency_ready()
+    if a.operations:
+     for _ in range(60):
+      healthy=lifecycle('health','--notify','--notification-backend','stdout','--json',expected=None)
+      if healthy.returncode==0:break
+      time.sleep(.3)
+     else:raise RuntimeError('witness recovery health deadline')
+     assert any(x['code']=='witness_unavailable' and x['phase']=='recovered' for x in json.loads(healthy.stdout)['events'])
+     passed('actual witness outage and recovery produce fixed-category notification events without raw private metadata')
     passed('witness outage makes readiness degrade without stream reset or automatic policy changes and recovery is observed')
     lifecycle('stop');assert json.loads(kube('get','deployment','hsm-lab','-o','json').stdout)['spec']['replicas']==0
     assert json.loads(kube('get','deployment','witness','-o','json').stdout)['spec']['replicas']==1
     assert json.loads(kube('get','pvc','hsm-data','-o','json').stdout)['metadata']['uid']==source_uid
+    if a.launch_agent:
+     agent_directory=directory/'launch-agent';agent_directory.mkdir(mode=0o700)
+     agent=agent_directory/'qualification.plist';label='org.hsm-lab.qualification.'+secrets.token_hex(4)
+     assert os.environ.get('KUBECONFIG'),'launch-agent qualification requires an isolated explicit kubeconfig'
+     config=Path(os.environ['KUBECONFIG']);assert config.is_absolute();config.chmod(0o600)
+     subprocess.run([sys.executable,str(ROOT/'scripts/prepare_startup.py'),'--output',str(agent),'--context',a.context,'--state-dir',str(state_dir),'--namespace',namespace,'--label',label,'--kubeconfig',str(config),'--bin-dir',str(directory),'--wait-seconds','10'],check=True,capture_output=True)
+     domain='gui/'+str(os.getuid());registered=False
+     try:
+      subprocess.run(['/bin/launchctl','bootstrap',domain,str(agent)],check=True,capture_output=True);registered=True
+      for _ in range(360):
+       status=lifecycle('status','--json',expected=None,timeout=90)
+       if status.returncode==0 and json.loads(status.stdout).get('dependencies',{}).get('ready'):break
+       time.sleep(.5)
+      else:raise RuntimeError('temporary login-agent execution deadline')
+      dependency_ready();assert native_run('use')['verified']
+      receipt['launch_agent_submission_verified']=True;receipt['actual_logout_reboot_verified']=False
+      passed('temporary per-user macOS launch-agent starts only synthetic dependencies; actual logout/reboot remains unverified')
+     finally:
+      if registered:subprocess.run(['/bin/launchctl','bootout',domain+'/'+label],check=True,capture_output=True)
+     # An explicit stop still remains stopped after the one-shot job is unloaded.
+     lifecycle('stop');time.sleep(1)
+     assert json.loads(kube('get','deployment','hsm-lab','-o','json').stdout)['spec']['replicas']==0
     lifecycle('boot','--wait-seconds','10',timeout=360);dependency_ready();assert native_run('use')['verified']
     assert json.loads(kube('get','pvc','witness-data','-o','json').stdout)['metadata']['uid']==witness_uid
     passed('stop preserves witness and both PVCs; boot resumes existing keys and PINs with dependency supervision')
+    if a.operations:
+     notification=json.loads(lifecycle('health','--test-notification','--notify','--notification-backend','stdout','--json').stdout)
+     assert notification['notification_attempt']['accepted'] and notification['human_delivery_confirmed'] is False
+     receipt['desktop_delivery_confirmed']=False;receipt.setdefault('actual_logout_reboot_verified',False)
+     passed('notification test explicitly reports backend submission rather than human delivery; working-lab enrollment remains untouched')
     lifecycle('stop','--website-only');supervision_cleanup=False
    receipt['images']={}
    for name in ('hsm-lab','witness'):
     pod=json.loads(kube('get','pods','-l','app='+name,'-o','json').stdout)['items'][0];receipt['images'][name]=[{'name':c['name'],'image_id':c.get('imageID')} for c in pod['status']['containerStatuses']]
-   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'scripts/lab.py',ROOT/'scripts/operations.py',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsmctl/scanner.go',*sorted((ROOT/'internal/control').glob('scanner*.go')),ROOT/'clients/hsm-probe/client.go',ROOT/'clients/hsm-probe/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
+   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'scripts/lab.py',ROOT/'scripts/operations.py',ROOT/'scripts/health_check.py',ROOT/'scripts/prepare_startup.py',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsmctl/scanner.go',*sorted((ROOT/'internal/control').glob('scanner*.go')),ROOT/'clients/hsm-probe/client.go',ROOT/'clients/hsm-probe/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
   except Exception as error:
    receipt['failure']=str(error) if type(error) is RuntimeError else type(error).__name__
    if a.scanner and owned:

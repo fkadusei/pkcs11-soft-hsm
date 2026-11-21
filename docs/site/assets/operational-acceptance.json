@@ -1,0 +1,128 @@
+{
+  "actual_logout_reboot_verified": false,
+  "checks": [
+    "authenticated management workflows require witnessed intent and completion",
+    "protected RSA signing through the native gateway verifies independently",
+    "independent observer verifies JSONL against a fresh pinned TLS witness checkpoint",
+    "auditor diagnostics allowed and unrestricted export denied to operator",
+    "export contains no fixture PINs or management credentials",
+    "modified and truncated exports fail independent verification",
+    "restart retains keys, audit chain and witness identity",
+    "witness outage blocks management mutation and native cryptography while diagnostics remain available",
+    "witness restart preserves checkpoints and signing recovers without policy weakening",
+    "offline administrator recovery keeps witness continuity and protected keys while invalidating old access",
+    "read-only preflight reports stopped dependencies without scaling workloads or changing source storage",
+    "witness-first startup resumes only existing pinned resources and owns one website, witness tunnel and collector",
+    "idempotent startup retains one owner and missing helper images fail before maintenance",
+    "live read-only health verifies source, pinned witness and owned fresh collector without emitting healthy noise",
+    "unexpected collector and witness-tunnel exits restart only verified owned children and retain custody continuity",
+    "hung owned collector emits stale/unavailable alerts once and recovery notifications follow resumed verified custody",
+    "collector credential rejection is reported without granting cryptographic privileges or changing source policy; private access restoration recovers",
+    "actual witness outage and recovery produce fixed-category notification events without raw private metadata",
+    "witness outage makes readiness degrade without stream reset or automatic policy changes and recovery is observed",
+    "stop preserves witness and both PVCs; boot resumes existing keys and PINs with dependency supervision",
+    "notification test explicitly reports backend submission rather than human delivery; working-lab enrollment remains untouched"
+  ],
+  "collected_at": "2026-11-21T07:51:25.657801+00:00",
+  "context": "kind-hsm-operations-ec3560fb",
+  "desktop_delivery_confirmed": false,
+  "fixture_stop_return_code": 0,
+  "images": {
+    "hsm-lab": [
+      {
+        "image_id": "sha256:898b596b3de490cd7b4f213ae4bb6e2b0b86386d367605d4d0d100efec9b2381",
+        "name": "client"
+      },
+      {
+        "image_id": "docker.io/library/import-2026-11-21@sha256:443b543b545154940334d503688e78b813306cd3973260d85b73721b8ae0e980",
+        "name": "hsm"
+      },
+      {
+        "image_id": "sha256:898b596b3de490cd7b4f213ae4bb6e2b0b86386d367605d4d0d100efec9b2381",
+        "name": "inspector"
+      }
+    ],
+    "witness": [
+      {
+        "image_id": "sha256:a453ea17901f1149b6e121c2297b91412dc1c78103ae4c8bee0a7e1f4649e061",
+        "name": "witness"
+      }
+    ]
+  },
+  "last_verification": {
+    "fresh_witness_head": true,
+    "historical_execution_assurance": "baseline records were not witnessed at original execution time",
+    "legacy_baseline_records": 0,
+    "ownership_assurance": "operator_assessed",
+    "profile": "witnessed-audit-v1",
+    "through_sequence": 486,
+    "verdict": "PASS"
+  },
+  "namespace": "hsm-audit-6b4d3ac7",
+  "namespace_cleaned": true,
+  "native_cleanup_outage": {
+    "cleanup_completed": true,
+    "denied": true
+  },
+  "native_outage": {
+    "denied": true,
+    "initialized": false,
+    "rv": 48
+  },
+  "profile": "witnessed-audit-v1",
+  "slice": "operational-acceptance",
+  "source_base": "d0fca9a164d2ddb61f0e6e9d55a36702d6c7654d",
+  "source_inventory": {
+    "Dockerfile": "894fa66e2925eee3a89bbc717d011ee79024e846cb6602870712ccf9cba5339a",
+    "clients/hsm-probe/client.go": "65ef392c11ed16c4f9e32f17afa37f9e238e5165487d99e7d323f314fcb497a7",
+    "clients/hsm-probe/main.go": "d486615040e2c6e84c930c42365480c61fe46c9024343110d90489b9373ace2b",
+    "cmd/hsm-audit/main.go": "8f75dcb015fa1a80ef3eaca92ad1e0d1152da5779374d595523ef70370262084",
+    "cmd/hsm-retain/main.go": "e0b14fcbd1343077f7f16f5e9cf1a63d7e74c8ac31bf6b2154b7792ce51be9ea",
+    "cmd/hsm-server/audit_commands.go": "8adaec8d5ff418443e440ca6d6ff43bf073a47c2b77d9eed4986100996a14fab",
+    "cmd/hsm-server/main.go": "b15df005b4303105b50b08ee8853f25754bad9099507335f1193802f3e48fd8e",
+    "cmd/hsm-witness/main.go": "9927e22f68deb3dff67288cbba64fcb65841f4f6ccb3a3fcc5e86a3caa392f4e",
+    "cmd/hsmctl/audit.go": "5f6a74fd5ec1a84628f864999bc67fcb25cbc817097dcb17cf36f127b7470be0",
+    "cmd/hsmctl/main.go": "087ee95e4e65b44a8df9f7e37124ff13499808343552946943170ab9225bf82d",
+    "cmd/hsmctl/scanner.go": "37ca1eed059c6426abc44283d75dd4cfd1fcffd337f578db86bf5f70e7dd3371",
+    "go.mod": "ab9a24c85b33c2d232ed52ce5ccaa28e6d4ce497497af1651050bec33a91c3ae",
+    "go.sum": "838cb546a92752dffa0b3627d1e084edf0561fb79ec5000aa8c3a2c8328f0206",
+    "internal/auditlog/client.go": "c43d8b46d77c87d980a96f199bff58e3cf27b0c9a982855f8dd04b401514a3e4",
+    "internal/auditlog/page.go": "3f825405c660fa4dab31a7a1812d3215623fbb42df6432640bed3c40949ff944",
+    "internal/auditlog/protocol.go": "2d6745eeaa6f7e0568db8b70e61d73cad4ec45b64cd47c69c127e68896db240e",
+    "internal/auditlog/protocol_test.go": "954310c0127cd63654d13f15be1f05568291d157ed236698ed7973d4a86aa6cf",
+    "internal/auditlog/verify.go": "a11026f795be588ba0752d33e0d9a9ea05e6e9922f35d73cb471d22e18a75260",
+    "internal/auditretention/check.go": "d86aa72656db0097b73225e5dbbd180a8acc13af7bc5cce057cc28e7addb4572",
+    "internal/auditretention/config.go": "9fed9aac94f87ce485ecb0074a5839e281abc55139130e0370f08f8342afaa77",
+    "internal/auditretention/retention_test.go": "f15ebad269a22abe1e3704f67cce462faf70e92dabc34901608231c043149d09",
+    "internal/auditretention/store.go": "6e20580bf9a407ebf9fa8f4865882246f17a8398b96ab94cafd8d3c85b4ae5f0",
+    "internal/auditretention/sync.go": "332802ddf647d848c7bc408f288fe91bfa8a503fe75f4581b35b8ef6797a2dce",
+    "internal/auditwitness/server.go": "8a37ca73481d094b35d1a81e5c5ebc1f1f1f62c74e0a15bd637ccbff4f62bf6a",
+    "internal/auditwitness/server_test.go": "836a88d760e1e33f2a7ded59863294bb41daa5214568b80c5491e9762c745ea8",
+    "internal/control/audit_adoption.go": "2663336944684e9ab0c6d4b53764fba7f48b8d3a1349616e04ba45e3808aba9d",
+    "internal/control/audit_adoption_test.go": "62793c64fba9a44dcb2f142504fe20676f00afc879a061869b0a2cc94de10685",
+    "internal/control/audit_http.go": "f0bcec246c35fdf14116b47fb2626f46bdfe40cab7780ac84f7dfdb5b5a5576a",
+    "internal/control/audit_platform.go": "474fcee473ff40ea80782770c0024e35a8e36fd363c6afd4bbb1842ae9a7ad30",
+    "internal/control/audit_trail.go": "89c191a50c145842f001daa7ced5497ef53c35f3b9ba3fcc509b7d39d23f64d1",
+    "internal/control/platform.go": "39440dac70df179fb40b78a63c5c8e55a1f2a6ec6b6e0d42163d21c96523c824",
+    "internal/control/platform_restore.go": "7f197e80ab996bb0bc9673d371c20c4643d5cde7cc4088793aa36f9dc5d99c92",
+    "internal/control/policy.go": "48bcc646b3ed3dc1f8c59b75b48f639273b7619e60d2e8d70a37d859e76721c6",
+    "internal/control/recovery.go": "04700c34fa8fead6a3206b494d5271a43afd66fb4cc9418b801cb39c6ab61f04",
+    "internal/control/scanner_identity.go": "ccad51f02b5e744f744be30dece0ead678553f86a8d2a03d7d919d6c56e90b13",
+    "internal/control/scanner_server.go": "9908de35185232b21c4a6d6d1e78ae85bf9c66bd5790ed2fd07c3121c2e2a38e",
+    "internal/control/scanner_test.go": "a403a41a5f7536209e642eb130261a46f50845ef361491bda97bf256ece0e201",
+    "internal/control/scanner_tls.go": "f1df31c2c1e2883f7795a192f4951450cecc119cb8142cd5cc62cd31c9bba657",
+    "internal/control/store.go": "3a55ec9a6a81a13dd052f52159f3d09fa21768dbd1ab576e5229bb45b0cc57f6",
+    "scripts/health_check.py": "fa74ac77309f8513d5dcdfb5b366f87578536589ce5b1e8aae14a071e4282fe0",
+    "scripts/lab.py": "659bade2755336d163fcd7d0d0bda180269482e49b0b2cdc950be80553d42b96",
+    "scripts/operations.py": "a4c2b40ee325249559d1d05aae1fdef885f63fde05c8eea2ddecb134ce6f0e17",
+    "scripts/prepare_startup.py": "883ac1769e35d180700e94ff6009752eeb1644989d9635a43010e9abb4439727",
+    "tests/audit_native.py": "2331ff532836da5d54fd09ef92ddd844ae0f3fd2d630b7e1b399a5c595a803e0",
+    "tests/qualify_audit.py": "c2344d37ce354ce832908e816bde9c38f169c8d94dd19f3c6e105bbcff556b36"
+  },
+  "trust_boundary": "local rehearsal, shared host/cluster administrator",
+  "verdict": "PASS",
+  "working_lab_modified": false,
+  "working_tree_dirty": true,
+  "private_cluster_cleaned": true,
+  "original_context_preserved": true
+}

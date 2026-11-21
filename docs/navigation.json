@@ -97,6 +97,10 @@
         "Startup supervision & preflight"
       ],
       [
+        "operational-acceptance",
+        "Operational acceptance & alerts"
+      ],
+      [
         "provisioning",
         "Tokens, roles & PINs"
       ],
