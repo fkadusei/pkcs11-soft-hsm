@@ -33,6 +33,9 @@ func run() error {
 	if os.Args[1] == "recover" {
 		return recoverCommand(os.Args[2:])
 	}
+	if os.Args[1] == "recover-config" {
+		return recoverConfigurationCommand(os.Args[2:])
+	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ContinueOnError)
 	directory := fs.String("directory", "", "private witness directory")
 	listen := fs.String("listen", "127.0.0.1:8443", "listen address")

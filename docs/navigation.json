@@ -141,6 +141,10 @@
         "Isolated witness recovery"
       ],
       [
+        "tls-config-recovery",
+        "Original TLS & service recovery"
+      ],
+      [
         "operations",
         "Monitoring & upgrades"
       ],

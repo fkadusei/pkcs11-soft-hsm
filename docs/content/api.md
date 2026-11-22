@@ -154,3 +154,6 @@ Administrative management routes are `GET /api/v1/scanners`, `POST /api/v1/scann
 ## Witness-only offline recovery
 
 `hsm-witness recover` validates an independently anchored age snapshot and signed checkpoint into a new private directory; it does not expose a REST restore endpoint or activate a service. `hsm-witness serve --observer-only` refuses all commits during isolated inspection. See [isolated witness recovery](witness-recovery.html) for exact flags, trust inputs, rejection behavior and disposable-cluster verification.
+
+
+`hsm-witness recover-config` prepares original TLS/service files in a new private directory after independent certificate/source binding and witness-state checks. It creates no REST recovery endpoint and selects no activation profile. See [the command contract](tls-config-recovery.html#offline-command-contract).

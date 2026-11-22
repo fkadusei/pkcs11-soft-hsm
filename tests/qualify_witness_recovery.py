@@ -4,7 +4,7 @@
 No original witness is restored in place, no HSM is deployed, and no commits are
 permitted by the recovered listener. Working custody inputs are opt-in.
 """
-import argparse,datetime,hashlib,io,json,os,secrets,signal,socket,sqlite3,subprocess,sys,tarfile,tempfile,time
+import argparse,datetime,hashlib,io,json,os,secrets,signal,socket,sqlite3,subprocess,sys,tarfile,tempfile,time,traceback
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 NAMES=('public.key','reader.key','signing.seed','stream.id','witness.sqlite','writer.key')
@@ -121,13 +121,13 @@ def await_denial(probe, target_ready, timeout=30, clock=time.monotonic, sleep=ti
 
 
 def main():
- parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--witness-image',default='hsm-lab/witness:recovery-qualification');parser.add_argument('--client-image',default='hsm-lab/client:local');parser.add_argument('--node-image',default='kindest/node:v1.36.1');parser.add_argument('--age',type=Path);parser.add_argument('--age-keygen',type=Path);parser.add_argument('--custody-selection',type=Path);parser.add_argument('--working-context');parser.add_argument('--working-staging',type=Path);parser.add_argument('--output',type=Path,default=ROOT/'outputs/witness-recovery-qualification.json');a=parser.parse_args()
+ parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--witness-image',default='hsm-lab/witness:recovery-qualification');parser.add_argument('--client-image',default='hsm-lab/client:local');parser.add_argument('--node-image',default='kindest/node:v1.36.1');parser.add_argument('--age',type=Path);parser.add_argument('--age-keygen',type=Path);parser.add_argument('--custody-selection',type=Path);parser.add_argument('--original-config',action='store_true',help='also restore original TLS/service archive with independently anchored certificates');parser.add_argument('--working-context');parser.add_argument('--working-staging',type=Path);parser.add_argument('--output',type=Path,default=ROOT/'outputs/witness-recovery-qualification.json');a=parser.parse_args()
  if any((a.custody_selection,a.working_context,a.working_staging)) and not all((a.custody_selection,a.working_context,a.working_staging)):parser.error('custody selection requires explicit working context and staging reference; synthetic CI omits all three')
  if not a.age_keygen or not a.custody_selection and not a.age:parser.error('pinned age-keygen required; synthetic mode also requires age')
- source_paths=[Path(__file__).resolve(),ROOT/'Dockerfile.witness',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-witness/recovery.go',ROOT/'internal/auditwitness/recovery.go',ROOT/'internal/auditwitness/server.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'internal/auditlog/client.go',ROOT/'internal/auditlog/protocol.go',ROOT/'internal/privatefile/file.go',ROOT/'go.mod',ROOT/'go.sum'];source_inventory={str(p.relative_to(ROOT)):digest(p) for p in source_paths}
+ source_paths=[Path(__file__).resolve(),ROOT/'Dockerfile.witness',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-witness/recovery.go',ROOT/'internal/auditwitness/recovery.go',ROOT/'internal/auditwitness/server.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'internal/auditlog/client.go',ROOT/'internal/auditlog/protocol.go',ROOT/'internal/privatefile/file.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/auditwitness/config_recovery.go',ROOT/'internal/retentionbudget/settings.go',ROOT/'tests/witness_configuration.py',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go'))];source_inventory={str(p.relative_to(ROOT)):digest(p) for p in source_paths}
  def interrupted(signum,frame):raise QualificationError('qualification interrupted; cleanup required')
  signal.signal(signal.SIGTERM,interrupted);signal.signal(signal.SIGINT,interrupted)
- checks=[];cluster='hsm-wr-'+secrets.token_hex(5);owned=False;intent=False;before=None;profile=None;state=None;original=current_context();receipt={'version':1,'profile':'witness-recovery-v1','verdict':'FAIL','checks':checks,'input_scope':'working retained genesis archive' if a.custody_selection else 'synthetic two-checkpoint archive','working_lab_modified':False,'source_audit_profile':'not contacted','live_enrollment_performed':False,'off_device_custody_confirmed':False,'original_tls_configuration_recovery_qualified':False,'started_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+ checks=[];cluster='hsm-wr-'+secrets.token_hex(5);owned=False;intent=False;before=None;profile=None;state=None;original=current_context();receipt={'version':1,'profile':'witness-tls-config-recovery-v1' if a.original_config else 'witness-recovery-v1','verdict':'FAIL','checks':checks,'input_scope':'working retained genesis archive' if a.custody_selection else 'synthetic two-checkpoint archive','working_lab_modified':False,'source_audit_profile':'not contacted','live_enrollment_performed':False,'off_device_custody_confirmed':False,'original_tls_configuration_recovery_qualified':False,'started_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
  receipt.update(source_inventory=source_inventory,source_base=run(['git','rev-parse','HEAD']).stdout.decode().strip(),working_tree_dirty=bool(run(['git','status','--porcelain']).stdout))
  def passed(s):checks.append(s);print('PASS '+s,flush=True)
  os.umask(0o077)
@@ -142,6 +142,11 @@ def main():
    if arch not in ('arm64','amd64'):raise QualificationError('qualified image architecture required')
    run(['go','build','-trimpath','-o',d/'audit-linux','./cmd/hsm-audit'],env={**os.environ,'GOOS':'linux','GOARCH':arch,'CGO_ENABLED':'0'})
    receipt['audit_verifier_sha256']=digest(d/'audit-linux')
+   configuration=None;configuration_inputs=None;configuration_hashes=None
+   if a.original_config:
+    import witness_configuration as configuration
+    run(['go','build','-trimpath','-o',d/'retain-linux','./cmd/hsm-retain'],env={**os.environ,'GOOS':'linux','GOARCH':arch,'CGO_ENABLED':'0'})
+    receipt['retainer_check_sha256']=digest(d/'retain-linux')
    if a.custody_selection:
     sys.path.insert(0,str(ROOT/'scripts'));import operations,verify_custody
     before,profile=source_guard(a.working_context,a.working_staging);receipt['source_audit_profile']='local'
@@ -149,14 +154,19 @@ def main():
     inventory=json.loads((payload/'inventory.json').read_bytes());versions=json.loads((payload/'versions.json').read_bytes());checkpoint=payload/'witness-observer-checkpoint.json';cp=json.loads(checkpoint.read_bytes())
     if versions['witness_public_key']!=profile['witness']['public_key'] or versions['witness_stream']!=profile['witness']['stream'] or cp['sequence']!=0:raise QualificationError('custody identity differs from original reviewed genesis')
     state={'archive':payload/'witness-state.age','key':Path(selection['recovery_identity_source']),'checkpoint':checkpoint,'pin':versions['witness_public_key'],'stream':versions['witness_stream'],'sha256':next(x['sha256'] for x in inventory['files'] if x['path']=='witness-state.age'),'sequence':0}
+    if configuration:configuration_inputs=configuration.working_inputs(payload,inventory,profile,operations)
     passed('independently anchored immutable custody inventory and original working genesis identity verified; original source remains local')
    else:
     state=synthetic_inputs(d,d/'hsm-witness',d/'hsm-audit',a.age,a.age_keygen);passed('synthetic consistent SQLite snapshot and independently signed two-checkpoint boundary prepared')
+   if configuration and not a.custody_selection:configuration_inputs=configuration.synthetic_archive(d,state,a,run,save)
    receipt['archive_sha256']=state['sha256'];receipt['restored_sequence']=state['sequence']
    def recover(archive,target,key=None,sha=None):return run([d/'hsm-witness','recover','--archive',archive,'--identity-file',key or state['key'],'--archive-sha256',sha or state['sha256'],'--public-key',state['pin'],'--checkpoint',state['checkpoint'],'--target-dir',target],check=False)
    result=recover(state['archive'],d/'restored')
    if result.returncode or json.loads(result.stdout)['verdict']!='PASS':raise QualificationError('retained witness archive did not recover')
    passed('full age authentication, exact manifest/member digests, signing identity, SQLite integrity/history and independently signed boundary validated before new target publication')
+   if configuration:
+    configuration_target,configuration_hashes=configuration.prepare(d,configuration_inputs,state,run,receipt,passed)
+    if a.custody_selection:receipt['archived_source_auditor_state']=configuration.original_auditor_state(configuration_target,configuration_inputs['source_url'])
    original_files={n:digest(d/'restored'/n) for n in NAMES}
    if not recover(state['archive'],d/'restored').returncode or original_files!={n:digest(d/'restored'/n) for n in NAMES}:raise QualificationError('existing recovery target was replaced')
    passed('existing restored target refuses replacement and all recovered bytes stay unchanged')
@@ -198,13 +208,21 @@ def main():
    def canary_ready():return k('exec','canary','--','python3','-c',probe,canary_ip).stdout.decode().strip()=='connected'
    receipt['network_admission']=await_denial(connect,canary_ready)
    receipt['network_egress_denial_observed']=True;passed('fresh private kubeconfig/cluster/PVC and measured default-deny egress verified before recovered authority enters the pod')
-   run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',d/'tls.key','-out',d/'tls.crt','-days','2','-subj','/CN=isolated-recovery-fixture','-addext','subjectAltName=IP:127.0.0.1']);(d/'tls.key').chmod(0o600)
+   if configuration:
+    save(d/'tls.crt',(configuration_target/'issuer/server.crt').read_bytes());save(d/'tls.key',(configuration_target/'issuer/server.key').read_bytes())
+   else:
+    run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',d/'tls.key','-out',d/'tls.crt','-days','2','-subj','/CN=isolated-recovery-fixture','-addext','subjectAltName=IP:127.0.0.1']);(d/'tls.key').chmod(0o600)
    bundle=io.BytesIO()
    with tarfile.open(fileobj=bundle,mode='w') as tar:
     for n,path in [(n,d/'restored'/n) for n in NAMES]+[('tls.crt',d/'tls.crt'),('tls.key',d/'tls.key'),('hsm-audit',d/'audit-linux')]:
      b=path.read_bytes();h=tarfile.TarInfo(n);h.size=len(b);h.mode=0o600;tar.addfile(h,io.BytesIO(b))
-   k('exec','-i','recovered','-c','inspector','--','python3','-c',LOAD,body=bundle.getvalue())
+    if configuration:
+     extras={**configuration.relocated(configuration_target),'trust.pem':(configuration_target/'issuer/ca.pem').read_bytes(),'hsm-retain-check':(d/'retain-linux').read_bytes()}
+     for n,b in extras.items():
+      h=tarfile.TarInfo(n);h.size=len(b);h.mode=0o600;tar.addfile(h,io.BytesIO(b))
+   k('exec','-i','recovered','-c','inspector','--','python3','-c',configuration.loader_script(NAMES) if configuration else LOAD,body=bundle.getvalue())
    cfg={'url':'https://127.0.0.1:8443','stream':state['stream'],'public_key':state['pin'],'credential_file':'/state/identity/reader.key','ca_file':'/state/tls.crt','timeout_ms':1500}
+   if configuration:cfg=json.loads(configuration.relocated(configuration_target)['config/observer/config.json'])
    k('exec','-i','recovered','-c','inspector','--','python3','-c',"import sys;from pathlib import Path;p=Path('/state/observer.json');p.write_bytes(sys.stdin.buffer.read());p.chmod(0o600)",body=json.dumps(cfg).encode())
    k('exec','-i','recovered','-c','inspector','--','python3','-c',"import sys;from pathlib import Path;p=Path('/state/retained.json');p.write_bytes(sys.stdin.buffer.read());p.chmod(0o600)",body=Path(state['checkpoint']).read_bytes())
    def head():
@@ -218,18 +236,20 @@ def main():
    if first['checkpoint']['sequence']!=state['sequence'] or first['public_key']!=state['pin']:raise QualificationError('restored witness differs from retained boundary')
    second=head()
    if first['checkpoint']['nonce']==second['checkpoint']['nonce']:raise QualificationError('fresh recovery challenge reused')
-   passed('restored observer-only service answers fresh nonce-bound signed heads with original public pin, stream and exact retained checkpoint under fixture TLS trust')
+   passed('restored observer-only service answers fresh nonce-bound signed heads with original public pin, stream and exact retained checkpoint under '+('original TLS trust' if configuration else 'fixture TLS trust'))
+   query_program=QUERY.replace("cafile='/state/tls.crt'","cafile='/state/trust.pem'") if configuration else QUERY
+   if configuration:configuration.configuration_checks(k,configuration_target,receipt,passed)
    db_before=k('exec','recovered','-c','inspector','--','python3','-c',DB_HASH).stdout
    link={'stream':state['stream'],'sequence':state['sequence']+1,'previous':first['checkpoint']['head'],'head':hashlib.sha256(b'never commit this recovery fixture').hexdigest()}
    for cred in ('reader.key','writer.key','invalid'):
-    q={'path':'/v1/commit','credential':cred,'body':link};result=json.loads(k('exec','-i','recovered','-c','inspector','--','python3','-c',QUERY,body=json.dumps(q).encode()).stdout)
+    q={'path':'/v1/commit','credential':cred,'body':link};result=json.loads(k('exec','-i','recovered','-c','inspector','--','python3','-c',query_program,body=json.dumps(q).encode()).stdout)
     if result['status']!=405:raise QualificationError('recovery listener did not refuse every commit')
    if k('exec','recovered','-c','inspector','--','python3','-c',DB_HASH).stdout!=db_before:raise QualificationError('checkpoint database changed during observer-only requests')
    passed('reader, writer and invalid credentials cannot commit; logical identity/checkpoint database remains unchanged')
    # Use altered copies of observer metadata, never the original pin or credentials.
    wrong={**cfg,'public_key':ZERO};k('exec','-i','recovered','-c','inspector','--','python3','-c',"import sys;from pathlib import Path;p=Path('/state/wrong-pin.json');p.write_bytes(sys.stdin.buffer.read());p.chmod(0o600)",body=json.dumps(wrong).encode())
    if not k('exec','recovered','-c','inspector','--','/state/hsm-audit','--head','--witness-config','/state/wrong-pin.json',check=False).returncode:raise QualificationError('wrong signing pin accepted')
-   q={'path':'/v1/head','credential':'invalid','body':{'stream':state['stream'],'nonce':hashlib.sha256(b'bad auth fixture').hexdigest()}};bad=json.loads(k('exec','-i','recovered','-c','inspector','--','python3','-c',QUERY,body=json.dumps(q).encode()).stdout)
+   q={'path':'/v1/head','credential':'invalid','body':{'stream':state['stream'],'nonce':hashlib.sha256(b'bad auth fixture').hexdigest()}};bad=json.loads(k('exec','-i','recovered','-c','inspector','--','python3','-c',query_program,body=json.dumps(q).encode()).stdout)
    if bad['status']!=401:raise QualificationError('incorrect observer credential accepted')
    run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',d/'untrusted.key','-out',d/'untrusted.crt','-days','2','-subj','/CN=wrong-recovery-ca'])
    k('exec','-i','recovered','-c','inspector','--','python3','-c',"import sys;from pathlib import Path;p=Path('/state/untrusted.crt');p.write_bytes(sys.stdin.buffer.read());p.chmod(0o600)",body=(d/'untrusted.crt').read_bytes())
@@ -252,7 +272,11 @@ def main():
    if json.loads(k('get','pod','recovered','-o','json').stdout)['metadata']['uid']==pod_before or json.loads(k('get','pvc','restored-witness','-o','json').stdout)['metadata']['uid']!=pvc_before or restarted['checkpoint']['sequence']!=state['sequence'] or k('exec','recovered','-c','inspector','--','python3','-c',DB_HASH).stdout!=db_before:raise QualificationError('recovered authority/state lost across pod replacement')
    if any(connect()!='blocked' for _ in range(2)) or not canary_ready():raise QualificationError('replacement pod egress denial lost')
    passed('recovered pod replacement preserves the same private PVC, signing identity, exact checkpoint database and enforced egress denial')
+   if configuration:configuration.configuration_checks(k,configuration_target,receipt,passed,after_restart=True)
    if digest(state['archive'])!=state['sha256'] or original_files!={n:digest(d/'restored'/n) for n in NAMES}:raise QualificationError('original ciphertext or retained host recovery files changed')
+   if configuration:
+    if configuration_hashes!={n:digest(configuration_target/n) for n in configuration.CONFIG_NAMES} or digest(configuration_inputs['archive'])!=configuration_inputs['sha256']:raise QualificationError('original configuration bytes or ciphertext changed')
+    receipt['original_tls_configuration_recovery_qualified']=True;receipt['ready_for_live_collection']=False
    receipt['source_inventory']=source_inventory
    if source_inventory!={str(p.relative_to(ROOT)):digest(p) for p in source_paths}:raise QualificationError('qualification source changed during execution')
    receipt['source_base']=run(['git','rev-parse','HEAD']).stdout.decode().strip();receipt['working_tree_dirty']=bool(run(['git','status','--porcelain']).stdout)
@@ -260,7 +284,8 @@ def main():
   except Exception as error:
    # Do not print exception messages from tools, credential/config parsers or SQL.
    receipt['failure_category']=type(error).__name__
-   if isinstance(error,QualificationError):receipt['failure_reason']=str(error)
+   if isinstance(error,QualificationError) or configuration and isinstance(error,configuration.ConfigurationError):receipt['failure_reason']=str(error)
+   receipt['failure_trace']=[{'file':Path(f.filename).name,'line':f.lineno} for f in traceback.extract_tb(error.__traceback__)[-4:]]
    print('FAIL witness recovery qualification; sensitive diagnostics suppressed',flush=True)
   finally:
    clean=False

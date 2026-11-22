@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "profile": "witness-tls-config-recovery-v1",
+  "verdict": "FAIL",
+  "checks": [
+    "synthetic consistent SQLite snapshot and independently signed two-checkpoint boundary prepared",
+    "full age authentication, exact manifest/member digests, signing identity, SQLite integrity/history and independently signed boundary validated before new target publication",
+    "original CA/leaf keys, exact trusted certificates, writer/observer credentials, collector budgets/references and unselected activation profile authenticated without overwrite",
+    "existing restored target refuses replacement and all recovered bytes stay unchanged",
+    "wrong identity and corrupt ciphertext reject without target publication; real archive stays immutable",
+    "fresh private kubeconfig/cluster/PVC and measured default-deny egress verified before recovered authority enters the pod",
+    "restored observer-only service answers fresh nonce-bound signed heads with original public pin, stream and exact retained checkpoint under original TLS trust",
+    "both restored writer and observer configurations authenticate read-only heads using the original CA, leaf identity and signing pin",
+    "recovered collector check rejects expired, wrong-role and denied fixture authority; TLS name mismatch rejects without leaking credentials"
+  ],
+  "input_scope": "synthetic two-checkpoint archive",
+  "working_lab_modified": false,
+  "source_audit_profile": "not contacted",
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "original_tls_configuration_recovery_qualified": false,
+  "started_at": "2026-11-22T04:47:25.483259+00:00",
+  "source_inventory": {
+    "tests/qualify_witness_recovery.py": "5bfbcc0c8c215784fe48220e44286d2fdcb936ee297dcf7c046e3acc5d59efcf",
+    "Dockerfile.witness": "5e7e057dbe05a98f8c5187dd7c7196fd20805c5c05ae234f4881168d909e5372",
+    "cmd/hsm-witness/main.go": "75b3e66bd31aa39ef143920832f96ee39c40003d67a5363b4f182432d4af7277",
+    "cmd/hsm-witness/recovery.go": "bc66f6516f1cd357609f80c7678c66b3bf4b64f0b9bd667032e2595c32014161",
+    "internal/auditwitness/recovery.go": "09f03a03b1dca6583437696bea9657c98e68f380fe021ba136ce4c1593003e9a",
+    "internal/auditwitness/server.go": "cfb6efa157cdd5188a78f11c8040743b4fb76af08a9fbc92a7ed179fc70d8a88",
+    "cmd/hsm-audit/main.go": "8f75dcb015fa1a80ef3eaca92ad1e0d1152da5779374d595523ef70370262084",
+    "internal/auditlog/client.go": "c43d8b46d77c87d980a96f199bff58e3cf27b0c9a982855f8dd04b401514a3e4",
+    "internal/auditlog/protocol.go": "2d6745eeaa6f7e0568db8b70e61d73cad4ec45b64cd47c69c127e68896db240e",
+    "internal/privatefile/file.go": "0d52a2f96c152ba4722289088abc7107efb957418d47552283f44d5909bf3272",
+    "go.mod": "ab9a24c85b33c2d232ed52ce5ccaa28e6d4ce497497af1651050bec33a91c3ae",
+    "go.sum": "838cb546a92752dffa0b3627d1e084edf0561fb79ec5000aa8c3a2c8328f0206",
+    "internal/auditwitness/config_recovery.go": "c7c7f5c11c0e6f3ead5080bf155eabaad4d334351b65623d4e7347f534551307",
+    "tests/witness_configuration.py": "6526fb79192940f2033eac8b1cbf783647c0f2220028b7a1e7210fcd6330f889",
+    "cmd/hsm-retain/main.go": "e0b14fcbd1343077f7f16f5e9cf1a63d7e74c8ac31bf6b2154b7792ce51be9ea",
+    "internal/auditretention/check.go": "d86aa72656db0097b73225e5dbbd180a8acc13af7bc5cce057cc28e7addb4572",
+    "internal/auditretention/config.go": "9fed9aac94f87ce485ecb0074a5839e281abc55139130e0370f08f8342afaa77",
+    "internal/auditretention/retention_test.go": "f15ebad269a22abe1e3704f67cce462faf70e92dabc34901608231c043149d09",
+    "internal/auditretention/store.go": "6e20580bf9a407ebf9fa8f4865882246f17a8398b96ab94cafd8d3c85b4ae5f0",
+    "internal/auditretention/sync.go": "332802ddf647d848c7bc408f288fe91bfa8a503fe75f4581b35b8ef6797a2dce"
+  },
+  "source_base": "2c696e084657fd175d764b5eb3b933eb0dceadcf",
+  "working_tree_dirty": true,
+  "audit_verifier_sha256": "172e5b9acb4060ca493fc7593b8b3960266c042695cff8ead34d0f9181bdaaaf",
+  "retainer_check_sha256": "cf236ede5e87129ba2f2a2d324be35ce031169575120a9d993362991b8978470",
+  "archive_sha256": "20f99655385af1064f9b64b3c56636129a20c79896921a922c16b0b952aeadd0",
+  "restored_sequence": 2,
+  "configuration_ciphertext_sha256": "f84aa95d5a766a0e27c69d2488cd1ded6e6b651be2abdd8da063a06de8fcb333",
+  "original_ca_der_sha256": "bf605c3a4b21f24942dc7b49d869cb91f35368fbe94a7f0c7c6610f35d70b311",
+  "original_leaf_der_sha256": "02baff37e5acff23f5ca93c7983e9903acefb203d03aa6471d03c3a990abbdc4",
+  "server_certificate_expires_at": "2026-11-23T04:47:31Z",
+  "images": [
+    {
+      "reference": "hsm-lab/witness:recovery-qualification",
+      "id": "sha256:4de3e4f88b65b55b14d831c478da1f533ffd46c93a91102771312f7e00cfd3f9"
+    },
+    {
+      "reference": "hsm-lab/client:local",
+      "id": "sha256:e6e153f0dd4a86c755717da553b72ba3095af5a6df38c3cd031fac599d849df6"
+    }
+  ],
+  "network_admission": {
+    "attempts": 2,
+    "connections_before_admission": 0,
+    "consecutive_denied": 2
+  },
+  "network_egress_denial_observed": true,
+  "collector_check_scope": "synthetic loopback metadata source with recovered credential; no collector serve/custody",
+  "failure_category": "QualificationError",
+  "failure_reason": "controlled kubectl operation failed; private output suppressed",
+  "fixture_cluster_and_volumes_cleaned": true,
+  "original_context_preserved": true,
+  "private_temporary_files_removed": true,
+  "finished_at": "2026-11-22T04:48:26.936723+00:00"
+}

@@ -189,3 +189,8 @@ The later [working-job installation and server-only restart](operational-accepta
 
 
 The [retained working-backup receipt](assets/witness-recovery-working.json) passed the same nine groups at original genesis, with source/witness continuity, preserved default context and private fixture cleanup. Keys/PINs were not rotated and no working service was restarted/enrolled. The age identity stayed on the host; only restored witness state and disposable TLS/verifier material entered the isolated copy. The original frozen custody pack remains unchanged.
+
+
+## Original TLS and service configuration recovery
+
+The [extended recovery profile](tls-config-recovery.html) has [13-group synthetic](assets/witness-config-recovery-synthetic.json) and [13-group retained-configuration](assets/witness-config-recovery-working.json) receipts. It validates the original CA/server key pairs and independently trusted certificate fingerprints, uses the restored leaf in a commit-disabled isolated witness, verifies recovered writer/observer credentials, checks relocated collector readiness against a synthetic metadata source, and separately checks the archived auditor on the reviewed host loopback source. Negative trust/name/credential/expiry/role and archive/reference cases reject. Original services, keys/PINs, profile, source/witness state and default context were preserved; temporary resources were removed. Off-device custody and actual enrollment remain unconfirmed. The original signing-state profile still has its own narrower fixture-TLS receipts.

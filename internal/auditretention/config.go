@@ -8,6 +8,7 @@ import (
 	"errors"
 	"example.com/soft-hsm/internal/auditlog"
 	"example.com/soft-hsm/internal/privatefile"
+	"example.com/soft-hsm/internal/retentionbudget"
 	"net"
 	"net/http"
 	"net/url"
@@ -40,20 +41,10 @@ func ReadConfig(path string) (Config, error) {
 	return cfg.normalized()
 }
 func (c Config) normalized() (Config, error) {
-	if c.IntervalSeconds == 0 {
-		c.IntervalSeconds = 5
-	}
-	if c.StaleSeconds == 0 {
-		c.StaleSeconds = 30
-	}
-	if c.MaxLagRecords == 0 {
-		c.MaxLagRecords = 128
-	}
-	if c.MaxBytes == 0 {
-		c.MaxBytes = 256 << 20
-	}
-	if c.IntervalSeconds < 1 || c.IntervalSeconds > 300 || c.StaleSeconds < c.IntervalSeconds*3 || c.StaleSeconds > 3600 || c.MaxLagRecords < 0 || c.MaxLagRecords > 100000 || c.MaxBytes < 256<<10 || c.MaxBytes > 1<<30 {
-		return c, errors.New("invalid retention budgets")
+	budget, e := retentionbudget.Normalize(c.IntervalSeconds, c.StaleSeconds, c.MaxLagRecords, c.MaxBytes)
+	c.IntervalSeconds, c.StaleSeconds, c.MaxLagRecords, c.MaxBytes = budget.IntervalSeconds, budget.StaleSeconds, budget.MaxLagRecords, budget.MaxBytes
+	if e != nil {
+		return c, e
 	}
 	if c.CredentialFile == "" || c.WitnessConfig == "" {
 		return c, errors.New("source and observer credential references required")
