@@ -28,7 +28,7 @@ The exact local payload, original identity and trusted-digest references are in 
 | `software/` | Matching server/client/witness images, source snapshot, standalone verifier and pinned macOS ARM64 age tools |
 | `README.md`, `inventory.json` | Portable instructions and exact file hashes/sizes |
 
-The source archive is a **dated snapshot**, not a claim that changes after its backup point are recoverable. Source and recovered service require compatible engine, database schema, OS and architecture. This kit is not a self-contained offline OS installer: Docker runtime/Desktop, kind, kubectl, Python, a compatible kind node image and the host OS remain prerequisites. The recorded software includes Linux ARM64 lab images and macOS ARM64 age binaries. Avoid loading an old `:local` tag over a working image silently; use a separate recovery host or inspect/preserve existing tags and IDs first.
+The source archive is a **dated snapshot**, not a claim that changes after its backup point are recoverable. Source and recovered service require compatible engine, database schema, OS and architecture. This kit is not a self-contained offline OS installer: Docker runtime/Desktop, kind, kubectl, **Python 3.11 or later**, a compatible kind node image and the host OS remain prerequisites. The recorded software includes Linux ARM64 lab images and macOS ARM64 age binaries. Avoid loading an old `:local` tag over a working image silently; use a separate recovery host or inspect/preserve existing tags and IDs first.
 
 ## Consistent preparation without service downtime
 
