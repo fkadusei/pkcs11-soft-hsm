@@ -19,13 +19,13 @@
   "live_enrollment_performed": false,
   "off_device_custody_confirmed": false,
   "original_tls_configuration_recovery_qualified": false,
-  "started_at": "2026-11-22T03:34:57.613695+00:00",
+  "started_at": "2026-11-22T03:41:45.252055+00:00",
   "source_inventory": {
     "tests/qualify_witness_recovery.py": "7858ac5e394479e724b4fd5fb50bd05e3dc56b9501d53ae7ad10de01d5c2423f",
     "Dockerfile.witness": "5e7e057dbe05a98f8c5187dd7c7196fd20805c5c05ae234f4881168d909e5372",
     "cmd/hsm-witness/main.go": "70b8807d5af5bf20e549088fa4d4b67cbf2c6a0ae5f050e7adf7e6df47ca12ea",
     "cmd/hsm-witness/recovery.go": "432112d46ed268e4bc9e85896327997d18e6c671a0152e850ae45f756dae3f00",
-    "internal/auditwitness/recovery.go": "00f7ebd1cffe63267f5b7bcecf12d1470c7fbd4769382676bbfb5323b87e12ac",
+    "internal/auditwitness/recovery.go": "09f03a03b1dca6583437696bea9657c98e68f380fe021ba136ce4c1593003e9a",
     "internal/auditwitness/server.go": "cfb6efa157cdd5188a78f11c8040743b4fb76af08a9fbc92a7ed179fc70d8a88",
     "cmd/hsm-audit/main.go": "8f75dcb015fa1a80ef3eaca92ad1e0d1152da5779374d595523ef70370262084",
     "internal/auditlog/client.go": "c43d8b46d77c87d980a96f199bff58e3cf27b0c9a982855f8dd04b401514a3e4",
@@ -34,15 +34,15 @@
     "go.mod": "ab9a24c85b33c2d232ed52ce5ccaa28e6d4ce497497af1651050bec33a91c3ae",
     "go.sum": "838cb546a92752dffa0b3627d1e084edf0561fb79ec5000aa8c3a2c8328f0206"
   },
-  "source_base": "915b87a4acf26ca25b32d89e416e2470f34f870e",
+  "source_base": "3122c4c0cc01b03254bf2ea86d0e778bfb07387e",
   "working_tree_dirty": true,
-  "audit_verifier_sha256": "b4fe5d1ea434e3aa839832d841f6568474efdd36b7c865f96105d71f9a5d4ed2",
+  "audit_verifier_sha256": "db96b7d85e7ab8b8b6c089968dc93ccf0f52caf588f5a783ee715a217b956935",
   "archive_sha256": "146f248b1b3bb04347ff847c2e3a17ec4a4429ab7fdab00dba9a9f9a9a579d51",
   "restored_sequence": 0,
   "images": [
     {
       "reference": "hsm-lab/witness:recovery-qualification",
-      "id": "sha256:9c39477ed1b591cb7961b956810b5d77b16809e78e8a31fb6b334e65bfb09cd8"
+      "id": "sha256:0e69ea5f104ed70b670b1dc133e62a2b4a66f4d1e1de290129b87c75a485180e"
     },
     {
       "reference": "hsm-lab/client:local",
@@ -56,13 +56,13 @@
   },
   "network_egress_denial_observed": true,
   "restart_network_admission": {
-    "attempts": 4,
-    "connections_before_admission": 2,
+    "attempts": 2,
+    "connections_before_admission": 0,
     "consecutive_denied": 2
   },
   "fixture_cluster_and_volumes_cleaned": true,
   "original_context_preserved": true,
   "working_source_and_witness_continuity_verified": true,
   "private_temporary_files_removed": true,
-  "finished_at": "2026-11-22T03:36:52.020388+00:00"
+  "finished_at": "2026-11-22T03:43:48.287927+00:00"
 }

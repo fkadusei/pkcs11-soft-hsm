@@ -136,7 +136,11 @@ func Recover(o RecoveryOptions) (receipt RecoveryReceipt, err error) {
 		if !allowed[h.Name] || files[h.Name] != nil || h.Typeflag != tar.TypeReg || h.Size < 0 || h.Size > recoveryLimit || len(h.PAXRecords) != 0 || h.Linkname != "" {
 			return receipt, errors.New("unsafe archive member")
 		}
-		if h.Name != "witness.sqlite" && h.Size > 65536 {
+		limit := int64(8192) // Same bound as the running witness's privatefile.Read.
+		if h.Name == "manifest.json" {
+			limit = 65536
+		}
+		if h.Name != "witness.sqlite" && h.Size > limit {
 			return receipt, errors.New("oversized metadata")
 		}
 		b, e := io.ReadAll(tr)

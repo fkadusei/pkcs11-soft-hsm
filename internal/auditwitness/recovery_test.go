@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"example.com/soft-hsm/internal/auditlog"
@@ -170,7 +171,7 @@ func TestRecoverRejectsCiphertextIdentityAndAnchorChanges(t *testing.T) {
 	}
 }
 func TestRecoverRejectsUnsafeMembersAndInconsistentState(t *testing.T) {
-	for _, which := range []string{"traversal", "symlink", "hardlink", "duplicate", "missing-db", "wrong-seed", "invalid-db", "wrong-stream", "manifest-boundary", "db-identity", "db-gap", "db-truncated"} {
+	for _, which := range []string{"traversal", "symlink", "hardlink", "duplicate", "missing-db", "wrong-seed", "invalid-db", "wrong-stream", "manifest-boundary", "db-identity", "db-gap", "db-truncated", "oversized-identity"} {
 		t.Run(which, func(t *testing.T) {
 			f := fixture(t)
 			var h *tar.Header
@@ -185,6 +186,8 @@ func TestRecoverRejectsUnsafeMembersAndInconsistentState(t *testing.T) {
 				h = &tar.Header{Name: "public.key", Typeflag: tar.TypeReg, Size: 1}
 			case "missing-db":
 				delete(f.files, "witness.sqlite")
+			case "oversized-identity":
+				f.files["signing.seed"] = append(f.files["signing.seed"], []byte(strings.Repeat(" ", 8192))...)
 			case "wrong-seed":
 				f.files["signing.seed"] = []byte(auditlog.Zero)
 			case "invalid-db":
