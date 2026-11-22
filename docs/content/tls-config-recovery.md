@@ -115,3 +115,9 @@ The full Go race suite and static checks passed, including certificate/key, expi
 
 
 A final privacy regression used a fake credential and two loopback listeners to reproduce forwarding on HTTP redirect in the newly added host probe. The probe now refuses redirects; the regression requires that the destination receive no request. The actual working-source metadata check returned directly, and no real credential was used in that redirect test.
+
+
+The [first full CI receipt](assets/tls-config-ci-admission-failure.json) stopped after both recovery profiles passed: its unrelated provider-foundation pod could not be admitted because the new namespace's default service account did not yet exist. No provider tests ran in that failed attempt, and its namespace was removed. The fixture now explicitly creates its own service account and mounts no API token, rather than depending on asynchronous default-account creation. Provider checks and the unvalidated/blocked assurance contract are unchanged. CI cleanup skips an absent lab namespace while still reporting API errors, instead of treating an undeployed lab as a second stop failure.
+
+
+The [local admission regression](assets/tls-config-ci-admission-fix.json) passed in a new private-kubeconfig cluster using the retained EC-provider image. The [full provider receipt](assets/tls-config-provider-regression.json) preserves the existing primitive, negative, native-EC and blocked-admission checks, with namespace cleanup. The default context was preserved and the owned cluster removed. An older local legacy-profile image was first rejected by the current-profile requirement; that requirement was not relaxed. This infrastructure correction leaves FIPS validation **unvalidated** and Level 1 readiness **BLOCKED**.

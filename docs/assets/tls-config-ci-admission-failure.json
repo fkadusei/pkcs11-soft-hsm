@@ -1,0 +1,109 @@
+{
+  "collected_at": "2026-11-22T05:21:02.150535+00:00",
+  "context": "kind-hsm-ci",
+  "failure": "Kubernetes create failed; see kubernetes_failure diagnostics",
+  "kubernetes_failure": {
+    "detail": "Error from server (Forbidden): error when creating \"STDIN\": pods \"foundation\" is forbidden: error looking up service account hsm-fips-foundation-77906c98/default: serviceaccount \"default\" not found",
+    "exit_code": 1,
+    "operation": "create"
+  },
+  "level1_readiness": "BLOCKED",
+  "namespace": "hsm-fips-foundation-77906c98",
+  "namespace_cleaned": true,
+  "profile": "fips-l1-ec-provider-v2",
+  "qualification_verdict": "FAIL",
+  "source_base": "79dbcf8b78db41e2c9af3ceeb80951f14462e846",
+  "source_inventory": {
+    "archive_crypto": [
+      {
+        "path": "internal/control/backup.go",
+        "sha256": "6920fa57511f6e455ebfd8a53af0748881298b7722011f4cfe209bfdc773f49f"
+      },
+      {
+        "path": "internal/control/platform.go",
+        "sha256": "39440dac70df179fb40b78a63c5c8e55a1f2a6ec6b6e0d42163d21c96523c824"
+      }
+    ],
+    "engine_build": [
+      {
+        "path": "Dockerfile",
+        "sha256": "894fa66e2925eee3a89bbc717d011ee79024e846cb6602870712ccf9cba5339a"
+      },
+      {
+        "path": "deploy/versions.env",
+        "sha256": "a258cc3dec11919f9b6bd25289685dea877b90eec3f8cea4fc024fb1e62d692d"
+      },
+      {
+        "path": "gateway/OSSLProviderEC.h",
+        "sha256": "666ea87af2c87a610b686b820035ffa73dc0cb5a8be6bbf53fab3b217451a2de"
+      },
+      {
+        "path": "scripts/patch_softhsm_provider_ec.py",
+        "sha256": "795aac0d3cf7c1e167f977be4b58a33cc9f33f161ed25d05f27274e2e9a64633"
+      },
+      {
+        "path": "scripts/patch_softhsm_object_ref.py",
+        "sha256": "1c66fa281aaa9702e214639efdd4bb3d6f77d1ef71d5231ea29e29064cabb7f0"
+      }
+    ],
+    "foundation": [
+      {
+        "path": "Dockerfile.fips-readiness",
+        "sha256": "907686c3c10c0a778393c2bcdd677df731206edb8f6dcd7b7d553e3226aa950c"
+      },
+      {
+        "path": "deploy/fips-provider.json",
+        "sha256": "b01bd8ff173d3b9d10cb95314f26685bb7db95a958c5f86a3d49a23523900832"
+      },
+      {
+        "path": "tests/fips/provider_probe.c",
+        "sha256": "cdb666adc84a4da554afdc8fbfa475f08e883cf18cb7e22c6e02fb36fe1c28ab"
+      },
+      {
+        "path": "tests/fips/run_foundation.py",
+        "sha256": "0770c08571ab57afa83edeb39205cad133e4e1aed307469331164ef2f5a9fbb4"
+      },
+      {
+        "path": "tests/fips/ec_provider_shim.c",
+        "sha256": "c5301956512c42a2eca8cb10c7feefa621e013ff83aca16b1bb457d919b228a4"
+      },
+      {
+        "path": "tests/fips/native_ec.py",
+        "sha256": "7aca3ec3b2831064f06bcdb5727da7b4be01492aaa0a1c88a2109bb0eec9186d"
+      },
+      {
+        "path": "tests/fips/run_native_ec.py",
+        "sha256": "d315a950bd79fb59806bda5a3c67e80776b1700b938a1ca3888d91fa6f7598c3"
+      },
+      {
+        "path": "scripts/qualify_fips.py",
+        "sha256": "97a58c9d145fa9c86339319342438840433c5f9cefae5de1c66bb69a3ac0fe39"
+      },
+      {
+        "path": "internal/control/crypto_profile.go",
+        "sha256": "3dd52c75766433e5016e73bb35981114adcb0d3b4a5b5aa570f314655a80c838"
+      },
+      {
+        "path": "cmd/hsm-server/main.go",
+        "sha256": "b15df005b4303105b50b08ee8853f25754bad9099507335f1193802f3e48fd8e"
+      },
+      {
+        "path": "internal/control/http.go",
+        "sha256": "f84529ef4014a44c70363b9cb586bdb127cef56255460b12ec5db42e39e095c9"
+      }
+    ],
+    "management_crypto": [
+      {
+        "path": "internal/control/store.go",
+        "sha256": "3a55ec9a6a81a13dd052f52159f3d09fa21768dbd1ab576e5229bb45b0cc57f6"
+      },
+      {
+        "path": "internal/control/credentials.go",
+        "sha256": "3cc85f8e76533f1344509f41089f6040486637a78d2f2b036a15d82a1bcda5f7"
+      }
+    ]
+  },
+  "validation_status": "unvalidated",
+  "version": 1,
+  "working_tree_dirty": false
+}

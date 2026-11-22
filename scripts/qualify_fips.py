@@ -185,8 +185,13 @@ def main():
         receipt['working_tree_dirty'] = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
         kube('create', 'namespace', namespace)
         owned = True
+        # Do not race the namespace controller's asynchronous default account.
+        # This account has no role bindings and the pod mounts no API token.
+        kube('create', 'serviceaccount', 'foundation')
+        receipt['fixture_service_account'] = {'explicitly_created': True, 'token_automount': False}
         pod = {'apiVersion': 'v1', 'kind': 'Pod', 'metadata': {'name': 'foundation'},
             'spec': {'restartPolicy': 'Never', 'automountServiceAccountToken': False,
+                'serviceAccountName': 'foundation',
                 'enableServiceLinks': False, 'activeDeadlineSeconds': 240,
                 'securityContext': {'runAsNonRoot': True, 'runAsUser': 10001,
                     'runAsGroup': 10001, 'fsGroup': 10001,

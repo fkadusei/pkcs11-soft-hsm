@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "verdict": "PASS",
+  "scope": "provider fixture service-account admission in owned disposable cluster",
+  "working_lab_modified": false,
+  "original_context_preserved": true,
+  "started_at": "2026-11-22T05:26:02.861180+00:00",
+  "provider_checks_preserved": true,
+  "provider_profile": "fips-l1-ec-provider-v2",
+  "validation_status": "unvalidated",
+  "level1_readiness": "BLOCKED",
+  "explicit_token_disabled_account": true,
+  "owned_cluster_cleaned": true,
+  "finished_at": "2026-11-22T05:26:44.803339+00:00"
+}

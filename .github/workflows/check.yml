@@ -47,6 +47,7 @@ jobs:
         run: python3 tests/qualify_witness_recovery.py --original-config --witness-image hsm-lab/witness:local --age "$RUNNER_TEMP/hsm-custody-tools/age" --age-keygen "$RUNNER_TEMP/hsm-custody-tools/age-keygen" --output outputs/witness-config-recovery-qualification.json
       - run: docker build -f Dockerfile.fips-readiness -t hsm-lab/fips-readiness:local .
       - run: kind create cluster --name hsm-ci
+        id: create_ci_cluster
       - run: kind load docker-image hsm-lab/fips-readiness:local --name hsm-ci && python3 scripts/qualify_fips.py --context kind-hsm-ci
       - run: HSM_KUBE_CONTEXT=kind-hsm-ci make deploy
       - name: Qualify synthetic network policy enforcement
@@ -76,8 +77,11 @@ jobs:
         run: python3 tests/qualify_audit.py --context kind-hsm-ci --operations --output outputs/operational-acceptance.json
       - run: python3 tests/qualify_load.py --context kind-hsm-ci
       - run: python3 tests/qualify_key_load.py --context kind-hsm-ci
-      - run: make stop
-        if: always()
+      - name: Stop deployed CI lab
+        if: always() && steps.create_ci_cluster.outcome == 'success'
+        run: |
+          hsm_cleanup_namespace=$(kubectl --context kind-hsm-ci get namespace hsm-lab --ignore-not-found -o name)
+          if [ -n "$hsm_cleanup_namespace" ]; then make stop; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: qualification, path: outputs/}
