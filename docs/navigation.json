@@ -137,6 +137,10 @@
         "Off-device recovery custody"
       ],
       [
+        "witness-recovery",
+        "Isolated witness recovery"
+      ],
+      [
         "operations",
         "Monitoring & upgrades"
       ],

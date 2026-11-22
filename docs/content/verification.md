@@ -181,3 +181,11 @@ The [two-drive custody guide](offdevice-custody.html) and [preparation receipt](
 
 
 The later [working-job installation and server-only restart](operational-acceptance.html#working-installation-and-server-only-acceptance) receipts supersede earlier uninstalled-job status. They establish scheduled health and existing protected-key/PIN continuity after restarting only the HSM deployment; they do not establish a laptop reboot or unattended visual delivery. The current host suite has **111 passing tests**.
+
+
+## Isolated witness-only cold recovery
+
+[Witness recovery qualification](witness-recovery.html) adds bounded authenticated offline state preparation, exact original signing/checkpoint continuity and a commit-disabled restored service in a new private-kubeconfig kind cluster/PVC. The [nine-group local synthetic receipt](assets/witness-recovery-synthetic.json) covers nonempty history, no overwrite, wrong-key/corruption rejection, observed network denial before authority transfer, pin/credential/TLS failures, pod replacement and exact fixture cleanup. Early age-file/client-image/admission failures are retained with their corrections in the guide. Same-host testing does not confirm independently administered or off-device recovery; original TLS/service-config restoration remains outside this profile.
+
+
+The [retained working-backup receipt](assets/witness-recovery-working.json) passed the same nine groups at original genesis, with source/witness continuity, preserved default context and private fixture cleanup. Keys/PINs were not rotated and no working service was restarted/enrolled. The age identity stayed on the host; only restored witness state and disposable TLS/verifier material entered the isolated copy. The original frozen custody pack remains unchanged.

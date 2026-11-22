@@ -28,7 +28,10 @@ func main() {
 }
 func run() error {
 	if len(os.Args) < 2 {
-		return fmt.Errorf("use init or serve")
+		return fmt.Errorf("use init, serve or recover")
+	}
+	if os.Args[1] == "recover" {
+		return recoverCommand(os.Args[2:])
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ContinueOnError)
 	directory := fs.String("directory", "", "private witness directory")
@@ -36,6 +39,7 @@ func run() error {
 	cert := fs.String("tls-cert", "", "TLS certificate")
 	keyPath := fs.String("tls-key", "", "TLS private key")
 	local := fs.Bool("allow-loopback-http", false, "local rehearsal only")
+	observerOnly := fs.Bool("observer-only", false, "recovery inspection: reject every commit, including authenticated writer requests")
 	if e := fs.Parse(os.Args[2:]); e != nil {
 		return e
 	}
@@ -98,7 +102,11 @@ func run() error {
 		return e
 	}
 	defer witness.DB.Close()
-	server := &http.Server{Addr: *listen, Handler: witness.Handler(), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
+	handler := witness.Handler()
+	if *observerOnly {
+		handler = witness.ObserverOnlyHandler()
+	}
+	server := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
 	if *cert != "" && *keyPath != "" {
 		return server.ListenAndServeTLS(*cert, *keyPath)
 	}

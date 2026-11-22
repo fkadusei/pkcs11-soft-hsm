@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "profile": "witness-recovery-v1",
+  "verdict": "FAIL",
+  "checks": [
+    "synthetic consistent SQLite snapshot and independently signed two-checkpoint boundary prepared"
+  ],
+  "input_scope": "synthetic two-checkpoint archive",
+  "working_lab_modified": false,
+  "source_audit_profile": "not contacted",
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "original_tls_configuration_recovery_qualified": false,
+  "started_at": "2026-11-22T03:22:09.046143+00:00",
+  "archive_sha256": "32ca3c00cb7eb131fd4d100fdfa82d683319f71f6acf25a4b9ebe025ae75e2ca",
+  "restored_sequence": 2,
+  "failure_category": "QualificationError",
+  "fixture_cluster_and_volumes_cleaned": true,
+  "original_context_preserved": true,
+  "private_temporary_files_removed": true,
+  "finished_at": "2026-11-22T03:22:13.565473+00:00"
+}

@@ -21,6 +21,7 @@ This is a qualified subset for the documented workflows, not a claim of complete
 | PIN retry limit and recovery | Implemented software policy | Persistent cross-process counter; host administrators remain trusted |
 | Audit intent and completion | Implemented | Default local SQLite durability; opt-in witnessed profile below |
 | age-encrypted backup and restore | Implemented | Quiesced store copy, authenticated staging, version validation |
+| Witness-only recovery inspection | Implemented and locally tested | [Isolated recovery](witness-recovery.html): retained genesis and synthetic history, observer-only commits blocked, private-cluster restart/cleanup; original TLS/service-config and copied-media recovery remain gated |
 | Latency, unavailability, session limits, audit outage | Simulated | Controlled failure drills, not physical failure reproduction |
 | Enforced application identity and partitions | Implemented and tested experimental P1 | Private stores, membership and registered workers have bounded functional and load/failure evidence. Working-lab adoption, remote native identity and production promotion remain planned |
 | Per-key ownership and operation ACLs | Implemented and tested experimental P2 sign-only profile | Trusted logical identities and RSA/ML-DSA signing grants have bounded functional and load/failure evidence. Broader permissions and migration remain planned |

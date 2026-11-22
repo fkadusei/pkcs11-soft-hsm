@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "profile": "witness-recovery-v1",
+  "verdict": "FAIL",
+  "checks": [
+    "synthetic consistent SQLite snapshot and independently signed two-checkpoint boundary prepared",
+    "full age authentication, exact manifest/member digests, signing identity, SQLite integrity/history and independently signed boundary validated before new target publication",
+    "existing restored target refuses replacement and all recovered bytes stay unchanged",
+    "wrong identity and corrupt ciphertext reject without target publication; real archive stays immutable",
+    "fresh private kubeconfig/cluster/PVC and measured default-deny egress verified before recovered authority enters the pod"
+  ],
+  "input_scope": "synthetic two-checkpoint archive",
+  "working_lab_modified": false,
+  "source_audit_profile": "not contacted",
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "original_tls_configuration_recovery_qualified": false,
+  "started_at": "2026-11-22T03:24:02.475000+00:00",
+  "archive_sha256": "e3b58803d41050482479835c70db1205df2f264f7f2a3c2ba06a06bd82831c1d",
+  "restored_sequence": 2,
+  "images": [
+    {
+      "reference": "hsm-lab/witness:recovery-qualification",
+      "id": "sha256:9c39477ed1b591cb7961b956810b5d77b16809e78e8a31fb6b334e65bfb09cd8"
+    },
+    {
+      "reference": "hsm-lab/client:local",
+      "id": "sha256:e6e153f0dd4a86c755717da553b72ba3095af5a6df38c3cd031fac599d849df6"
+    }
+  ],
+  "network_egress_denial_observed": true,
+  "failure_category": "QualificationError",
+  "fixture_cluster_and_volumes_cleaned": true,
+  "original_context_preserved": true,
+  "private_temporary_files_removed": true,
+  "finished_at": "2026-11-22T03:26:49.044337+00:00"
+}

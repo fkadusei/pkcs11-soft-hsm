@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "profile": "witness-recovery-v1",
+  "verdict": "FAIL",
+  "checks": [
+    "synthetic consistent SQLite snapshot and independently signed two-checkpoint boundary prepared",
+    "full age authentication, exact manifest/member digests, signing identity, SQLite integrity/history and independently signed boundary validated before new target publication",
+    "existing restored target refuses replacement and all recovered bytes stay unchanged",
+    "wrong identity and corrupt ciphertext reject without target publication; real archive stays immutable",
+    "fresh private kubeconfig/cluster/PVC and measured default-deny egress verified before recovered authority enters the pod",
+    "restored observer-only service answers fresh nonce-bound signed heads with original public pin, stream and exact retained checkpoint under fixture TLS trust",
+    "reader, writer and invalid credentials cannot commit; logical identity/checkpoint database remains unchanged",
+    "incorrect signing pin, observer credential and TLS trust reject against the recovered service"
+  ],
+  "input_scope": "synthetic two-checkpoint archive",
+  "working_lab_modified": false,
+  "source_audit_profile": "not contacted",
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "original_tls_configuration_recovery_qualified": false,
+  "started_at": "2026-11-22T03:28:04.301496+00:00",
+  "audit_verifier_sha256": "b4fe5d1ea434e3aa839832d841f6568474efdd36b7c865f96105d71f9a5d4ed2",
+  "archive_sha256": "12ea1020240f97bdbc42b2831d5e8f97243a0beedeb2e4e85322839543c76bd4",
+  "restored_sequence": 2,
+  "images": [
+    {
+      "reference": "hsm-lab/witness:recovery-qualification",
+      "id": "sha256:9c39477ed1b591cb7961b956810b5d77b16809e78e8a31fb6b334e65bfb09cd8"
+    },
+    {
+      "reference": "hsm-lab/client:local",
+      "id": "sha256:e6e153f0dd4a86c755717da553b72ba3095af5a6df38c3cd031fac599d849df6"
+    }
+  ],
+  "network_egress_denial_observed": true,
+  "failure_category": "QualificationError",
+  "failure_reason": "replacement pod egress denial lost",
+  "fixture_cluster_and_volumes_cleaned": true,
+  "original_context_preserved": true,
+  "private_temporary_files_removed": true,
+  "finished_at": "2026-11-22T03:30:17.301511+00:00"
+}

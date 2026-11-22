@@ -115,6 +115,16 @@ func (s *Server) signed(sequence int64, head, nonce string) auditlog.Checkpoint 
 	return c
 }
 func (s *Server) Handler() http.Handler {
+	return s.handler(false)
+}
+
+// ObserverOnlyHandler cannot append, even with the original writer credential.
+// It is for isolated recovery inspection, never for admitting HSM operations.
+func (s *Server) ObserverOnlyHandler() http.Handler {
+	return s.handler(true)
+}
+
+func (s *Server) handler(observerOnly bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if s.DB.Ping() != nil {
@@ -143,6 +153,10 @@ func (s *Server) Handler() http.Handler {
 		reply(w, 200, s.signed(sequence, head, q.Nonce))
 	})
 	mux.HandleFunc("POST /v1/commit", func(w http.ResponseWriter, r *http.Request) {
+		if observerOnly {
+			reply(w, http.StatusMethodNotAllowed, map[string]string{"error": "commits disabled in observer-only recovery mode"})
+			return
+		}
 		if !s.authorized(r, true) {
 			reply(w, 401, map[string]string{"error": "writer authentication required"})
 			return

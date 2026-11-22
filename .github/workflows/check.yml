@@ -41,6 +41,8 @@ jobs:
           . deploy/versions.env
           docker build --build-arg "SOFTHSM_SHA256=$SOFTHSM_SHA256" --target retainer -t hsm-lab/retainer:local .
           docker run --rm --entrypoint sh hsm-lab/retainer:local -c 'test ! -e /opt/softhsm && test ! -e /opt/hsm/libhsm-gateway.so && ! command -v hsm-server && command -v hsm-retain'
+      - name: Qualify isolated witness recovery
+        run: python3 tests/qualify_witness_recovery.py --witness-image hsm-lab/witness:local --age "$RUNNER_TEMP/hsm-custody-tools/age" --age-keygen "$RUNNER_TEMP/hsm-custody-tools/age-keygen"
       - run: docker build -f Dockerfile.fips-readiness -t hsm-lab/fips-readiness:local .
       - run: kind create cluster --name hsm-ci
       - run: kind load docker-image hsm-lab/fips-readiness:local --name hsm-ci && python3 scripts/qualify_fips.py --context kind-hsm-ci

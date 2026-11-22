@@ -149,3 +149,8 @@ The independent `hsm-audit` verifier reports `legacy_baseline_records` and histo
 The [scanner API](secure-scanner.html) has a separate [OpenAPI contract](assets/scanner-openapi.json), mandatory mTLS plus certificate-bound machine keys, and only three bodyless GET routes. It uses dedicated identity metadata rather than human management roles. The optional listener requires `HSM_SCANNER_CONFIG`, an explicit witnessed profile and unpartitioned storage; the default deployment does not publish it.
 
 Administrative management routes are `GET /api/v1/scanners`, `POST /api/v1/scanners/{name}/issues`, `POST /api/v1/scanners/{name}/activate`, and `DELETE /api/v1/scanners/{name}`. They require administrator permission, normal management audit and existing origin rules. Issuance returns a one-time pending secret; activation requires the saved proof. The CLI saves privately before activation. Scanner hashes and pending secrets are not returned by list/status. Full cold recovery invalidates archived machine authority.
+
+
+## Witness-only offline recovery
+
+`hsm-witness recover` validates an independently anchored age snapshot and signed checkpoint into a new private directory; it does not expose a REST restore endpoint or activate a service. `hsm-witness serve --observer-only` refuses all commits during isolated inspection. See [isolated witness recovery](witness-recovery.html) for exact flags, trust inputs, rejection behavior and disposable-cluster verification.

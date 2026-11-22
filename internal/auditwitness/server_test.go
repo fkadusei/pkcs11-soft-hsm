@@ -61,3 +61,35 @@ func TestWitnessRejectsForksGapsAndObserverWrites(t *testing.T) {
 		t.Fatal("witness persistence lost")
 	}
 }
+
+func TestObserverOnlyRecoveryCannotCommitWithAnyCredential(t *testing.T) {
+	_, key, _ := ed25519.GenerateKey(rand.Reader)
+	stream, writer, reader := auditlog.Digest([]byte("stream")), auditlog.Digest([]byte("writer")), auditlog.Digest([]byte("reader"))
+	s, e := Open(t.TempDir(), stream, key, writer, reader)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.DB.Close()
+	handler := s.ObserverOnlyHandler()
+	for _, credential := range []string{writer, reader, "invalid"} {
+		link := auditlog.Link{Stream: stream, Sequence: 1, Previous: auditlog.Zero, Head: auditlog.Digest([]byte("never appended"))}
+		raw, _ := json.Marshal(link)
+		r := httptest.NewRequest("POST", "/v1/commit", bytes.NewReader(raw))
+		r.Header.Set("Authorization", "Bearer "+credential)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != 405 {
+			t.Fatal("recovery listener accepted commit", w.Code)
+		}
+	}
+	nonce := auditlog.Digest([]byte("fresh recovery nonce"))
+	raw, _ := json.Marshal(auditlog.Query{Stream: stream, Nonce: nonce})
+	r := httptest.NewRequest("POST", "/v1/head", bytes.NewReader(raw))
+	r.Header.Set("Authorization", "Bearer "+reader)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	var cp auditlog.Checkpoint
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &cp) != nil || cp.Sequence != 0 || cp.Verify(key.Public().(ed25519.PublicKey), stream, nonce) != nil {
+		t.Fatal("recovery observer lost signed genesis")
+	}
+}

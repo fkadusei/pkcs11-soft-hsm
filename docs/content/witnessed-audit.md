@@ -181,3 +181,8 @@ Two earlier local FAIL receipts remain under `outputs/audit-qualification-first-
 
 
 The first AMD64 audit run passed its first eight groups but failed at the first native operation after witness restart. The fixture now waits for a verified fresh witness checkpoint before that operation, instead of relying on gateway health alone. It does not retry signing. Native failures retain only bounded phase, class, line and numeric return-code metadata. The earlier CI receipt remains under `outputs/audit-ci-before-readiness.json`; the updated local ten-group run passed with cleanup.
+
+
+## Witness archive recovery inspection
+
+Use [isolated witness recovery](witness-recovery.html) to authenticate a retained witness snapshot, check its exact signed boundary and start a commit-disabled clone with no HSM attached. This uses fresh private Kubernetes storage and measured egress admission, not replacement of the live witness. It does not qualify remote ownership, original TLS/service-config restoration or recovery from unavailable removable media.

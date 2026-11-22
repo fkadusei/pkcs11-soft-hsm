@@ -1,0 +1,14 @@
+# Engine-free witness build for isolated recovery qualification.
+FROM golang:1.27.1-trixie AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY internal internal
+COPY cmd/hsm-witness cmd/hsm-witness
+RUN --mount=type=cache,target=/root/.cache/go-build go build -trimpath -o /hsm-witness ./cmd/hsm-witness
+
+FROM debian:trixie-slim
+RUN useradd --uid 10001 --create-home lab
+COPY --from=build /hsm-witness /usr/local/bin/hsm-witness
+USER 10001:10001
+ENTRYPOINT ["hsm-witness"]
