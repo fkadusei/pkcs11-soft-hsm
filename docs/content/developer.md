@@ -140,4 +140,9 @@ The [recorded staging and recovery procedure](activation-plan.html#recorded-depe
 Use [operational acceptance and alerts](operational-acceptance.html) for read-only health, sanitized/deduplicated notification attempts, private non-installing startup/health drafts and synthetic network-enforcement qualification. Actual desktop display, host-job registration, login/reboot and off-device custody remain explicit owner gates. The working source stays in local audit mode and the collector stays off until separately accepted enrollment.
 
 
-The [authorized macOS acceptance](operational-acceptance.html#authorized-macos-startup-job-acceptance) now records a temporary synthetic startup job running and being removed, with the working source preserved, plus owner-confirmed interactive desktop delivery. Generated drafts pin their selected port. Permanent job installation, actual login/reboot, unattended delivery and off-device custody remain separate gates.
+The [authorized macOS acceptance](operational-acceptance.html#authorized-macos-startup-job-acceptance) now records a temporary synthetic startup job running and being removed, with the working source preserved, plus owner-confirmed interactive desktop delivery. Generated drafts pin their selected port. Working-job installation and server-only restart later passed; actual macOS login/reboot, unattended delivery and off-device custody remain open. See [current working acceptance](operational-acceptance.html#working-installation-and-server-only-acceptance).
+
+
+## Off-device recovery custody
+
+Use [the two-drive custody guide](offdevice-custody.html) for the prepared encrypted platform/witness/config payload set, separate existing recovery identity/PIN custody, independently trusted inventory digest, safe byte/decryption checks and copied-media cold-recovery acceptance. Preparation leaves the live source local and does not copy to an unapproved destination or mark custody complete. A pre-enrollment format-1 kit must later be refreshed for the witnessed format-2/journal recovery contract.

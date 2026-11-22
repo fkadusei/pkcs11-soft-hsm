@@ -1,0 +1,21 @@
+{
+  "source_base": "dcf5e453c3ff013e29025966b6c9bb553c9881cb",
+  "working_tree_dirty": true,
+  "source_inventory": {
+    "scripts/verify_custody.py": "46039e884361f87c8835b2ef76f84fefc471734bb2e1ed7c9e2ce1d2edcc8f09",
+    "tests/qualify_custody.py": "361719e70b32674f2ec310a39a6b4d0d70b80be23fe329472b404dc1e896f137"
+  },
+  "version": 1,
+  "verdict": "PASS",
+  "checks": [
+    "real age ciphertext authenticates with matching synthetic identity; plaintext discarded",
+    "wrong synthetic identity rejects without exposing key/plaintext",
+    "corrupt ciphertext rejects at age authentication even when the fixture inventory digest is updated",
+    "replaced companion inventory cannot substitute an independently retained digest"
+  ],
+  "age_version": "v1.3.2",
+  "synthetic_keys_only": true,
+  "working_lab_modified": false,
+  "external_transfer_performed": false,
+  "temporary_fixtures_cleaned": true
+}

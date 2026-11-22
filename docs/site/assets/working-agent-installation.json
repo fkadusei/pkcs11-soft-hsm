@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "verdict": "PASS",
+  "context": "kind-agent-platform",
+  "namespace": "hsm-lab",
+  "port": 8084,
+  "started_at": "2026-11-21T17:43:49.490927+00:00",
+  "reboot_performed": false,
+  "live_enrollment_performed": false,
+  "working_key_or_pin_change_performed": false,
+  "jobs": {
+    "org.hsm-lab.start": {
+      "loaded": true,
+      "installed_mode": "0o600",
+      "config_sha256": "ede99fea9e7f882339bc99ee5fba705f952afe52e98c47cc1721a611bc5c808d",
+      "state": "not running",
+      "runs": 1,
+      "exit_code": 0
+    },
+    "org.hsm-lab.health": {
+      "loaded": true,
+      "installed_mode": "0o600",
+      "config_sha256": "f7507ce82be32764dd2e63110530044e18603ca4cd4f1181c7dbb585f2abd7ba",
+      "state": "not running",
+      "runs": 2,
+      "exit_code": 0
+    }
+  },
+  "working_source_preserved": true,
+  "source_audit_profile": "local",
+  "startup_oneshot_verified": true,
+  "scheduled_health_two_runs_verified": true,
+  "actual_logout_reboot_verified": false,
+  "off_device_custody_confirmed": false,
+  "finished_at": "2026-11-21T17:44:59.251385+00:00"
+}

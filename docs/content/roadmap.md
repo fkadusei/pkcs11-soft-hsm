@@ -122,4 +122,9 @@ The [working-lab staging evidence](activation-plan.html#recorded-dependency-stag
 
 ## Owner-authorized macOS software acceptance
 
-The [temporary startup and interactive notification checks](operational-acceptance.html#authorized-macos-startup-job-acceptance) now have local evidence: 22 passing groups, exact temporary-job removal, private-cluster cleanup, source preservation and owner-confirmed desktop display. The port handoff defect was fixed and its failure evidence retained, alongside an unclassified intermediate startup failure. Permanent working startup/monitoring installation, intended login/reboot, unattended display, off-device custody and the explicit enrollment window remain gated.
+The [temporary startup and interactive notification checks](operational-acceptance.html#authorized-macos-startup-job-acceptance) now have local evidence: 22 passing groups, exact temporary-job removal, private-cluster cleanup, source preservation and owner-confirmed desktop display. The port handoff defect was fixed and its failure evidence retained, alongside an unclassified intermediate startup failure. [Working startup/monitoring installation and server-only restart](operational-acceptance.html#working-installation-and-server-only-acceptance) subsequently passed. Actual macOS login/reboot, unattended display, off-device custody and the explicit enrollment window remain gated.
+
+
+## Recovery custody preparation
+
+A [two-drive recovery custody set](offdevice-custody.html) is prepared locally: retained encrypted platform snapshot/receipts, consistent encrypted witness identity/database snapshot, encrypted private TLS/service config, signed checkpoint and pinned software/source. The existing age identity remains outside the payload set. Trusted-digest and full decryption checks passed, with wrong-key/corruption/tampered-inventory regressions. Actual destination approval, off-device copy/unlock/PIN access and copied-media cold recovery remain unconfirmed; no custody flag or live enrollment is enabled. Later witnessed operation requires the format-2 publication/complete-journal recovery contract and updated witness custody.

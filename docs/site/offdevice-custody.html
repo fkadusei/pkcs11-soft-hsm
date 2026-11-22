@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Off-device recovery custody · HSM Lab</title><meta name="description" content="Prepare a two-drive recovery set, verify exact copies and decryption without exposing secrets, and retain explicit custody/enrollment gates."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a><a href="secure-scanner.html">Secure scanner API</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="supervision-preflight.html">Startup supervision &amp; preflight</a><a href="operational-acceptance.html">Operational acceptance &amp; alerts</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="activation-plan.html">Working-lab activation plan</a><a href="offdevice-custody.html" aria-current="page">Off-device recovery custody</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="witnessed-audit.html">Witnessed audit integrity</a><a href="audit-adoption.html">Audit enrollment &amp; full recovery</a><a href="audit-retention.html">Continuous audit retention</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="fips-readiness.html">FIPS readiness &amp; target levels</a><a href="fips-ec-provider.html">Native EC provider qualification</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Operator Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Operator Guide</span><h1>Off-device recovery custody</h1><p>Prepare a two-drive recovery set, verify exact copies and decryption without exposing secrets, and retain explicit custody/enrollment gates.</p></header><p><span class="status implemented">LOCALLY PREPARED AND VERIFIED · OFF-DEVICE COPY NOT CONFIRMED</span></p>
+<h2 id="two-distinct-custody-destinations">Two distinct custody destinations<a class="headerlink" href="#two-distinct-custody-destinations" title="Permanent link">&para;</a></h2>
+<p>Use <strong>two separately encrypted physical removable drives</strong>, kept separately, with owner-controlled unlock access that does not rely only on this laptop's remembered passwords. Use existing encrypted media; this procedure does not erase or format a drive. The owner must identify and approve the exact destinations before any assistant-performed copy. Device passwords, token PINs and key values never belong in chat, shell arguments or a ticket.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Destination</th>
+<th>Save</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Drive A · payloads</td>
+<td>Entire prepared <code>payload/</code> directory</td>
+<td>Encrypted platform/witness/config snapshots, metadata, signed observer checkpoint and pinned recovery software</td>
+</tr>
+<tr>
+<td>Drive B · recovery identity</td>
+<td>The <strong>existing</strong> age recovery identity, outside Drive A's payload folder</td>
+<td>Decrypt the existing archives; do not generate a replacement key for these ciphertexts</td>
+</tr>
+<tr>
+<td>Drive B or another independently trusted record</td>
+<td>Expected inventory SHA-256</td>
+<td>Anchor exact file verification independently of the payload/companion receipt</td>
+</tr>
+<tr>
+<td>Existing protected PIN custody</td>
+<td>Independently accessible relevant User/SO PIN records</td>
+<td>Operate recovered token keys; archives preserve PIN state rather than reveal forgotten PINs</td>
+</tr>
+</tbody>
+</table></div>
+<p>The exact local payload, original identity and trusted-digest references are in the private <code>.lab/offdevice-custody.json</code>. The owner-readable <code>.lab/offdevice-custody-handoff.md</code> supplies the actual file locations and copy/check commands with destination placeholders. The age identity was <strong>not</strong> copied into the payload set, and human management credentials/PIN files were not swept into it. PIN-record availability remains unverified; do not reset/rotate a PIN merely to claim custody completion.</p>
+<h2 id="what-the-prepared-payload-contains">What the prepared payload contains<a class="headerlink" href="#what-the-prepared-payload-contains" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents and scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>platform.age</code></td>
+<td>Retained, previously rehearsed local-audit format-1 whole-platform snapshot: engine objects and consistent management state</td>
+</tr>
+<tr>
+<td><code>backup.json</code>, <code>platform-rehearsal.json</code></td>
+<td>Original private snapshot metadata and recovery evidence; may identify users/tokens but contain no plaintext PIN/private-key values</td>
+</tr>
+<tr>
+<td><code>witness-state.age</code></td>
+<td>Consistent checkpoint database plus the original witness signing seed, writer/observer service keys and identity files, inside age encryption</td>
+</tr>
+<tr>
+<td><code>witness-config.age</code></td>
+<td>Private witness/client/collector configuration and TLS issuer/server material, inside age encryption; contains service credentials, not the age recovery identity</td>
+</tr>
+<tr>
+<td><code>witness-observer-checkpoint.json</code></td>
+<td>Fresh signed genesis checkpoint, verified against the original public pin</td>
+</tr>
+<tr>
+<td><code>recipient.txt</code>, <code>versions.json</code></td>
+<td>Public recipient, snapshot engine/schema/OS/architecture/recovery-point data and pinned software-image identities</td>
+</tr>
+<tr>
+<td><code>software/</code></td>
+<td>Matching server/client/witness images, source snapshot, standalone verifier and pinned macOS ARM64 age tools</td>
+</tr>
+<tr>
+<td><code>README.md</code>, <code>inventory.json</code></td>
+<td>Portable instructions and exact file hashes/sizes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The source archive is a <strong>dated snapshot</strong>, not a claim that changes after its backup point are recoverable. Source and recovered service require compatible engine, database schema, OS and architecture. This kit is not a self-contained offline OS installer: Docker runtime/Desktop, kind, kubectl, Python, a compatible kind node image and the host OS remain prerequisites. The recorded software includes Linux ARM64 lab images and macOS ARM64 age binaries. Avoid loading an old <code>:local</code> tag over a working image silently; use a separate recovery host or inspect/preserve existing tags and IDs first.</p>
+<h2 id="consistent-preparation-without-service-downtime">Consistent preparation without service downtime<a class="headerlink" href="#consistent-preparation-without-service-downtime" title="Permanent link">&para;</a></h2>
+<p>The local preparation retains the existing platform ciphertext and its separately trusted receipt, rather than stopping the HSM to create another snapshot during this step. Its original isolated-recovery evidence remains attached.</p>
+<p>The witness capture uses a short-lived restricted helper on the existing witness node, mounting <strong>only the witness PVC read-only</strong>. SQLite's <a href="https://www.sqlite.org/backup.html">online backup API</a> creates a consistent database snapshot; it is not a copy of a live database/WAL pair. The helper checks database integrity/identity/genesis and derives the signing public key through the established cryptography library to match the original pin. It streams the explicit file set directly into maintained <a href="https://github.com/FiloSottile/age/tree/v1.3.2">age v1.3.2</a> encryption. Private TLS/service files are likewise streamed into encryption without new plaintext host staging. The existing age public recipient is reused; no live identity/key/PIN/credential is rotated. Secret/plaintext bytes are not returned to chat or logs.</p>
+<p>The original HSM and witness pods stay running. Fresh signed heads before/after capture remain genesis sequence <strong>0</strong>, the original witness identity/database remains in place, and the exact helper pod is removed. Config/profile custody attestations remain unchanged. Local same-owner copying models custody separation; it does not establish independent witness administration.</p>
+<h2 id="freeze-a-trusted-inventory">Freeze a trusted inventory<a class="headerlink" href="#freeze-a-trusted-inventory" title="Permanent link">&para;</a></h2>
+<p><code>inventory.json</code> names every payload file with its exact size and SHA-256. Its own expected digest is retained <strong>outside</strong> the payload directory, in the private handoff's <code>expected-inventory.sha256</code> file. Save that record with Drive B or another authenticated independent record. Do not learn the expected digest solely from an untrusted file next to the payload.</p>
+<p>The existing format-1 backup receipt is not a digital signature. An attacker with the public age recipient can create a different encrypted archive; replacing both a payload and an untrusted companion receipt defeats a same-folder comparison. The independently trusted inventory digest anchors the copied archive, receipts and verifier/software together.</p>
+<p>Once copying begins, treat the prepared set as immutable. If any file is deliberately changed, prepare a new inventory and separately retain its new trusted digest before using the new set. Never replace the trusted digest merely to silence a mismatch.</p>
+<h2 id="copy-only-after-destination-approval">Copy only after destination approval<a class="headerlink" href="#copy-only-after-destination-approval" title="Permanent link">&para;</a></h2>
+<p>Select two actual encrypted drive mount paths, confirm they are different physical devices, and create <strong>new</strong> private run directories. Copy the complete payload folder to Drive A. Copy the existing recovery identity and trusted digest record to Drive B with owner-only permissions. Keep the identity outside the payload directory. Do not copy the entire private handoff parent blindly or export unrelated credential/PIN files.</p>
+<p>The private handoff includes guarded macOS commands (<code>mkdir</code> without overwrite, <code>ditto</code> for the payload and <code>install -m 600</code> for the identity/digest). They are instructions, not evidence a transfer occurred. No off-device destination was configured or written by preparation.</p>
+<p>After copying, safely eject/reconnect those drives when they are not in use by other work, unlock both and repeat checks. Prefer a compatible recovery host that has not cached their passwords. The owner enters unlock passphrases through the approved local process and never shares them in chat. Different path names or filesystem device IDs alone cannot establish physical independence or encryption.</p>
+<h2 id="verify-exact-files-first">Verify exact files first<a class="headerlink" href="#verify-exact-files-first" title="Permanent link">&para;</a></h2>
+<p>Use a trusted checkout verifier. If using a copied script/tool instead, authenticate it through the independently trusted inventory/checksum before executing it; a modified script cannot establish its own trust.</p>
+<div class="codehilite"><pre><span></span><code><span class="nv">TRUSTED_SHA</span><span class="o">=</span><span class="s2">&quot;</span><span class="k">$(</span>cat<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DRIVE_B_RUN</span><span class="s2">/expected-inventory.sha256&quot;</span><span class="k">)</span><span class="s2">&quot;</span>
+python3<span class="w"> </span>scripts/verify_custody.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--payload-dir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DRIVE_A_RUN</span><span class="s2">/payload&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--expected-inventory-sha256<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$TRUSTED_SHA</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Expected: <code>verdict: PASS</code>, all files counted, and <code>decryption_authenticated: false</code> because no identity has been supplied. Extra/missing files, unsafe names, symlinks, size/hash changes, duplicate entries and inventory replacement reject. An accidentally copied recovery key in Drive A's payload directory is an error, not an accepted backup improvement.</p>
+<h2 id="authenticate-all-encrypted-payloads">Authenticate all encrypted payloads<a class="headerlink" href="#authenticate-all-encrypted-payloads" title="Permanent link">&para;</a></h2>
+<p>Only after the previous step authenticated the copied tools, use the copied age executable or another independently trusted age installation:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>scripts/verify_custody.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--payload-dir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DRIVE_A_RUN</span><span class="s2">/payload&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--expected-inventory-sha256<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$TRUSTED_SHA</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--identity-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DRIVE_B_RUN</span><span class="s2">/recovery.agekey&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--age<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DRIVE_A_RUN</span><span class="s2">/payload/software/age&quot;</span>
+<span class="s2">&quot;</span><span class="nv">$DRIVE_A_RUN</span><span class="s2">/payload/software/age-keygen&quot;</span><span class="w"> </span>-y<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DRIVE_B_RUN</span><span class="s2">/recovery.agekey&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>cmp<span class="w"> </span>-s<span class="w"> </span>-<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DRIVE_A_RUN</span><span class="s2">/payload/recipient.txt&quot;</span>
+</code></pre></div>
+
+<p>Expected: <code>decryption_authenticated: true</code> and a zero public-recipient comparison exit. The maintained age tool consumes the existing identity internally, decrypts every encrypted payload fully and discards plaintext to the null sink. The checker never prints identity contents, extracts into a live store, rotates a secret or contacts/mutates the lab. Wrong identities and corrupt ciphertext reject. <code>off_device_custody_confirmed</code> deliberately remains false: cryptographic/byte checks cannot prove drive encryption, physical storage, independent unlock access or actual cold recovery.</p>
+<p>These archives use the existing <strong>X25519</strong> age recipient. Native ML-DSA/ML-KEM availability does not turn this kit into a hybrid/PQC backup. Keys/PINs and recovery identity are preserved rather than rotated to another scheme during custody preparation.</p>
+<h2 id="prove-copied-media-recovery-before-accepting-custody">Prove copied-media recovery before accepting custody<a class="headerlink" href="#prove-copied-media-recovery-before-accepting-custody" title="Permanent link">&para;</a></h2>
+<p>Use the copied <code>platform.age</code>, copied <code>backup.json</code> and copied Drive B identity in the <a href="platform-recovery.html#operator-rehearse-cold-recovery">cold-recovery procedure</a>. Use a fresh private kubeconfig/cluster and a new <code>hsm-recovery-*</code> namespace/PVC. Keep the source volume, saved profile and default context unchanged. Match the recorded engine/schema/OS/architecture and inspect software-image identities before loading aliases on a working host.</p>
+<p>Verify new recovery login, rejection of archived access <strong>only on the recovered copy</strong>, initialized token inventory/attributes and a known protected-key operation with its existing PIN. Then verify the original source still operates in local mode and remove only the rehearsal resources. Full-platform recovery deliberately revokes archived management credentials and issues fresh limited administrator access; copied credentials are not a revocation bypass. Token PIN state comes from the snapshot, and existing PIN knowledge remains separately required.</p>
+<p>The witness snapshot currently has genesis-only history and was checked for key/DB identity consistency plus authenticated encryption. A witness service restored from off-device copies has not yet been rehearsed. Do not start a competing production writer, reset its identity, or run strict witnessed restoration against the original live witness as a parallel test: successful strict recovery can fence an older store. Witness signing identity and complete checkpoint DB must be preserved together, with independently retained observer checkpoints.</p>
+<h2 id="after-enrollment-refresh-the-recovery-contract">After enrollment, refresh the recovery contract<a class="headerlink" href="#after-enrollment-refresh-the-recovery-contract" title="Permanent link">&para;</a></h2>
+<p>The current format-1 local-audit kit is <strong>pre-enrollment safety evidence</strong>. It is not the complete future witnessed disaster-recovery set. Before the real enrollment window, refresh the source backup/boundary when required by intervening key/PIN/policy/authority/version changes.</p>
+<p>After binding, create a compatible format-2 encrypted platform archive with its witnessed ciphertext-publication record, original witness recovery material and complete externally retained journal through a fresh head. Keep later witness/checkpoint and event-body custody current. An empty staged collector directory supplies no future history; hashes cannot reconstruct missing bodies or later key/PIN changes. Async copying is not zero-loss replication.</p>
+<h2 id="recorded-preparation-and-remaining-gates">Recorded preparation and remaining gates<a class="headerlink" href="#recorded-preparation-and-remaining-gates" title="Permanent link">&para;</a></h2>
+<p>On November 21, 2026 (America/New_York), the <a href="assets/offdevice-custody-preparation.json">sanitized preparation receipt</a> records five passing groups: retained encrypted snapshot/receipts, read-only consistent witness capture, encrypted TLS/service configuration, pinned software export and complete local hash/age-authentication checks. Fourteen files plus the inventory were prepared, about <strong>316 MB</strong>. All three encrypted payloads authenticated with the existing identity, while plaintext was discarded and the identity stayed outside the set. HSM/witness pod identity/configuration and working source token/authority/policy/PIN-reminder basis were preserved; the helper was cleaned. No external transfer or custody attestation occurred.</p>
+<p>The <a href="assets/custody-verifier-qualification.json">real age verifier receipt</a> records four synthetic groups: correct-key authentication, wrong-key rejection, corrupted-ciphertext rejection even with a deliberately updated synthetic inventory, and rejection of a replaced companion inventory against the trusted digest. Unit tests additionally cover duplicate/traversal/symlink/extra-secret cases and plaintext-discard/separation behavior. Local real-archive verification is not a copied-drive recovery rehearsal.</p>
+<p>Remain unconfirmed: exact approved drive destinations, physical/encryption/unlock custody, relevant User/SO PIN-record access, copied-media verification after reconnect, cold recovery from those copies, and ongoing witnessed recovery material after enrollment. The source remains local, keys/PINs unchanged and enrollment blocked. No preparation command flips <code>custody.reviewed</code> or <code>off_device_confirmed</code> merely because files exist or hashes match.</p><nav class="pager" aria-label="Page navigation"><a href="activation-plan.html"><small>Previous</small><b>Working-lab activation plan</b></a><a class="next" href="operations.html"><small>Next</small><b>Monitoring &amp; upgrades</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#two-distinct-custody-destinations">Two distinct custody destinations</a></li>
+<li><a href="#what-the-prepared-payload-contains">What the prepared payload contains</a></li>
+<li><a href="#consistent-preparation-without-service-downtime">Consistent preparation without service downtime</a></li>
+<li><a href="#freeze-a-trusted-inventory">Freeze a trusted inventory</a></li>
+<li><a href="#copy-only-after-destination-approval">Copy only after destination approval</a></li>
+<li><a href="#verify-exact-files-first">Verify exact files first</a></li>
+<li><a href="#authenticate-all-encrypted-payloads">Authenticate all encrypted payloads</a></li>
+<li><a href="#prove-copied-media-recovery-before-accepting-custody">Prove copied-media recovery before accepting custody</a></li>
+<li><a href="#after-enrollment-refresh-the-recovery-contract">After enrollment, refresh the recovery contract</a></li>
+<li><a href="#recorded-preparation-and-remaining-gates">Recorded preparation and remaining gates</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

@@ -133,6 +133,10 @@
         "Working-lab activation plan"
       ],
       [
+        "offdevice-custody",
+        "Off-device recovery custody"
+      ],
+      [
         "operations",
         "Monitoring & upgrades"
       ],

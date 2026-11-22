@@ -19,6 +19,12 @@ jobs:
       - run: python -m pip install -r requirements-docs.txt
       - run: python scripts/generate_gateway.py --check && python scripts/generate_openapi.py --check && python scripts/build_docs.py --check
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Build pinned custody verification tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/hsm-custody-tools"
+          GOBIN="$RUNNER_TEMP/hsm-custody-tools" go install filippo.io/age/cmd/age@v1.3.2 filippo.io/age/cmd/age-keygen@v1.3.2
+      - name: Qualify custody verification with synthetic keys
+        run: python3 tests/qualify_custody.py --age "$RUNNER_TEMP/hsm-custody-tools/age" --age-keygen "$RUNNER_TEMP/hsm-custody-tools/age-keygen"
       - run: go test -race ./... && go vet ./...
       - run: go test -race ./... && go vet ./... && mkdir -p ../../bin && CGO_ENABLED=0 go build -trimpath -o ../../bin/hsm-probe .
         working-directory: clients/hsm-probe
