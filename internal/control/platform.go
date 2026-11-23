@@ -65,13 +65,15 @@ type PlatformManifest struct {
 	Files         []PlatformFile         `json:"files"`
 }
 type PlatformRestoreOptions struct {
-	Archive          string
-	IdentityFile     string
-	Target           string
-	Administrator    string
-	CredentialOutput string
-	WitnessConfig    *auditlog.Config
-	AuditJournal     string
+	Archive              string
+	IdentityFile         string
+	Target               string
+	Administrator        string
+	CredentialOutput     string
+	WitnessConfig        *auditlog.Config
+	AuditJournal         string
+	ExpectedPartition    string
+	ExpectedPartitionUID string
 }
 type PlatformReceipt struct {
 	AuditStream            string             `json:"audit_stream,omitempty"`
@@ -431,13 +433,14 @@ func backupPlatformWithAudit(dir, recipient, output string, validate platformVal
 		return manifest, e
 	}
 	name, uid, e := partitionSettings(read)
+	if e == nil && config != nil {
+		_, _, _, e = witnessedPartitionScope(read)
+	}
 	read.Close()
 	if e != nil {
 		return manifest, e
 	}
-	if config != nil && partitionTable != 0 {
-		return manifest, errors.New("combined P1/P2 witnessed platform recovery remains a separate qualification gate")
-	}
+
 	if (name != "") != (partitionTable == 1) {
 		return manifest, errors.New("partition schema and binding differ")
 	}
@@ -494,8 +497,8 @@ func backupPlatformWithAudit(dir, recipient, output string, validate platformVal
 		return manifest, errors.New("incompatible key policy")
 	}
 	if s.auditClient != nil {
-		if name != "" {
-			return manifest, errors.New("combined partition/key-policy witnessed recovery remains unqualified")
+		if e = verifyPartitionBinding(s.DB, manifest); e != nil {
+			return manifest, e
 		}
 		manifest.Format = 2
 		manifest.BackupAuditID = id

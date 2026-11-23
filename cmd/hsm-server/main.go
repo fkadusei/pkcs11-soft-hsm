@@ -77,6 +77,8 @@ func main() {
 		confirm := fs.String("confirm", "", "RESTORE_PLATFORM confirmation for cold recovery")
 		witnessPath := fs.String("witness-config", os.Getenv("HSM_AUDIT_WITNESS_CONFIG"), "original private witness configuration")
 		journal := fs.String("audit-journal", "", "complete independent journal for witnessed recovery")
+		expectedPartition := fs.String("partition", "", "explicit original P1 partition ID for witnessed recovery")
+		expectedPartitionUID := fs.String("partition-uid", "", "explicit original immutable P1 UID for witnessed recovery")
 		journalOutput := fs.String("journal-output", "", "new independent private journal output after witnessed backup")
 		_ = fs.Parse(os.Args[2:])
 		if fs.NArg() != 0 {
@@ -112,7 +114,7 @@ func main() {
 			if *confirm != "RESTORE_PLATFORM" {
 				log.Fatal("confirm must equal RESTORE_PLATFORM")
 			}
-			result, e = control.RestorePlatform(control.PlatformRestoreOptions{Archive: *archive, IdentityFile: *identity, Target: *target, Administrator: *administrator, CredentialOutput: *credential, WitnessConfig: witnessConfig, AuditJournal: *journal})
+			result, e = control.RestorePlatform(control.PlatformRestoreOptions{Archive: *archive, IdentityFile: *identity, Target: *target, Administrator: *administrator, CredentialOutput: *credential, WitnessConfig: witnessConfig, AuditJournal: *journal, ExpectedPartition: *expectedPartition, ExpectedPartitionUID: *expectedPartitionUID})
 		}
 		if e != nil {
 			log.Fatal(e)
@@ -184,6 +186,9 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+	}
+	if auditConfig != nil && os.Getenv("HSM_KEY_POLICY") != "" {
+		log.Fatal("combined P2 witnessed operation remains unqualified")
 	}
 	store, err := control.OpenWithAudit(dir, auditConfig)
 	if err != nil {

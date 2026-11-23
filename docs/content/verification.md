@@ -197,3 +197,8 @@ The [extended recovery profile](tls-config-recovery.html) has [13-group syntheti
 
 
 The first original-configuration CI run passed both recovery profiles but hit an unrelated provider-fixture namespace race before provider tests started. [The correction and receipts](tls-config-recovery.html#qualification-evidence-and-remaining-gates) record an explicitly created token-disabled fixture account, unchanged provider assurance gates, a passing local EC-provider regression and exact private-cluster cleanup.
+
+
+## P1 partitioned witnessed recovery
+
+The [P1 profile](p1-witness-recovery.html) and [seven-group local receipt](assets/p1-witness-recovery-qualification.json) cover two independently witnessed synthetic realms through enrollment, encrypted whole-partition backup/cold recovery, fresh owner-bound admission, independent journal verification, cross-partition denial and recovered-process restart. Representative RSA, EC, AES, HMAC, ML-DSA and ML-KEM profiles retained their keys/attributes and fixture PIN state; persistent lockout survived. Realm/witness/journal/outage failures reject, and original synthetic writers are fenced. Go cases cover interrupted resume, scope/metadata changes, invalid baseline substitution and P2 rejection. Original working source/witness state, default context and keys/PINs were preserved; owned storage/cluster resources were removed. P2, off-device custody, remote acceptance and production promotion remain gated.

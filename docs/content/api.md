@@ -157,3 +157,6 @@ Administrative management routes are `GET /api/v1/scanners`, `POST /api/v1/scann
 
 
 `hsm-witness recover-config` prepares original TLS/service files in a new private directory after independent certificate/source binding and witness-state checks. It creates no REST recovery endpoint and selects no activation profile. See [the command contract](tls-config-recovery.html#offline-command-contract).
+
+
+Witnessed P1 `hsm-server platform-restore` and `platform-restore-resume` require `--partition` and `--partition-uid` to confirm the original authenticated realm. P1 `audit-inspect` produces a version-2 plan with immutable partition/application scope; unpartitioned plans remain version 1. See [the P1 command workflow](p1-witness-recovery.html). This adds no REST cryptographic endpoint.

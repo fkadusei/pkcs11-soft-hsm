@@ -127,3 +127,6 @@ kubectl --context "$P1_CONTEXT" delete namespace "$P1_NAMESPACE"
 ## Concurrent permission qualification
 
 The [bounded P2 load/failure profile](p2-load-qualification.html) adds 1/8/32-client signing, per-key revocation/expiry/reissue/retirement, same-endpoint and peer-endpoint continuity, stale-handle denials and global outage/restart checks. Its resource envelope and evidence are separate from P1. Broader algorithms, Go/Java P2 integration, independent review and production migration remain open.
+
+
+P1's [partitioned witnessed recovery](p1-witness-recovery.html) does **not** qualify P2 sign-only stores. Key-policy schemas/settings and logical-key journal entries remain rejected by witnessed enrollment/recovery, including empty P2 schemas. Do not remove those gates based on P1 results.

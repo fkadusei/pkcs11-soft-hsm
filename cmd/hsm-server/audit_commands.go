@@ -20,6 +20,8 @@ func auditCommand(command string, args []string) error {
 	output := fs.String("output", "", "new private plan, receipt or metadata output")
 	planFile := fs.String("plan-file", "", "reviewed private enrollment plan")
 	target := fs.String("target-dir", "", "pending recovered store")
+	partition := fs.String("partition", "", "explicit original P1 partition ID for recovery resumption")
+	partitionUID := fs.String("partition-uid", "", "explicit original immutable P1 UID")
 	credential := fs.String("credential-output", "", "private saved access output, outside recovered data")
 	confirm := fs.String("confirm", "", "explicit enrollment or recovery confirmation")
 	if e := fs.Parse(args); e != nil {
@@ -45,7 +47,13 @@ func auditCommand(command string, args []string) error {
 		if *confirm != "RESUME_WITNESSED_RECOVERY" {
 			return errors.New("confirm must equal RESUME_WITNESSED_RECOVERY")
 		}
-		receipt, e := control.ResumeWitnessedPlatform(*target, *credential, config)
+		var receipt control.PlatformReceipt
+		var e error
+		if *partition != "" || *partitionUID != "" {
+			receipt, e = control.ResumeWitnessedPartition(*target, *credential, config, *partition, *partitionUID)
+		} else {
+			receipt, e = control.ResumeWitnessedPlatform(*target, *credential, config)
+		}
 		if e != nil {
 			return e
 		}

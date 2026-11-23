@@ -22,6 +22,7 @@ This is a qualified subset for the documented workflows, not a claim of complete
 | Audit intent and completion | Implemented | Default local SQLite durability; opt-in witnessed profile below |
 | age-encrypted backup and restore | Implemented | Quiesced store copy, authenticated staging, version validation |
 | Original TLS/service configuration recovery | Implemented bounded local staging profile | [TLS/service recovery](tls-config-recovery.html): original trust/key/configuration validation, explicit isolated substitutions and read-only credential/readiness checks; no live activation |
+| P1 partitioned witnessed recovery | Implemented bounded two-realm profile | [P1 recovery](p1-witness-recovery.html): explicit original ID/UID/application binding, fresh admission, six representative algorithm profiles and source fencing; P2 remains blocked |
 | Witness-only recovery inspection | Implemented and locally tested | [Isolated recovery](witness-recovery.html): retained genesis and synthetic history, observer-only commits blocked, private-cluster restart/cleanup; v1 uses fixture TLS; copied-media recovery remains gated |
 | Latency, unavailability, session limits, audit outage | Simulated | Controlled failure drills, not physical failure reproduction |
 | Enforced application identity and partitions | Implemented and tested experimental P1 | Private stores, membership and registered workers have bounded functional and load/failure evidence. Working-lab adoption, remote native identity and production promotion remain planned |

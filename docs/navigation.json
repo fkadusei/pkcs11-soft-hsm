@@ -161,6 +161,10 @@
         "Audit enrollment & full recovery"
       ],
       [
+        "p1-witness-recovery",
+        "P1 witnessed recovery"
+      ],
+      [
         "audit-retention",
         "Continuous audit retention"
       ],

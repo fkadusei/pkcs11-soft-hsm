@@ -34,8 +34,11 @@ type auditRecoveryPlan struct {
 }
 
 func verifySnapshotAudit(s *Store, m PlatformManifest, config *auditlog.Config) (*auditlog.Client, error) {
-	if m.Format != 2 || m.Audit == nil || config == nil || m.Audit.Stream != config.Stream || m.Audit.PublicKey != config.PublicKey || m.Partition != "" {
-		return nil, errors.New("matching original witness configuration and unpartitioned witnessed snapshot required")
+	if m.Format != 2 || m.Audit == nil || config == nil || m.Audit.Stream != config.Stream || m.Audit.PublicKey != config.PublicKey || m.KeyPolicy != "" {
+		return nil, errors.New("matching original witness configuration and supported witnessed snapshot required")
+	}
+	if e := verifyPartitionBinding(s.DB, m); e != nil {
+		return nil, e
 	}
 	client, e := auditlog.NewClient(*config)
 	if e != nil {
@@ -154,6 +157,17 @@ func revokeSnapshotAccess(s *Store) error {
 			return e
 		}
 	}
+	var partition int
+	if e = tx.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='application_grants'").Scan(&partition); e != nil {
+		return e
+	}
+	if partition != 0 {
+		for _, statement := range []string{"UPDATE partition_memberships SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))", "UPDATE application_assignments SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))", "DELETE FROM application_lease_bindings", "UPDATE application_grants SET state='revoked'"} {
+			if _, e = tx.Exec(statement); e != nil {
+				return e
+			}
+		}
+	}
 	if _, e = tx.Exec("UPDATE identity_lifecycle SET generation=generation+1,revoked_at=COALESCE(revoked_at,?)", time.Now().Unix()); e != nil {
 		return e
 	}
@@ -246,6 +260,9 @@ func restoreWitnessedPlatform(options PlatformRestoreOptions, validate platformV
 	if e = os.Remove(plain.Name()); e != nil {
 		return receipt, e
 	}
+	if e = verifyRestorePartition(manifest, options.ExpectedPartition, options.ExpectedPartitionUID, true); e != nil {
+		return receipt, e
+	}
 	digest, e := checkPlatformDB(filepath.Join(stage, "management.sqlite"), manifest.Partition != "", true)
 	if e != nil || digest != manifest.Schema {
 		return receipt, errors.New("platform schema or database integrity validation failed")
@@ -312,7 +329,7 @@ func restoreWitnessedPlatform(options PlatformRestoreOptions, validate platformV
 	if e = syncDirectory(filepath.Dir(options.Target)); e != nil {
 		return receipt, errors.New("pending recovered store published; directory sync failed, preserve target and resume")
 	}
-	receipt, e = ResumeWitnessedPlatform(options.Target, options.CredentialOutput, options.WitnessConfig)
+	receipt, e = resumeWitnessedPlatform(options.Target, options.CredentialOutput, options.WitnessConfig, options.ExpectedPartition, options.ExpectedPartitionUID)
 	if e != nil {
 		return receipt, fmt.Errorf("pending recovered store retained; resume explicitly before service startup: %w", e)
 	}
@@ -417,7 +434,13 @@ func savedRecoveryCredential(s *Store, name, output string) (CredentialMetadata,
 
 // ResumeWitnessedPlatform is the only activation path for a prepared witnessed target.
 // It never overwrites a live store or discards a partially acknowledged journal.
-func ResumeWitnessedPlatform(target, credentialOutput string, config *auditlog.Config) (receipt PlatformReceipt, err error) {
+func ResumeWitnessedPlatform(target, credentialOutput string, config *auditlog.Config) (PlatformReceipt, error) {
+	return resumeWitnessedPlatform(target, credentialOutput, config, "", "")
+}
+func ResumeWitnessedPartition(target, credentialOutput string, config *auditlog.Config, partition, uid string) (PlatformReceipt, error) {
+	return resumeWitnessedPlatform(target, credentialOutput, config, partition, uid)
+}
+func resumeWitnessedPlatform(target, credentialOutput string, config *auditlog.Config, partition, uid string) (receipt PlatformReceipt, err error) {
 	if !filepath.IsAbs(target) || strings.ContainsAny(target, "?\r\n") || config == nil {
 		return receipt, errors.New("absolute pending target and original witness configuration required")
 	}
@@ -439,7 +462,10 @@ func ResumeWitnessedPlatform(target, credentialOutput string, config *auditlog.C
 		return receipt, e
 	}
 	defer lock.Close()
-	schema, e := checkPlatformDB(filepath.Join(target, "management.sqlite"), false, false)
+	if e = verifyRestorePartition(plan.Manifest, partition, uid, true); e != nil {
+		return receipt, e
+	}
+	schema, e := checkPlatformDB(filepath.Join(target, "management.sqlite"), plan.Manifest.Partition != "", false)
 	if e != nil || schema != plan.Manifest.Schema {
 		return receipt, errors.New("pending recovered database schema or integrity changed")
 	}
@@ -451,6 +477,9 @@ func ResumeWitnessedPlatform(target, credentialOutput string, config *auditlog.C
 		return receipt, e
 	}
 	defer s.DB.Close()
+	if e = verifyPartitionBinding(s.DB, plan.Manifest); e != nil {
+		return receipt, e
+	}
 	encodedPlan, _ := json.Marshal(plan)
 	function := "platform:cold-restore:" + auditlog.Digest(encodedPlan)
 	if e = verifyRecoveryPlanInStore(s, plan, function); e != nil {
@@ -496,7 +525,7 @@ func ResumeWitnessedPlatform(target, credentialOutput string, config *auditlog.C
 	if e = s.flushAuditTrailLocked(); e != nil {
 		return receipt, e
 	}
-	receipt = PlatformReceipt{ArchiveID: plan.Manifest.ID, ArchiveSHA256: plan.ArchiveSHA256, RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: target, Administrator: meta, SnapshotAuditThrough: plan.Manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true, AuditStream: config.Stream, AuditRestoredThrough: plan.JournalHead.Sequence}
+	receipt = PlatformReceipt{ArchiveID: plan.Manifest.ID, ArchiveSHA256: plan.ArchiveSHA256, RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: target, Administrator: meta, SnapshotAuditThrough: plan.Manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true, AuditStream: config.Stream, AuditRestoredThrough: plan.JournalHead.Sequence, Partition: plan.Manifest.Partition, PartitionUID: plan.Manifest.PartitionUID, Applications: plan.Manifest.Applications, KeyPolicy: plan.Manifest.KeyPolicy}
 	raw, e := json.MarshalIndent(receipt, "", "  ")
 	if e != nil {
 		return receipt, e

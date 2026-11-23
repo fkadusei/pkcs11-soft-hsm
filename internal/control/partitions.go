@@ -5,6 +5,8 @@ package control
 // authentication of individual processes which share that mount.
 import (
 	"crypto/subtle"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -70,6 +72,19 @@ func NewPartitionRuntime(s *Store, id, base, module string, applications []strin
 	if err := s.DB.QueryRow("SELECT value FROM settings WHERE name='partition_id'").Scan(&saved); err != nil || saved != id {
 		return nil, errors.New("partition ID does not match this private store")
 	}
+	if s.auditClient != nil {
+		var raw string
+		e := s.DB.QueryRow("SELECT value FROM settings WHERE name='partition_applications'").Scan(&raw)
+		if e != nil && e != sql.ErrNoRows {
+			return nil, e
+		}
+		if e == nil {
+			var previous []string
+			if json.Unmarshal([]byte(raw), &previous) != nil || !sameApplications(previous, applications) {
+				return nil, errors.New("witnessed partition application set requires its original configuration")
+			}
+		}
+	}
 	if err := s.SaveSetting("partition_applications", applications); err != nil {
 		return nil, err
 	}
@@ -95,6 +110,12 @@ func NewPartitionRuntime(s *Store, id, base, module string, applications []strin
 	}
 	p := &PartitionRuntime{store: s, ID: id, UID: uid, base: base, module: module, management: secret, allowed: allowed, workers: map[string]*applicationWorker{}, group: processGroup, now: time.Now}
 	s.partition = p
+	if s.auditClient != nil {
+		if err = ensureWitnessedPartitionBinding(s); err != nil {
+			s.partition = nil
+			return nil, err
+		}
+	}
 	return p, nil
 }
 func (p *PartitionRuntime) ManagementAdmission() string { return p.management }

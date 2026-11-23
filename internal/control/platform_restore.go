@@ -95,7 +95,7 @@ func decodePlatformManifest(raw []byte) (PlatformManifest, error) {
 	if m.Kind != "hsm-lab-platform" || (m.Format != 1 && m.Format != 2) || m.Engine != EngineVersion || m.OS != runtime.GOOS || m.Architecture != runtime.GOARCH || !digestString(m.ID) || !digestString(m.Schema) || m.AuditThrough < 0 {
 		return m, errors.New("incompatible platform format, engine, architecture or schema identity")
 	}
-	if m.Format == 1 && (m.Audit != nil || m.BackupAuditID != 0) || m.Format == 2 && (m.Audit == nil || m.Audit.Profile != "witnessed-audit-v1" || !digestString(m.Audit.Stream) || !digestString(m.Audit.PublicKey) || m.BackupAuditID < 1 || m.BackupAuditID > m.AuditThrough || m.Audit.Sequence < 1 || !digestString(m.Audit.Head) || m.Partition != "") {
+	if m.Format == 1 && (m.Audit != nil || m.BackupAuditID != 0) || m.Format == 2 && (m.Audit == nil || m.Audit.Profile != "witnessed-audit-v1" || !digestString(m.Audit.Stream) || !digestString(m.Audit.PublicKey) || m.BackupAuditID < 1 || m.BackupAuditID > m.AuditThrough || m.Audit.Sequence < 1 || !digestString(m.Audit.Head) || m.KeyPolicy != "") {
 		return m, errors.New("invalid witnessed platform checkpoint")
 	}
 	if _, err := time.Parse(time.RFC3339Nano, m.Created); err != nil {
@@ -307,6 +307,9 @@ func restorePlatform(options PlatformRestoreOptions, validate platformValidator)
 	}
 	if manifest.Audit != nil {
 		return receipt, errors.New("witnessed restore requires original witness configuration and complete independent journal")
+	}
+	if e = verifyRestorePartition(manifest, options.ExpectedPartition, options.ExpectedPartitionUID, false); e != nil {
+		return receipt, e
 	}
 	s, e := Open(stage)
 	if e != nil {

@@ -104,7 +104,7 @@ A PASS reports thirteen validated files and false activation/custody fields. No 
 
 ## Qualification evidence and remaining gates
 
-Local receipts and CI evidence below define the tested scope. The original frozen pack stays unchanged: refresh pinned recovery software, backup/boundary where needed and the independently held inventory before a future approved off-device transfer. Copied-media recovery, independent remote witness acceptance, combined P1/P2 recovery and actual working-lab enrollment remain gated.
+Local receipts and CI evidence below define the tested scope. The original frozen pack stays unchanged: refresh pinned recovery software, backup/boundary where needed and the independently held inventory before a future approved off-device transfer. Copied-media recovery, independent remote witness acceptance, combined P2 recovery (P1 has a [separate profile](p1-witness-recovery.html)) and actual working-lab enrollment remain gated.
 
 
 The [synthetic receipt](assets/witness-config-recovery-synthetic.json) and [retained working-configuration receipt](assets/witness-config-recovery-working.json) each record **13 passing groups**, with measured initial/restart network admission, exact original TLS/signing identity, service/readiness positive and negative cases, private PVC/pod replacement and fixture cleanup. Selected source, image and verifier hashes define each local pre-commit scope. The retained auditor credential was an active finite auditor when checked; that dated result does not guarantee future authorization. Source/witness continuity and default-context preservation passed; original collection/enrollment remained off and the frozen custody pack stayed unchanged.

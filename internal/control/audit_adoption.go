@@ -20,12 +20,15 @@ import (
 const auditEnrollmentSchema = `CREATE TABLE audit_enrollment(id INTEGER PRIMARY KEY CHECK(id=1),plan TEXT NOT NULL);`
 
 type AuditEnrollmentPlan struct {
-	Version        int    `json:"version"`
-	Stream         string `json:"stream"`
-	PublicKey      string `json:"public_key"`
-	AuditThrough   int64  `json:"audit_through"`
-	AuditCount     int64  `json:"audit_count"`
-	BaselineDigest string `json:"baseline_digest"`
+	Version        int      `json:"version"`
+	Stream         string   `json:"stream"`
+	PublicKey      string   `json:"public_key"`
+	AuditThrough   int64    `json:"audit_through"`
+	AuditCount     int64    `json:"audit_count"`
+	BaselineDigest string   `json:"baseline_digest"`
+	Partition      string   `json:"partition,omitempty"`
+	PartitionUID   string   `json:"partition_uid,omitempty"`
+	Applications   []string `json:"applications,omitempty"`
 }
 type AuditEnrollmentReceipt struct {
 	Profile                      string              `json:"profile"`
@@ -45,14 +48,8 @@ func addBaseline(h hash.Hash, event Event) {
 	h.Write([]byte{'\n'})
 }
 func unpartitionedAdoption(db *sql.DB) error {
-	var count int
-	if e := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='application_grants'").Scan(&count); e != nil {
-		return e
-	}
-	if count != 0 {
-		return errors.New("combined P1/P2 audit adoption requires separate qualification")
-	}
-	return nil
+	_, _, _, e := witnessedPartitionScope(db)
+	return e
 }
 func CheckAuditJournalOutput(dir, output string) error {
 	if e := validRecoveryOutput(dir, output); e != nil {
@@ -62,6 +59,16 @@ func CheckAuditJournalOutput(dir, output string) error {
 }
 func baselinePlan(db *sql.DB, config *auditlog.Config) (AuditEnrollmentPlan, error) {
 	p := AuditEnrollmentPlan{Version: 1, Stream: config.Stream, PublicKey: config.PublicKey}
+	name, uid, apps, e := witnessedPartitionScope(db)
+	if e != nil {
+		return p, e
+	}
+	if name != "" {
+		p.Version = 2
+		p.Partition = name
+		p.PartitionUID = uid
+		p.Applications = apps
+	}
 	h := baselineHasher()
 	var cursor int64
 	for {
@@ -101,10 +108,15 @@ func baselinePlan(db *sql.DB, config *auditlog.Config) (AuditEnrollmentPlan, err
 	p.BaselineDigest = hex.EncodeToString(h.Sum(nil))
 	return p, nil
 }
-func sameEnrollment(a, b AuditEnrollmentPlan) bool                    { return a == b }
+func sameEnrollment(a, b AuditEnrollmentPlan) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return string(x) == string(y)
+}
 func (p AuditEnrollmentPlan) validConfig(config auditlog.Config) bool { return p.valid(&config) }
 func (p AuditEnrollmentPlan) valid(config *auditlog.Config) bool {
-	return p.Version == 1 && p.Stream == config.Stream && p.PublicKey == config.PublicKey && auditlog.ValidStream(p.Stream) && auditlog.ValidDigest(p.BaselineDigest) && p.AuditCount >= 0 && p.AuditThrough >= 0
+	scopeValid := p.Version == 1 && p.Partition == "" && p.PartitionUID == "" && len(p.Applications) == 0 || p.Version == 2 && identifier.MatchString(p.Partition) && digestString(p.PartitionUID) && validPlatformApplications(p.Applications)
+	return scopeValid && p.Stream == config.Stream && p.PublicKey == config.PublicKey && auditlog.ValidStream(p.Stream) && auditlog.ValidDigest(p.BaselineDigest) && p.AuditCount >= 0 && p.AuditThrough >= 0
 }
 func InspectAuditEnrollment(dir string, config *auditlog.Config) (AuditEnrollmentPlan, error) {
 	var empty AuditEnrollmentPlan
@@ -129,6 +141,15 @@ func InspectAuditEnrollment(dir string, config *auditlog.Config) (AuditEnrollmen
 	defer db.Close()
 	if e = unpartitionedAdoption(db); e != nil {
 		return empty, e
+	}
+	name, _, _, e := witnessedPartitionScope(db)
+	if e != nil {
+		return empty, e
+	}
+	if name != "" {
+		if _, e = checkPlatformDB(filepath.Join(dir, "management.sqlite"), true, false); e != nil {
+			return empty, e
+		}
 	}
 	var enrolled int
 	if e = db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='audit_trail_identity'").Scan(&enrolled); e != nil {
@@ -185,6 +206,16 @@ func EnrollAudit(dir string, config *auditlog.Config, plan AuditEnrollmentPlan) 
 	if e = unpartitionedAdoption(s.DB); e != nil {
 		return receipt, e
 	}
+	name, uid, apps, e := witnessedPartitionScope(s.DB)
+	if e != nil || name != plan.Partition || uid != plan.PartitionUID || strings.Join(apps, ",") != strings.Join(plan.Applications, ",") {
+		return receipt, errors.New("reviewed partition scope changed; retain original plan and binding")
+	}
+	if name != "" {
+		if _, e = checkPlatformDB(filepath.Join(dir, "management.sqlite"), true, false); e != nil {
+			return receipt, e
+		}
+	}
+
 	client, e := auditlog.NewClient(*config)
 	if e != nil {
 		return receipt, e
@@ -279,6 +310,9 @@ func EnrollAudit(dir string, config *auditlog.Config, plan AuditEnrollmentPlan) 
 	}
 	if e = s.initAuditTrail(config); e != nil {
 		return receipt, fmt.Errorf("enrollment binding retained; resume with original plan and witness: %w", e)
+	}
+	if e = ensureWitnessedPartitionBinding(s); e != nil {
+		return receipt, e
 	}
 	function := "platform:audit-enroll:" + plan.BaselineDigest[:24]
 	var id int64
