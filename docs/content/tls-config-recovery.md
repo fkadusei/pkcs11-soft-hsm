@@ -121,3 +121,8 @@ The [first full CI receipt](assets/tls-config-ci-admission-failure.json) stopped
 
 
 The [local admission regression](assets/tls-config-ci-admission-fix.json) passed in a new private-kubeconfig cluster using the retained EC-provider image. The [full provider receipt](assets/tls-config-provider-regression.json) preserves the existing primitive, negative, native-EC and blocked-admission checks, with namespace cleanup. The default context was preserved and the owned cluster removed. An older local legacy-profile image was first rejected by the current-profile requirement; that requirement was not relaxed. This infrastructure correction leaves FIPS validation **unvalidated** and Level 1 readiness **BLOCKED**.
+
+
+## Isolated TLS renewal and collector rotation
+
+The [renewal qualification guide](tls-credential-renewal.html) exercises a controlled witness leaf/key replacement under unchanged CA/signing trust, finite collector credential activation/expiry/revocation/recovery, failure visibility and verified journal continuity in a private disposable Kubernetes cluster. It leaves working keys, PINs, credentials, profiles and PVCs unchanged. Hot reload, zero downtime, issuer/signing-key rollover, off-device custody and working-lab activation remain separate gates.

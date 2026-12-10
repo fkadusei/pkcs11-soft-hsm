@@ -202,3 +202,8 @@ The first original-configuration CI run passed both recovery profiles but hit an
 ## P1 partitioned witnessed recovery
 
 The [P1 profile](p1-witness-recovery.html) and [seven-group local receipt](assets/p1-witness-recovery-qualification.json) cover two independently witnessed synthetic realms through enrollment, encrypted whole-partition backup/cold recovery, fresh owner-bound admission, independent journal verification, cross-partition denial and recovered-process restart. Representative RSA, EC, AES, HMAC, ML-DSA and ML-KEM profiles retained their keys/attributes and fixture PIN state; persistent lockout survived. Realm/witness/journal/outage failures reject, and original synthetic writers are fenced. Go cases cover interrupted resume, scope/metadata changes, invalid baseline substitution and P2 rejection. Original working source/witness state, default context and keys/PINs were preserved; owned storage/cluster resources were removed. P2, off-device custody, remote acceptance and production promotion remain gated.
+
+
+## Isolated TLS renewal and collector rotation
+
+The [renewal qualification guide](tls-credential-renewal.html) exercises a controlled witness leaf/key replacement under unchanged CA/signing trust, finite collector credential activation/expiry/revocation/recovery, failure visibility and verified journal continuity in a private disposable Kubernetes cluster. It leaves working keys, PINs, credentials, profiles and PVCs unchanged. Hot reload, zero downtime, issuer/signing-key rollover, off-device custody and working-lab activation remain separate gates.

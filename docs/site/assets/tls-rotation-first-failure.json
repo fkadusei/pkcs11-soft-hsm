@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "profile": "tls-renewal-collector-rotation-v1",
+  "verdict": "FAIL",
+  "working_lab_modified": false,
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "started_at": "2026-12-10T00:09:56.014151+00:00",
+  "qualification": {
+    "checks": [
+      "legacy management history is retained before reviewed enrollment",
+      "protected RSA signing through the native gateway verifies independently",
+      "offline enrollment preserves existing keys, token PINs, identities and policy",
+      "continuous external collector verifies bounded prefixes during native signing without application credentials or engine mounts",
+      "collector credential rejection is visible and recovery reloads private access without weakening HSM witness enforcement",
+      "unwritable custody storage raises an alert and collection resumes without discarding the verified prefix",
+      "collector restart catches up and a stopped collector reports stale saved evidence instead of healthy custody",
+      "expired, wrong-name, CA-as-leaf and mismatched-key replacements reject before publication; original synthetic service remains usable",
+      "interruption after Secret publication retains the running old valid leaf and protected signing; no hot-reload assumption",
+      "controlled witness restart serves the renewed independently keyed leaf under unchanged CA and verifies original signing pin, stream and prior checkpoint continuity",
+      "rollback to a still-valid trusted leaf and forward renewal preserve verified journal history; TLS rollback never rolls back witness state",
+      "failed private save and interrupted staged issuance leave old finite auditor access active; pending credentials cannot read management data"
+    ],
+    "collected_at": "2026-12-10T00:10:44.416816+00:00",
+    "context": "kind-hsm-renewal-5061088e07",
+    "failure": "KeyError",
+    "last_verification": {
+      "fresh_witness_head": true,
+      "historical_execution_assurance": "baseline records were not witnessed at original execution time",
+      "legacy_baseline_records": 65,
+      "ownership_assurance": "operator_assessed",
+      "profile": "witnessed-audit-v1",
+      "through_sequence": 1045,
+      "verdict": "PASS"
+    },
+    "namespace": "hsm-audit-a13d82c0",
+    "namespace_cleaned": true,
+    "profile": "witnessed-audit-v1",
+    "slice": "tls-renewal-and-collector-rotation",
+    "trust_boundary": "local rehearsal, shared host/cluster administrator",
+    "verdict": "FAIL",
+    "working_lab_modified": false
+  },
+  "failure": "disposable renewal qualification failed; see bounded receipt",
+  "owned_cluster_cleaned": true,
+  "default_context_preserved": true,
+  "source_base": "e7c65f89e120b3d6dd2d699e8904c2c7f57d9948",
+  "source_inventory": {
+    "tests/qualify_tls_rotation.py": "8daba36a6226ea8d845860a8ad1754c6262e352c85d9cc85e347688e7654ac7c",
+    "tests/qualify_audit.py": "a459234dd5ca3bfd37ff68cca2b5f41e522b0d0e9fced390f77ec6769541421b",
+    "tests/tls_rotation.py": "1102f6a23936c9af2d502d818d4fc526f2b28f9d40b20a6a9573a7aa7b5698c2"
+  },
+  "finished_at": "2026-12-10T00:12:44.446819+00:00"
+}

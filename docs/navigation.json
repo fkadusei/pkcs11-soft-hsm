@@ -145,6 +145,10 @@
         "Original TLS & service recovery"
       ],
       [
+        "tls-credential-renewal",
+        "TLS renewal & collector rotation"
+      ],
+      [
         "operations",
         "Monitoring & upgrades"
       ],

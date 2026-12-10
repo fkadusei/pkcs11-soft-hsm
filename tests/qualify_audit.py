@@ -5,12 +5,15 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--retention',action='store_true');p.add_argument('--scanner',action='store_true');p.add_argument('--supervision',action='store_true');p.add_argument('--operations',action='store_true');p.add_argument('--launch-agent',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--adoption-recovery',action='store_true');p.add_argument('--retention',action='store_true');p.add_argument('--tls-rotation',action='store_true');p.add_argument('--scanner',action='store_true');p.add_argument('--supervision',action='store_true');p.add_argument('--operations',action='store_true');p.add_argument('--launch-agent',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'outputs/audit-qualification.json');a=p.parse_args()
  if a.operations:a.supervision=True
  if a.launch_agent and (not a.operations or sys.platform!='darwin'):p.error('--launch-agent requires --operations on macOS')
+ if a.tls_rotation:a.retention=True
  if a.retention:a.adoption_recovery=True
+ def interrupted(*_):raise RuntimeError('owned qualification interrupted; cleanup requested')
+ signal.signal(signal.SIGTERM,interrupted)
  namespace='hsm-audit-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];owned=False;forwards=[];native_clients=[];checks=[];retainers=[];retention_state={};supervision_env=None;supervision_cleanup=False
- receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'operational-acceptance' if a.operations else 'startup-supervision' if a.supervision else 'secure-scanner' if a.scanner else 'continuous-retention' if a.retention else 'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
+ receipt={'profile':'witnessed-audit-v1','verdict':'FAIL','trust_boundary':'local rehearsal, shared host/cluster administrator','namespace':namespace,'context':a.context,'collected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'checks':checks,'working_lab_modified':False,'slice':'tls-renewal-and-collector-rotation' if a.tls_rotation else 'operational-acceptance' if a.operations else 'startup-supervision' if a.supervision else 'secure-scanner' if a.scanner else 'continuous-retention' if a.retention else 'enrollment-and-platform-recovery' if a.adoption_recovery else 'fresh-store'}
  def kube(*arguments,body=None,check=True,timeout=180):
   result=subprocess.run(base+list(arguments),input=body,capture_output=True,timeout=timeout)
   if check and result.returncode:raise RuntimeError('Kubernetes '+arguments[0]+' failed; sensitive output suppressed')
@@ -26,6 +29,11 @@ def main():
    identity=directory/'identity';stream=(identity/'stream.id').read_text().strip();pin=(identity/'public.key').read_text().strip()
    tlskey=directory/'tls.key';cert=directory/'tls.crt'
    subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(tlskey),'-out',str(cert),'-days','2','-subj','/CN=witness','-addext','subjectAltName=DNS:witness,IP:127.0.0.1'],check=True,capture_output=True);tlskey.chmod(0o600)
+   renewal_material=None
+   serving_cert=cert
+   if a.tls_rotation:
+    import tls_rotation
+    renewal_material=tls_rotation.certificates(directory);serving_cert,tlskey=renewal_material['old']
    if a.scanner:
     subprocess.run(['go','build','-trimpath','-o',str(directory/'hsm-probe'),'.'],cwd=ROOT/'clients/hsm-probe',check=True,capture_output=True)
     def openssl(*args):subprocess.run(['openssl',*args],check=True,capture_output=True)
@@ -36,8 +44,9 @@ def main():
      openssl('x509','-req','-in',str(directory/(name+'.csr')),'-CA',str(directory/'scanner-ca.pem'),'-CAkey',str(directory/'scanner-ca.key'),'-CAcreateserial','-out',str(directory/(name+'.crt')),'-days','1','-extfile',str(extension));(directory/(name+'.key')).chmod(0o600)
     leaf('scanner-server',True);leaf('scanner-client');leaf('scanner-next')
    create({'apiVersion':'v1','kind':'Namespace','metadata':{'name':namespace,'labels':{'pod-security.kubernetes.io/enforce':'restricted'}}});owned=True
+   create({'apiVersion':'v1','kind':'ServiceAccount','metadata':{'name':'qualification'},'automountServiceAccountToken':False})
    def secret(name,files):create({'apiVersion':'v1','kind':'Secret','metadata':{'name':name},'type':'Opaque','data':{name:base64.b64encode(data).decode() for name,data in files.items()}})
-   secret('witness-identity',{**{name:(identity/name).read_bytes() for name in ('signing.seed','writer.key','reader.key','stream.id','public.key')},'tls.crt':cert.read_bytes(),'tls.key':tlskey.read_bytes()})
+   secret('witness-identity',{**{name:(identity/name).read_bytes() for name in ('signing.seed','writer.key','reader.key','stream.id','public.key')},'tls.crt':serving_cert.read_bytes(),'tls.key':tlskey.read_bytes()})
    config={'url':'https://witness:8443','stream':stream,'public_key':pin,'credential_file':'/run/witness/writer.key','ca_file':'/run/witness/ca.pem','timeout_ms':1000}
    secret('hsm-witness-client',{'config.json':json.dumps(config).encode(),'writer.key':(identity/'writer.key').read_bytes(),'ca.pem':cert.read_bytes()})
    sc={'allowPrivilegeEscalation':False,'readOnlyRootFilesystem':True,'capabilities':{'drop':['ALL']}}
@@ -48,7 +57,7 @@ def main():
     if args:c['args']=args
     return c
    def deploy(name,containers,volumes,init=None):
-    spec={'automountServiceAccountToken':False,'enableServiceLinks':False,'terminationGracePeriodSeconds':10,'securityContext':podsc,'containers':containers,'volumes':volumes}
+    spec={'serviceAccountName':'qualification','automountServiceAccountToken':False,'enableServiceLinks':False,'terminationGracePeriodSeconds':10,'securityContext':podsc,'containers':containers,'volumes':volumes}
     if init:spec['initContainers']=init
     create({'apiVersion':'apps/v1','kind':'Deployment','metadata':{'name':name},'spec':{'replicas':1,'strategy':{'type':'Recreate'},'selector':{'matchLabels':{'app':name}},'template':{'metadata':{'labels':{'app':name}},'spec':spec}}})
    def service(name,port):create({'apiVersion':'v1','kind':'Service','metadata':{'name':name},'spec':{'selector':{'app':name},'ports':[{'port':port,'targetPort':port}]}})
@@ -156,7 +165,7 @@ def main():
     assert api(admin,'GET','tokens')==before_tokens and api(admin,'GET','identities')==before_ids and api(admin,'GET','policy')==before_policy
     assert native_run('use')['verified'];passed('offline enrollment preserves existing keys, token PINs, identities and policy')
    def retention_health(expected=True,failure=None):
-    target=api(auditor,'GET','audit/integrity')['through_sequence'] if expected else 0
+    target=api(admin,'GET','audit/integrity')['through_sequence'] if expected else 0
     for _ in range(100):
      try:
       with opener.open(retention_state['health_url']+'/status',timeout=2) as response:h=json.load(response)
@@ -253,6 +262,10 @@ def main():
     if result.returncode:raise RuntimeError('independent witness verification failed')
     evidence=json.loads(result.stdout);receipt['last_verification']=evidence;assert evidence['verdict']=='PASS' and evidence['fresh_witness_head'];return export
    exported=export_verify('initial')
+   if a.tls_rotation:
+    retention_state.update(process=retainer,start=start_retainer)
+    auditor,retainer=tls_rotation.qualify(directory=directory,material=renewal_material,kube=kube,reconnect=reconnect,observer_path=observer_path,identity=identity,pin=pin,stream=stream,api=api,admin=admin,auditor=auditor,native_run=native_run,retention_state=retention_state,retention_health=retention_health,export_verify=export_verify,receipt=receipt,passed=passed)
+    exported=export_verify('renewal-final')
    if a.adoption_recovery:
     assert receipt['last_verification']['legacy_baseline_records']>0;passed('independent verification labels imported historical baseline without retrospective execution assurance')
    passed('independent observer verifies JSONL against a fresh pinned TLS witness checkpoint')
@@ -511,7 +524,7 @@ def main():
    receipt['images']={}
    for name in ('hsm-lab','witness'):
     pod=json.loads(kube('get','pods','-l','app='+name,'-o','json').stdout)['items'][0];receipt['images'][name]=[{'name':c['name'],'image_id':c.get('imageID')} for c in pod['status']['containerStatuses']]
-   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'scripts/lab.py',ROOT/'scripts/operations.py',ROOT/'scripts/health_check.py',ROOT/'scripts/prepare_startup.py',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsmctl/scanner.go',*sorted((ROOT/'internal/control').glob('scanner*.go')),ROOT/'clients/hsm-probe/client.go',ROOT/'clients/hsm-probe/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
+   receipt['source_inventory']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'Dockerfile',ROOT/'cmd/hsm-server/main.go',ROOT/'cmd/hsm-witness/main.go',ROOT/'cmd/hsm-audit/main.go',ROOT/'cmd/hsmctl/audit.go',ROOT/'internal/control/store.go',ROOT/'internal/control/recovery.go',ROOT/'internal/control/audit_adoption.go',ROOT/'internal/control/audit_platform.go',ROOT/'cmd/hsm-server/audit_commands.go',ROOT/'internal/control/platform.go',ROOT/'internal/control/platform_restore.go',ROOT/'internal/control/audit_adoption_test.go',ROOT/'scripts/lab.py',ROOT/'scripts/operations.py',ROOT/'scripts/health_check.py',ROOT/'scripts/prepare_startup.py',ROOT/'cmd/hsmctl/main.go',ROOT/'cmd/hsmctl/scanner.go',*sorted((ROOT/'internal/control').glob('scanner*.go')),ROOT/'clients/hsm-probe/client.go',ROOT/'clients/hsm-probe/main.go',ROOT/'cmd/hsm-retain/main.go',*sorted((ROOT/'internal/auditretention').glob('*.go')),ROOT/'internal/auditlog/page.go',ROOT/'go.mod',ROOT/'go.sum',ROOT/'internal/control/policy.go',ROOT/'internal/control/audit_trail.go',ROOT/'internal/control/audit_http.go',*sorted((ROOT/'internal/auditlog').glob('*.go')),*sorted((ROOT/'internal/auditwitness').glob('*.go')),ROOT/'tests/qualify_audit.py',ROOT/'tests/audit_native.py',ROOT/'tests/tls_rotation.py']};receipt['source_base']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();receipt['working_tree_dirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT));receipt['verdict']='PASS'
   except Exception as error:
    receipt['failure']=str(error) if type(error) is RuntimeError else type(error).__name__
    if a.scanner and owned:
