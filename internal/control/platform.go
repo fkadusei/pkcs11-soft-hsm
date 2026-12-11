@@ -46,23 +46,24 @@ type PlatformAuditSnapshot struct {
 	Head      string `json:"head"`
 }
 type PlatformManifest struct {
-	BackupAuditID int64                  `json:"backup_audit_id,omitempty"`
-	Audit         *PlatformAuditSnapshot `json:"audit,omitempty"`
-	Kind          string                 `json:"kind"`
-	Format        int                    `json:"format"`
-	ID            string                 `json:"id"`
-	Created       string                 `json:"created"`
-	Engine        string                 `json:"engine"`
-	OS            string                 `json:"os"`
-	Architecture  string                 `json:"architecture"`
-	Schema        string                 `json:"schema_sha256"`
-	AuditThrough  int64                  `json:"audit_through"`
-	Partition     string                 `json:"partition,omitempty"`
-	PartitionUID  string                 `json:"partition_uid,omitempty"`
-	Applications  []string               `json:"applications,omitempty"`
-	KeyPolicy     string                 `json:"key_policy,omitempty"`
-	Tokens        []p11.Token            `json:"tokens"`
-	Files         []PlatformFile         `json:"files"`
+	StatefulProfile string                 `json:"stateful_profile,omitempty"`
+	BackupAuditID   int64                  `json:"backup_audit_id,omitempty"`
+	Audit           *PlatformAuditSnapshot `json:"audit,omitempty"`
+	Kind            string                 `json:"kind"`
+	Format          int                    `json:"format"`
+	ID              string                 `json:"id"`
+	Created         string                 `json:"created"`
+	Engine          string                 `json:"engine"`
+	OS              string                 `json:"os"`
+	Architecture    string                 `json:"architecture"`
+	Schema          string                 `json:"schema_sha256"`
+	AuditThrough    int64                  `json:"audit_through"`
+	Partition       string                 `json:"partition,omitempty"`
+	PartitionUID    string                 `json:"partition_uid,omitempty"`
+	Applications    []string               `json:"applications,omitempty"`
+	KeyPolicy       string                 `json:"key_policy,omitempty"`
+	Tokens          []p11.Token            `json:"tokens"`
+	Files           []PlatformFile         `json:"files"`
 }
 type PlatformRestoreOptions struct {
 	Archive              string
@@ -76,6 +77,7 @@ type PlatformRestoreOptions struct {
 	ExpectedPartitionUID string
 }
 type PlatformReceipt struct {
+	StatefulProfile        string             `json:"stateful_profile,omitempty"`
 	AuditStream            string             `json:"audit_stream,omitempty"`
 	AuditRestoredThrough   int64              `json:"audit_restored_through,omitempty"`
 	ArchiveID              string             `json:"archive_id"`
@@ -493,6 +495,13 @@ func backupPlatformWithAudit(dir, recipient, output string, validate platformVal
 		}
 	}
 	manifest.KeyPolicy = p2ModeFromDB(s.DB)
+	_ = s.DB.QueryRow("SELECT value FROM settings WHERE name='stateful_profile'").Scan(&manifest.StatefulProfile)
+	if e = s.verifyStatefulBinding(manifest.StatefulProfile); e != nil {
+		return manifest, e
+	}
+	if manifest.StatefulProfile != "" && s.auditClient == nil {
+		return manifest, errors.New("stateful backups require their original witness")
+	}
 	if manifest.KeyPolicy != "" && manifest.KeyPolicy != keyPolicyMode {
 		return manifest, errors.New("incompatible key policy")
 	}

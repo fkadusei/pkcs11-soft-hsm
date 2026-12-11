@@ -34,6 +34,9 @@ type auditRecoveryPlan struct {
 }
 
 func verifySnapshotAudit(s *Store, m PlatformManifest, config *auditlog.Config) (*auditlog.Client, error) {
+	if e := s.verifyStatefulBinding(m.StatefulProfile); e != nil {
+		return nil, e
+	}
 	if m.Format != 2 || m.Audit == nil || config == nil || m.Audit.Stream != config.Stream || m.Audit.PublicKey != config.PublicKey || m.KeyPolicy != "" {
 		return nil, errors.New("matching original witness configuration and supported witnessed snapshot required")
 	}
@@ -525,7 +528,7 @@ func resumeWitnessedPlatform(target, credentialOutput string, config *auditlog.C
 	if e = s.flushAuditTrailLocked(); e != nil {
 		return receipt, e
 	}
-	receipt = PlatformReceipt{ArchiveID: plan.Manifest.ID, ArchiveSHA256: plan.ArchiveSHA256, RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: target, Administrator: meta, SnapshotAuditThrough: plan.Manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true, AuditStream: config.Stream, AuditRestoredThrough: plan.JournalHead.Sequence, Partition: plan.Manifest.Partition, PartitionUID: plan.Manifest.PartitionUID, Applications: plan.Manifest.Applications, KeyPolicy: plan.Manifest.KeyPolicy}
+	receipt = PlatformReceipt{StatefulProfile: plan.Manifest.StatefulProfile, ArchiveID: plan.Manifest.ID, ArchiveSHA256: plan.ArchiveSHA256, RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: target, Administrator: meta, SnapshotAuditThrough: plan.Manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true, AuditStream: config.Stream, AuditRestoredThrough: plan.JournalHead.Sequence, Partition: plan.Manifest.Partition, PartitionUID: plan.Manifest.PartitionUID, Applications: plan.Manifest.Applications, KeyPolicy: plan.Manifest.KeyPolicy}
 	raw, e := json.MarshalIndent(receipt, "", "  ")
 	if e != nil {
 		return receipt, e

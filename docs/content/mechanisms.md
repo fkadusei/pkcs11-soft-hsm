@@ -22,6 +22,7 @@ The response reflects the engine, gateway allowlist, and transport. The project 
 | AES-GCM | AES-128/256; unique 96-bit nonce, authenticated context, 128-bit tag in the examples |
 | AES wrapping | RFC 3394 / RFC 5649 with the default wrapping IV |
 | Digest and HMAC | SHA-256 or SHA-384 |
+| Stateful LMS/HSS and XMSS | Opt-in witnessed profile; fixed parameters and strict index authority; see [stateful signing](stateful-signatures.html) |
 | ML-DSA | 44/65/87; pure signatures, empty additional context |
 | ML-KEM | 512/768/1024; 3.2 encapsulation/decapsulation into protected 32-byte generic-secret objects |
 

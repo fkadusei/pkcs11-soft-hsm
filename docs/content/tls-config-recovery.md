@@ -126,3 +126,8 @@ The [local admission regression](assets/tls-config-ci-admission-fix.json) passed
 ## Isolated TLS renewal and collector rotation
 
 The [renewal qualification guide](tls-credential-renewal.html) exercises a controlled witness leaf/key replacement under unchanged CA/signing trust, finite collector credential activation/expiry/revocation/recovery, failure visibility and verified journal continuity in a private disposable Kubernetes cluster. It leaves working keys, PINs, credentials, profiles and PVCs unchanged. Hot reload, zero downtime, issuer/signing-key rollover, off-device custody and working-lab activation remain separate gates.
+
+
+## Persistent recovered-authority fence
+
+New witness recoveries add `observer-only-recovery.flag` beside the exact validated six state files. Keep it when relocating recovered state. `serve` enforces read-only operation even if `--observer-only` is omitted; malformed fences reject startup. The original encrypted payload and its manifest remain unchanged. The flag is derived recovery metadata, not a seventh private archive member. The [stateful signing guide](stateful-signatures.html#authority-loss-and-coordinated-rollback) explains why a matching old source/authority pair cannot safely establish signing-index freshness. Do not remove this fence to admit an old key.

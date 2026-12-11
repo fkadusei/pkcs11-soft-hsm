@@ -121,6 +121,15 @@ func readKeys(p *pkcs11.Ctx, h pkcs11.SessionHandle, objects []pkcs11.ObjectHand
 			}
 			k.Type = Number(typ[0].Value)
 			k.Algorithm = KeyTypeName(k.Type)
+			if k.Type == 0x46 || k.Type == 0x47 {
+				k.ParameterSet = StatefulParameter(k.Algorithm)
+				remaining, e := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(0xc8534d02, nil)})
+				if e != nil {
+					return nil, e
+				}
+				count := uint64(Number(remaining[0].Value))
+				k.RemainingSignatures = &count
+			}
 			if k.Type == 0x49 || k.Type == 0x4a {
 				params, pe := p.GetAttributeValue(h, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(0x61d, nil)})
 				if pe != nil {

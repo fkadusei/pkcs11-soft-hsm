@@ -106,3 +106,8 @@ The [retained working-backup receipt](assets/witness-recovery-working.json) also
 
 
 A final-review regression also reproduced an oversized-but-whitespace-valid identity being accepted by recovery even though the running reader would reject it. Recovery now enforces that same 8 KiB file bound, with a synthetic rejection test; no working identity values were changed.
+
+
+## Persistent recovered-authority fence
+
+New witness recoveries add `observer-only-recovery.flag` beside the exact validated six state files. Keep it when relocating recovered state. `serve` enforces read-only operation even if `--observer-only` is omitted; malformed fences reject startup. The original encrypted payload and its manifest remain unchanged. The flag is derived recovery metadata, not a seventh private archive member. The [stateful signing guide](stateful-signatures.html#authority-loss-and-coordinated-rollback) explains why a matching old source/authority pair cannot safely establish signing-index freshness. Do not remove this fence to admit an old key.

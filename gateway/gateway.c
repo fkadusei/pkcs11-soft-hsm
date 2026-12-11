@@ -16,6 +16,7 @@ static CK_FUNCTION_LIST_PTR backend;
 static CK_FUNCTION_LIST_3_2_PTR backend32;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static void *engine;
+static void (*stateful_grant)(const char *);
 static int initialized;
 typedef struct Operation { CK_SESSION_HANDLE session; CK_MECHANISM_TYPE mechanism[5]; char sign_ref[257]; char sign_epoch[65]; struct Operation *next; } Operation;
 static Operation *operations;
@@ -59,6 +60,9 @@ static int load_engine(void) {
   if (!path || !*path) return 0;
   engine = dlopen(path, RTLD_NOW | RTLD_LOCAL);
   if (!engine) return 0;
+  stateful_grant = (void (*)(const char *))dlsym(engine,"HSM_StatefulGrant");
+  const char *stateful=getenv("HSM_STATEFUL");
+  if(stateful&&*stateful&&!stateful_grant){dlclose(engine);engine=NULL;return 0;}
   CK_C_GetFunctionList get = (CK_C_GetFunctionList)dlsym(engine, "C_GetFunctionList");
   if (!get || get(&backend) != CKR_OK) { backend = NULL; return 0; }
   CK_C_GetInterface get_interface = (CK_C_GetInterface)dlsym(engine, "C_GetInterface");
@@ -167,6 +171,8 @@ static CK_RV begin_call(const char *fn, CK_SLOT_ID slot, CK_SESSION_HANDLE sessi
   cJSON *rv = reply ? cJSON_GetObjectItem(reply, "rv") : NULL;
   CK_RV result = cJSON_IsNumber(rv) ? (CK_RV)rv->valuedouble : CKR_DEVICE_ERROR;
   if (result == CKR_OK) {
+    cJSON *grant=cJSON_GetObjectItemCaseSensitive(reply,"stateful_lease");
+    if(stateful_grant)stateful_grant(cJSON_IsString(grant)?grant->valuestring:NULL);
     cJSON *epoch=cJSON_GetObjectItem(reply,"key_epoch");if(cJSON_IsString(epoch)&&strlen(epoch->valuestring)==64)strcpy(lease->key_epoch,epoch->valuestring);
     lease->extractable = cJSON_IsTrue(cJSON_GetObjectItem(reply, "allow_extractable"));
     lease->imports = cJSON_IsTrue(cJSON_GetObjectItem(reply, "allow_import"));
@@ -181,6 +187,7 @@ static CK_RV begin_call(const char *fn, CK_SLOT_ID slot, CK_SESSION_HANDLE sessi
 }
 
 static CK_RV finish_call(Lease *lease, CK_RV result, unsigned long extra, int executed) {
+  if(stateful_grant)stateful_grant(NULL);
   if (lease->fd < 0) return CKR_DEVICE_ERROR;
   cJSON *msg = cJSON_CreateObject();
   cJSON_AddNumberToObject(msg, "rv", result);

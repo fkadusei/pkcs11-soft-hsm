@@ -65,7 +65,7 @@ def ref(name):return {'$ref':'#/components/schemas/'+name}
 string={'type':'string'};integer={'type':'integer','minimum':0};boolean={'type':'boolean'}
 mechanism={name:(integer if name=='id' else string) for name in ('id','hex','name','pkcs11','family','profile')}
 capability={**mechanism,'engine_min_key_size':integer,'engine_max_key_size':integer,'operations':arr(string)}
-key={'id':string,'label':string,'class':string,'type':integer,'algorithm':string,'bits':integer,'curve':string,'parameter_set':string,'sensitive':boolean,'extractable':boolean,'token':boolean}
+key={'remaining_signatures':integer,'id':string,'label':string,'class':string,'type':integer,'algorithm':string,'bits':integer,'curve':string,'parameter_set':string,'sensitive':boolean,'extractable':boolean,'token':boolean}
 key_count={name:(integer if name in ('type','bits','objects') else string) for name in ('token','type','algorithm','class','bits','curve','parameter_set','objects')}
 usage={**mechanism,**{name:(string if name in ('token','function','last_successful_call') else integer) for name in ('token','function','confirmed_executions','legacy_inferred_executions','historical_unclassified_calls','buffer_queries','denied_calls','failed_calls','unresolved_calls','last_successful_call')}}
 spec['components']['schemas']={

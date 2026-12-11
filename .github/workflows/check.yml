@@ -49,6 +49,8 @@ jobs:
         run: python3 tests/qualify_p1_witness_recovery.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
       - name: Qualify isolated witness TLS renewal and collector credential rotation
         run: python3 tests/qualify_tls_rotation.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
+      - name: Qualify stateful LMS/XMSS signing and strict recovery
+        run: python3 tests/qualify_stateful.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
       - run: docker build -f Dockerfile.fips-readiness -t hsm-lab/fips-readiness:local .
       - run: kind create cluster --name hsm-ci
         id: create_ci_cluster

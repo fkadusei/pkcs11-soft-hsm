@@ -49,3 +49,8 @@ See [PQC evidence](pqc-verification.html) for the executed tests and remaining q
 ## Probe PQC availability and use
 
 `make probe` decodes ML-KEM/ML-DSA names even when bundled OpenSC displays hexadecimal identifiers. The console probe also shows existing key parameter sets. Audit mechanism IDs alone cannot identify those sets. See [Algorithm probe](probe.html) for exact evidence boundaries.
+
+
+## Stateful signature profile
+
+The [LMS/XMSS guide](stateful-signatures.html) describes the opt-in unpartitioned witnessed profile, private native index reservations, finite budgets, protected token keys and strict complete-journal recovery against the surviving current original authority. Default local-audit stores remain unchanged. Restoring an old source together with an old authority is not permission to reuse one-time signing state; authority loss blocks old-key admission and requires replacement. P1/P2 combinations, additional parameter sets and writable witness resurrection remain unqualified.

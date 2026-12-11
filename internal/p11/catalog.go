@@ -13,6 +13,10 @@ type MechanismDescription struct {
 }
 
 var mechanismCatalog = map[uint64][4]string{
+	0x4032: {"LMS key-pair generation (HSS level 1)", "CKM_HSS_KEY_PAIR_GEN", "LMS", "Opt-in witnessed profile; SHA256-M32-H5-W8; 32 signatures"},
+	0x4033: {"LMS signatures (HSS level 1)", "CKM_HSS", "LMS", "Single-part; witnessed index reservation before signing"},
+	0x4034: {"XMSS key-pair generation", "CKM_XMSS_KEY_PAIR_GEN", "XMSS", "Opt-in witnessed profile; XMSS-SHA2_10_256; 1024 signatures"},
+	0x4036: {"XMSS signatures", "CKM_XMSS", "XMSS", "Single-part; witnessed index reservation before signing"},
 	0:      {"RSA key-pair generation", "CKM_RSA_PKCS_KEY_PAIR_GEN", "RSA", "Generated keys: 2048/3072/4096 bits"},
 	1:      {"RSA PKCS#1 v1.5", "CKM_RSA_PKCS", "RSA", "Raw signatures require DigestInfo; key attributes restrict use"},
 	9:      {"RSA OAEP", "CKM_RSA_PKCS_OAEP", "RSA", "SHA-1/MGF1-SHA1, empty label"},
@@ -49,7 +53,7 @@ func DescribeMechanism(id uint64) MechanismDescription {
 	return MechanismDescription{id, hex, "Unknown mechanism (" + hex + ")", "", "Unknown", "Unqualified; no catalog entry"}
 }
 func KeyTypeName(id uint) string {
-	if name, ok := map[uint]string{0: "RSA", 1: "DSA", 2: "DH", 3: "EC", 4: "X9.42 DH", 0x10: "Generic secret", 0x1f: "AES", 0x2b: "SHA-256 HMAC", 0x2c: "SHA-384 HMAC", 0x49: "ML-KEM", 0x4a: "ML-DSA"}[id]; ok {
+	if name, ok := map[uint]string{0: "RSA", 1: "DSA", 2: "DH", 3: "EC", 4: "X9.42 DH", 0x10: "Generic secret", 0x1f: "AES", 0x2b: "SHA-256 HMAC", 0x2c: "SHA-384 HMAC", 0x46: "LMS", 0x47: "XMSS", 0x49: "ML-KEM", 0x4a: "ML-DSA"}[id]; ok {
 		return name
 	}
 	return fmt.Sprintf("Unknown key type (0x%08X)", id)

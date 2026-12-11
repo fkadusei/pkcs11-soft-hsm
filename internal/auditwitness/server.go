@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"example.com/soft-hsm/internal/auditlog"
+	"example.com/soft-hsm/internal/privatefile"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -24,9 +25,21 @@ type Server struct {
 	key            ed25519.PrivateKey
 	writer, reader string
 	mu             sync.Mutex
+	recovered      bool
 }
 
+const RecoveryFence = "observer-only-recovery.flag"
+const recoveryFenceContents = "hsm-witness-observer-only-recovery-v1\n"
+
 func Open(directory, stream string, key ed25519.PrivateKey, writer, reader string) (*Server, error) {
+	recovered := false
+	if _, e := os.Lstat(filepath.Join(directory, RecoveryFence)); !os.IsNotExist(e) {
+		value, e := privatefile.Read(filepath.Join(directory, RecoveryFence))
+		if e != nil || string(value) != recoveryFenceContents {
+			return nil, errors.New("invalid witness recovery fence")
+		}
+		recovered = true
+	}
 	if !auditlog.ValidStream(stream) || len(key) != ed25519.PrivateKeySize || !auditlog.ValidDigest(writer) || !auditlog.ValidDigest(reader) || writer == reader {
 		return nil, errors.New("invalid witness identity configuration")
 	}
@@ -86,7 +99,7 @@ func Open(directory, stream string, key ed25519.PrivateKey, writer, reader strin
 		return nil, e
 	}
 	ok = true
-	return &Server{DB: db, stream: stream, key: key, writer: auditlog.Digest([]byte(writer)), reader: auditlog.Digest([]byte(reader))}, nil
+	return &Server{DB: db, stream: stream, key: key, writer: auditlog.Digest([]byte(writer)), reader: auditlog.Digest([]byte(reader)), recovered: recovered}, nil
 }
 func (s *Server) authorized(r *http.Request, write bool) bool {
 	supplied := auditlog.Digest([]byte(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")))
@@ -115,7 +128,7 @@ func (s *Server) signed(sequence int64, head, nonce string) auditlog.Checkpoint 
 	return c
 }
 func (s *Server) Handler() http.Handler {
-	return s.handler(false)
+	return s.handler(s.recovered)
 }
 
 // ObserverOnlyHandler cannot append, even with the original writer credential.

@@ -555,7 +555,7 @@ func (s *Server) Handler() http.Handler {
 		for _, sessions := range s.Store.sessions {
 			n += len(sessions)
 		}
-		respond(w, 200, map[string]any{"audit_profile": s.Store.AuditProfile(), "crypto_profile": "legacy", "fips_validation": "unvalidated", "crypto_extensions": []string{"provider-ec-v1"}, "backend_extensions": []string{"file-object-ref-v1"}, "key_policy": s.Store.keyPolicy, "engine": EngineVersion, "pkcs11": "2.40 subset + 3.2 KEM subset", "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
+		respond(w, 200, map[string]any{"audit_profile": s.Store.AuditProfile(), "crypto_profile": "legacy", "fips_validation": "unvalidated", "crypto_extensions": s.Store.cryptoExtensions(), "backend_extensions": []string{"file-object-ref-v1"}, "key_policy": s.Store.keyPolicy, "engine": EngineVersion, "pkcs11": s.Store.interfaceCoverage(), "gateway_ready": ready, "active_calls": s.Store.active, "sessions": n, "maintenance": s.Store.quiesced, "faults": s.Store.Faults, "policy": s.Store.Policy})
 	})
 	s.route(mux, "GET /api/v1/tokens", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		s.worker(w, p11.Request{Action: "tokens"}, false, p)
@@ -917,8 +917,8 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) backupRoutes(mux *http.ServeMux) {
 	s.route(mux, "POST /api/v1/backups", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
-		if s.Store.keyPolicy {
-			bad(w, 403, "P2 requires a complete offline platform archive; token-only backup is disabled")
+		if s.Store.keyPolicy || s.Store.stateful {
+			bad(w, 403, "key-policy/stateful profiles require a complete witnessed platform archive; token-only backup is disabled")
 			return
 		}
 		var b struct {
@@ -952,8 +952,8 @@ func (s *Server) backupRoutes(mux *http.ServeMux) {
 		respond(w, 200, map[string]string{"archive": base64.StdEncoding.EncodeToString(encrypted), "format": "age", "engine": EngineVersion})
 	})
 	s.route(mux, "POST /api/v1/restores", "security", func(w http.ResponseWriter, r *http.Request, p Principal) {
-		if s.Store.keyPolicy {
-			bad(w, 403, "P2 requires full cold recovery; token-only activation is disabled")
+		if s.Store.keyPolicy || s.Store.stateful {
+			bad(w, 403, "key-policy/stateful profiles require full cold recovery; token-only activation is disabled")
 			return
 		}
 		var b struct {

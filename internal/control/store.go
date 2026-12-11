@@ -37,21 +37,23 @@ type Principal struct {
 }
 type Event = auditlog.Event
 type Store struct {
-	auditMu      sync.Mutex
-	auditClient  *auditlog.Client
-	DB           *sql.DB
-	Dir          string
-	mu           sync.Mutex
-	loginMu      sync.Mutex
-	Policy       Policy
-	Faults       Faults
-	active       int
-	pendingOpen  int
-	quiesced     bool
-	sessions     map[int]map[uint64]string
-	sessionBirth map[int]uint64
-	partition    *PartitionRuntime
-	keyPolicy    bool
+	auditMu        sync.Mutex
+	auditClient    *auditlog.Client
+	DB             *sql.DB
+	Dir            string
+	mu             sync.Mutex
+	loginMu        sync.Mutex
+	Policy         Policy
+	Faults         Faults
+	active         int
+	pendingOpen    int
+	quiesced       bool
+	sessions       map[int]map[uint64]string
+	sessionBirth   map[int]uint64
+	partition      *PartitionRuntime
+	keyPolicy      bool
+	stateful       bool
+	statefulGrants map[string]Call
 }
 
 func DefaultPolicy() Policy {
@@ -280,6 +282,11 @@ func ValidatePolicy(p Policy) error {
 	}
 	allowed := map[uint64]bool{}
 	for _, m := range DefaultPolicy().Mechanisms {
+		allowed[m] = true
+	}
+	// Known opt-in mechanisms are valid policy entries without being enabled
+	// by default. Availability still requires the witnessed backend profile.
+	for _, m := range []uint64{0x4032, 0x4033, 0x4034, 0x4036} {
 		allowed[m] = true
 	}
 	seen := map[uint64]bool{}

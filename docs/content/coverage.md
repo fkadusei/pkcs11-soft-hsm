@@ -69,3 +69,8 @@ The [FIPS readiness assessment](fips-readiness.html) records an initial FIPS 140
 ## Witnessed audit profile
 
 The opt-in [P3 profile](witnessed-audit.html) provides sequenced journal records, separately retained signed checkpoints, observer authorization and an independent verifier. Ten local Kubernetes groups passed, including native signing, witness outages/cleanup, restart and offline credential recovery. Go tests cover journal tampering and stale snapshot rejection. Local witness ownership is simulated. The default lab retains local audit mode. The [unpartitioned enrollment/recovery suite](audit-adoption.html) passed fourteen local groups. The [continuous collector](audit-retention.html) provides a separate bounded asynchronous-custody slice and qualification register. Combined P1/P2 adoption, synchronous/zero-loss custody, independent remote acceptance and intended-environment promotion remain open.
+
+
+## Opt-in stateful signatures
+
+[LMS/HSS level 1 and XMSS-SHA2_10_256](stateful-signatures.html) add token-only single-part signing with witnessed index reservation, finite budgets, immutable non-extractable keys and complete-journal cold recovery. These require the explicit unpartitioned witnessed profile and compatible new images; the preserved working local-audit deployment does not expose them. Multilevel HSS, XMSS-MT, private import/export, session keys, P1/P2 combinations and writable authority resurrection are unsupported. Named receipts and CI define promotion to tested coverage.

@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 NAMES=('public.key','reader.key','signing.seed','stream.id','witness.sqlite','writer.key')
 ZERO='0'*64
+RECOVERED_NAMES=NAMES+('observer-only-recovery.flag',)
 
 class QualificationError(Exception):pass
 
@@ -80,7 +81,7 @@ def synthetic_inputs(d,witness,audit,age,keygen):
 LOAD="""import io,os,sys,tarfile
 from pathlib import Path
 os.umask(0o077);root=Path('/state');identity=root/'identity';identity.mkdir(mode=0o700)
-allowed=set(('public.key','reader.key','signing.seed','stream.id','witness.sqlite','writer.key','tls.crt','tls.key','hsm-audit'));seen=set()
+allowed=set(('public.key','reader.key','signing.seed','stream.id','witness.sqlite','writer.key','tls.crt','tls.key','hsm-audit','observer-only-recovery.flag'));seen=set()
 with tarfile.open(fileobj=sys.stdin.buffer,mode='r|') as tar:
  for h in tar:
   assert h.name in allowed and h.name not in seen and h.isfile() and not h.issym() and not h.islnk() and 0<=h.size<=16777216
@@ -191,7 +192,7 @@ def main():
     c={'name':name,'image':image,'imagePullPolicy':'Never','command':command,'args':args,'securityContext':sc,'resources':{'requests':{'cpu':'25m','memory':'32Mi'},'limits':{'cpu':'500m','memory':'256Mi'}}}
     if mount:c['volumeMounts']=[{'name':'state','mountPath':'/state'}]
     return c
-   witness_command='while [ ! -f /state/start ]; do sleep 1; done; exec hsm-witness serve --directory /state/identity --listen 127.0.0.1:8443 --tls-cert /state/tls.crt --tls-key /state/tls.key --observer-only'
+   witness_command='while [ ! -f /state/start ]; do sleep 1; done; exec hsm-witness serve --directory /state/identity --listen 127.0.0.1:8443 --tls-cert /state/tls.crt --tls-key /state/tls.key'
    pod={'apiVersion':'v1','kind':'Pod','metadata':{'name':'recovered','labels':{'role':'recovery'}},'spec':{'automountServiceAccountToken':False,'enableServiceLinks':False,'terminationGracePeriodSeconds':5,'securityContext':podsc,'containers':[container('witness',a.witness_image,['sh','-c'],[witness_command],True),container('inspector',a.client_image,['sleep'],['infinity'],True)],'volumes':[{'name':'state','persistentVolumeClaim':{'claimName':'restored-witness'}}]}}
    create(pod)
    canary='import socketserver\nclass S(socketserver.BaseRequestHandler):\n def handle(self): self.request.sendall(b"fixture")\nsocketserver.TCPServer(("0.0.0.0",9000),S).serve_forever()'
@@ -214,13 +215,13 @@ def main():
     run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',d/'tls.key','-out',d/'tls.crt','-days','2','-subj','/CN=isolated-recovery-fixture','-addext','subjectAltName=IP:127.0.0.1']);(d/'tls.key').chmod(0o600)
    bundle=io.BytesIO()
    with tarfile.open(fileobj=bundle,mode='w') as tar:
-    for n,path in [(n,d/'restored'/n) for n in NAMES]+[('tls.crt',d/'tls.crt'),('tls.key',d/'tls.key'),('hsm-audit',d/'audit-linux')]:
+    for n,path in [(n,d/'restored'/n) for n in RECOVERED_NAMES]+[('tls.crt',d/'tls.crt'),('tls.key',d/'tls.key'),('hsm-audit',d/'audit-linux')]:
      b=path.read_bytes();h=tarfile.TarInfo(n);h.size=len(b);h.mode=0o600;tar.addfile(h,io.BytesIO(b))
     if configuration:
      extras={**configuration.relocated(configuration_target),'trust.pem':(configuration_target/'issuer/ca.pem').read_bytes(),'hsm-retain-check':(d/'retain-linux').read_bytes()}
      for n,b in extras.items():
       h=tarfile.TarInfo(n);h.size=len(b);h.mode=0o600;tar.addfile(h,io.BytesIO(b))
-   k('exec','-i','recovered','-c','inspector','--','python3','-c',configuration.loader_script(NAMES) if configuration else LOAD,body=bundle.getvalue())
+   k('exec','-i','recovered','-c','inspector','--','python3','-c',configuration.loader_script(RECOVERED_NAMES) if configuration else LOAD,body=bundle.getvalue())
    cfg={'url':'https://127.0.0.1:8443','stream':state['stream'],'public_key':state['pin'],'credential_file':'/state/identity/reader.key','ca_file':'/state/tls.crt','timeout_ms':1500}
    if configuration:cfg=json.loads(configuration.relocated(configuration_target)['config/observer/config.json'])
    k('exec','-i','recovered','-c','inspector','--','python3','-c',"import sys;from pathlib import Path;p=Path('/state/observer.json');p.write_bytes(sys.stdin.buffer.read());p.chmod(0o600)",body=json.dumps(cfg).encode())

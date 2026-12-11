@@ -195,6 +195,32 @@ func main() {
 		log.Fatal(err)
 	}
 	defer store.DB.Close()
+	var boundStateful string
+	_ = store.DB.QueryRow("SELECT value FROM settings WHERE name='stateful_profile'").Scan(&boundStateful)
+	requestedStateful := os.Getenv("HSM_STATEFUL")
+	var statefulRecords int
+	_ = store.DB.QueryRow("SELECT COUNT(*) FROM audit WHERE actor='stateful-v1'").Scan(&statefulRecords)
+	if statefulRecords > 0 && requestedStateful == "" {
+		log.Fatal("stateful signing history requires its witnessed profile; fallback forbidden")
+	}
+	if boundStateful != "" && boundStateful != requestedStateful {
+		log.Fatal("stateful store requires its original witnessed profile; fallback forbidden")
+	}
+	if requestedStateful != "" {
+		if requestedStateful != control.StatefulMode || auditConfig == nil || os.Getenv("HSM_PARTITION") != "" || os.Getenv("HSM_KEY_POLICY") != "" {
+			log.Fatal("stateful signing requires the unpartitioned witnessed profile")
+		}
+		if err = store.EnableStateful(); err != nil {
+			log.Fatal(err)
+		}
+		path := filepath.Join(filepath.Dir(os.Getenv("HSM_POLICY_SOCKET")), "stateful.sock")
+		_ = os.Setenv("HSM_STATEFUL_SOCKET", path)
+		listener, e := store.ServeStateful(path)
+		if e != nil {
+			log.Fatal(e)
+		}
+		defer listener.Close()
+	}
 	var boundPartition string
 	if e := store.DB.QueryRow("SELECT value FROM settings WHERE name='partition_id'").Scan(&boundPartition); e == nil && boundPartition != os.Getenv("HSM_PARTITION") {
 		log.Fatal("partition-bound store requires its original HSM_PARTITION; legacy fallback is forbidden")

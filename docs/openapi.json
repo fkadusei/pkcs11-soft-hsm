@@ -114,6 +114,10 @@
       "ProbeKey": {
         "type": "object",
         "properties": {
+          "remaining_signatures": {
+            "type": "integer",
+            "minimum": 0
+          },
           "id": {
             "type": "string"
           },

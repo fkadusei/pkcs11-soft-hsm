@@ -8,6 +8,8 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -136,6 +138,44 @@ func TestRecoverWitnessExactBoundaryAndNoOverwrite(t *testing.T) {
 	}
 	if _, e = Recover(o); e == nil {
 		t.Fatal("overwrote existing target")
+	}
+}
+
+func TestRecoveredWitnessCannotWriteWithoutObserverOnlyCLIFlag(t *testing.T) {
+	f := fixture(t)
+	o := f.archive(t, nil)
+	if _, e := Recover(o); e != nil {
+		t.Fatal(e)
+	}
+	seed, e := hex.DecodeString(strings.TrimSpace(string(f.files["signing.seed"])))
+	if e != nil {
+		t.Fatal(e)
+	}
+	key := ed25519.NewKeyFromSeed(seed)
+	s, e := Open(o.Target, f.manifest.Stream, key, strings.TrimSpace(string(f.files["writer.key"])), strings.TrimSpace(string(f.files["reader.key"])))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.DB.Close()
+	link := auditlog.Link{Stream: f.manifest.Stream, Sequence: 2, Previous: f.checkpoint.Head, Head: auditlog.Digest([]byte("must not be admitted"))}
+	raw, _ := json.Marshal(link)
+	request := httptest.NewRequest("POST", "/v1/commit", bytes.NewReader(raw))
+	request.Header.Set("Authorization", "Bearer "+strings.TrimSpace(string(f.files["writer.key"])))
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, request)
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Fatal("recovered authority admitted a commit without --observer-only")
+	}
+	sequence, _, e := s.head()
+	if e != nil || sequence != 1 {
+		t.Fatal("recovered history advanced")
+	}
+	if e = os.WriteFile(filepath.Join(o.Target, RecoveryFence), []byte("invalid marker"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if bad, e := Open(o.Target, f.manifest.Stream, key, strings.TrimSpace(string(f.files["writer.key"])), strings.TrimSpace(string(f.files["reader.key"]))); e == nil {
+		bad.DB.Close()
+		t.Fatal("invalid fence admitted")
 	}
 }
 func TestRecoverRejectsCiphertextIdentityAndAnchorChanges(t *testing.T) {

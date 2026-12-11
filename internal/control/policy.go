@@ -37,6 +37,7 @@ type Call struct {
 	ProvisionNonce      string `json:"provision_nonce"`
 }
 type Reply struct {
+	StatefulLease    string   `json:"stateful_lease,omitempty"`
 	KeyEpoch         string   `json:"key_epoch,omitempty"`
 	RV               uint64   `json:"rv"`
 	AllowExtractable bool     `json:"allow_extractable"`
@@ -122,6 +123,17 @@ func (s *Store) decide(c Call) (uint64, string) {
 			return pkcs11.CKR_PIN_LOCKED, "persistent PIN lockout"
 		}
 	}
+	if s.stateful && c.Function == "C_InitToken" {
+		keys, e := s.readStatefulKeys()
+		if e != nil {
+			return pkcs11.CKR_DEVICE_ERROR, "stateful metadata unavailable"
+		}
+		for _, key := range keys {
+			if key.Token == c.Token {
+				return pkcs11.CKR_ACTION_PROHIBITED, "provision a new token instead of reinitializing stateful key storage"
+			}
+		}
+	}
 	if c.Function == "C_OpenSession" && s.Faults.SessionLimit > 0 {
 		n := s.pendingOpen
 		for _, sessions := range s.sessions {
@@ -186,6 +198,16 @@ func (s *Store) policyConnection(conn net.Conn) {
 	}
 	initialKeyEpoch := s.keyEpoch(c)
 	reply := Reply{KeyEpoch: initialKeyEpoch, RV: rv, AllowExtractable: s.Policy.AllowExtractable, AllowImport: s.Policy.AllowImport, Mechanisms: s.p2FunctionMechanisms(c, append([]uint64(nil), s.Policy.Mechanisms...))}
+	if rv == 0 {
+		grant, e := s.statefulGrant(c)
+		if e != nil {
+			rv = pkcs11.CKR_DEVICE_ERROR
+			reply.RV = rv
+			reason = "stateful lease unavailable"
+		} else {
+			reply.StatefulLease = grant
+		}
+	}
 	if c.Function == "C_GetTokenInfo" {
 		var n int
 		if s.DB.QueryRow("SELECT failures FROM lockouts WHERE token=? AND user_type=1", c.Token).Scan(&n) == nil {
@@ -209,6 +231,7 @@ func (s *Store) policyConnection(conn net.Conn) {
 	defer func() {
 		s.mu.Lock()
 		s.active--
+		delete(s.statefulGrants, reply.StatefulLease)
 		if c.Function == "C_OpenSession" {
 			s.pendingOpen--
 		}

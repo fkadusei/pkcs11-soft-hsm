@@ -64,6 +64,10 @@
         "ML-KEM & ML-DSA"
       ],
       [
+        "stateful-signatures",
+        "Stateful LMS & XMSS"
+      ],
+      [
         "integration",
         "Python, Go & Java"
       ],

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stateful LMS &amp; XMSS · HSM Lab</title><meta name="description" content="Use bounded LMS/HSS and XMSS profiles with witnessed, non-reusable signing indices and strict recovery."><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/docs.css"><script src="assets/theme.js"></script><script src="search-index.js" defer></script><script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div><header class="mobile-header"><button id="menu-toggle" aria-label="Open documentation navigation" aria-expanded="false" aria-controls="sidebar">☰</button><a href="index.html">HSM Lab</a></header><div class="shell"><aside id="sidebar"><a class="brand" href="index.html"><span class="mark">H</span><span>HSM Lab<small>Learn the boundary. Practice the work.</small></span></a><div class="search"><label class="sr-only" for="search">Search documentation</label><input id="search" type="search" placeholder="Search docs, commands, errors…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off"><span class="shortcut" aria-hidden="true">/</span><div id="search-results" role="listbox" hidden></div><span id="search-status" class="sr-only" role="status"></span></div><nav aria-label="Documentation"><section class="nav-group"><h2>Start Here</h2><a href="index.html">Start here</a><a href="concepts.html">HSMs, explained</a><a href="quickstart.html">Your first working lab</a><a href="join-existing-lab.html">Join an existing lab</a><a href="onboarding.html">Guided onboarding</a><a href="coverage.html">What this lab can do</a><a href="limits.html">The software boundary</a></section><section class="nav-group"><h2>Developer Guide</h2><a href="developer.html">Developer learning path</a><a href="sessions.html">Sessions &amp; authentication</a><a href="credentials.html">Credential lifecycle</a><a href="objects.html">Keys, objects &amp; attributes</a><a href="key-permissions.html">P2 per-key signing access</a><a href="mechanisms.html">Cryptographic mechanisms</a><a href="pqc.html">ML-KEM &amp; ML-DSA</a><a href="stateful-signatures.html" aria-current="page">Stateful LMS &amp; XMSS</a><a href="integration.html">Python, Go &amp; Java</a><a href="errors.html">Errors &amp; concurrency</a><a href="external-probe.html">Standalone external probe</a><a href="secure-scanner.html">Secure scanner API</a></section><section class="nav-group"><h2>Operator Guide</h2><a href="operator.html">Operator learning path</a><a href="lifecycle.html">Start, stop &amp; status</a><a href="supervision-preflight.html">Startup supervision &amp; preflight</a><a href="operational-acceptance.html">Operational acceptance &amp; alerts</a><a href="provisioning.html">Tokens, roles &amp; PINs</a><a href="reminders.html">PIN &amp; credential reminders</a><a href="credential-recovery.html">Recover management access</a><a href="policies.html">Policy &amp; key lifecycle</a><a href="pqc-operations.html">Operating PQC keys</a><a href="recovery.html">Backup &amp; restore</a><a href="platform-recovery.html">Complete platform recovery</a><a href="activation-plan.html">Working-lab activation plan</a><a href="offdevice-custody.html">Off-device recovery custody</a><a href="witness-recovery.html">Isolated witness recovery</a><a href="tls-config-recovery.html">Original TLS &amp; service recovery</a><a href="tls-credential-renewal.html">TLS renewal &amp; collector rotation</a><a href="operations.html">Monitoring &amp; upgrades</a><a href="observability.html">Diagnosis &amp; observability</a><a href="witnessed-audit.html">Witnessed audit integrity</a><a href="audit-adoption.html">Audit enrollment &amp; full recovery</a><a href="p1-witness-recovery.html">P1 witnessed recovery</a><a href="audit-retention.html">Continuous audit retention</a><a href="probe.html">Algorithm probe</a><a href="partitions.html">P1 partition prototype</a><a href="partition-membership.html">Partition membership &amp; access</a></section><section class="nav-group"><h2>Labs</h2><a href="lab-signing.html">01 · Your first signature</a><a href="lab-pki.html">02 · Certificate requests</a><a href="lab-encryption.html">03 · Encryption &amp; wrapping</a><a href="lab-recovery.html">04 · Prove recovery</a><a href="lab-failures.html">05 · Failure drills</a><a href="lab-pqc.html">06 · Post-quantum operations</a></section><section class="nav-group"><h2>Reference</h2><a href="architecture.html">Architecture</a><a href="hsm-evolution.html">HSM evolution plan</a><a href="fips-readiness.html">FIPS readiness &amp; target levels</a><a href="fips-ec-provider.html">Native EC provider qualification</a><a href="api.html">API &amp; CLI</a><a href="threat-model.html">Threat model</a><a href="decisions.html">Decisions &amp; tradeoffs</a><a href="migration.html">Moving to hardware</a></section><section class="nav-group"><h2>Evidence</h2><a href="verification.html">What we tested</a><a href="p1-load-qualification.html">P1 load &amp; failure qualification</a><a href="p2-load-qualification.html">P2 load &amp; permission failures</a><a href="credential-verification.html">Credential verification</a><a href="pqc-verification.html">PQC verification</a><a href="roadmap.html">Roadmap &amp; qualification gates</a><a href="sources.html">Sources &amp; versions</a></section></nav><a class="console-link" href="http://localhost:8084/">Open the console ↗</a><p class="sidebar-note">Offline documentation<br>Classical + PQC · software custody</p></aside>
+<main id="main"><div class="topbar"><div class="breadcrumbs"><a href="index.html">Docs</a><span>/</span><span>Developer Guide</span></div><button id="theme-toggle" aria-label="Switch color theme">Theme</button></div><div class="reading-layout"><article><header class="page-head"><span class="eyebrow">Developer Guide</span><h1>Stateful LMS &amp; XMSS</h1><p>Use bounded LMS/HSS and XMSS profiles with witnessed, non-reusable signing indices and strict recovery.</p></header><h2 id="scope-and-availability">Scope and availability<a class="headerlink" href="#scope-and-availability" title="Permanent link">&para;</a></h2>
+<p>This is an <strong>opt-in unpartitioned witnessed profile</strong>, using pinned Botan 3.14.1 for the cryptographic primitives. Default local-audit deployments, including the preserved working lab, do not expose these mechanisms. Enabling an algorithm in policy alone does not activate its backend. P1/P2 combinations, multilevel HSS, XMSS-MT and other parameter sets remain unsupported by this profile.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Qualified parameter contract</th>
+<th>Maximum signatures per key</th>
+<th>PKCS#11 generation / signing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LMS through HSS level 1</td>
+<td>SHA256-M32-H5-W8; LMS type 5, LMOTS type 4</td>
+<td>32</td>
+<td><code>CKM_HSS_KEY_PAIR_GEN</code> / <code>CKM_HSS</code>, <code>0x4032</code> / <code>0x4033</code></td>
+</tr>
+<tr>
+<td>XMSS</td>
+<td>XMSS-SHA2_10_256; parameter-set identifier 1</td>
+<td>1024</td>
+<td><code>CKM_XMSS_KEY_PAIR_GEN</code> / <code>CKM_XMSS</code>, <code>0x4034</code> / <code>0x4036</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The interface supports generated <strong>token</strong> key pairs and single-part <code>C_Sign</code> / <code>C_Verify</code>. Message-signing APIs, multipart signing, session keys, private import, copying, wrapping and private-value export are outside the supported contract. Applications supply the protocol's intended data; the mechanisms add no separate application prehash. Required hashing inside LMS/XMSS remains the library's responsibility. Mechanism discovery reports zero minimum/maximum key-size fields for these parameterized schemes; use the parameter contract above.</p>
+<p>The management API uses algorithm names <code>LMS</code> and <code>XMSS</code>, with <code>parameter_set</code> respectively <code>SHA256-M32-H5-W8</code> and <code>XMSS-SHA2_10_256</code>. Omit <code>bits</code>; <code>extractable: true</code> is rejected. HSS uses <code>CKK_HSS</code> (<code>0x46</code>), XMSS uses <code>CKK_XMSS</code> (<code>0x47</code>). Readable probe names identify this bounded implementation, not every parameter set in a standard.</p>
+<h2 id="why-signing-state-is-different">Why signing state is different<a class="headerlink" href="#why-signing-state-is-different" title="Permanent link">&para;</a></h2>
+<p>A signing leaf is a one-time resource. Reusing it for another signature can compromise the scheme. A successful retry must consume a <strong>new</strong> index. Saving only a private-key snapshot, restoring a local counter, or resetting the counter on process restart is unsafe.</p>
+<p>The logical private key consists of encrypted immutable key material in the private token store and its signing-index history in the management store's independently witnessed journal. A canonical public-key fingerprint and token serial bind them together. Clients cannot set an index. The backend receives a short-lived private capability for the already authorized gateway call; the private index service is neither a REST endpoint nor a client-mounted socket.</p>
+<p>For each real signature, the authority verifies the original witness, derives the next index from ordered journal reservations, persists the reservation with full-sync SQLite, and receives the witness acknowledgement <strong>before</strong> allowing the library to sign. Pending reservations count as spent. A lost reply, backend failure, audit-completion failure or process crash cannot put that index back into the pool. Normal parent operation outcomes remain audited separately; a consumed index does not prove that a signature reached an application.</p>
+<p>The library is instantiated at exactly the reserved index. Its process-wide index bound and the produced signature's encoded index must agree with the reservation. No library-selected substitute index is accepted. Length queries, short output buffers, invalid handles, forbidden parameters and verification operations do not reserve a leaf. Native multi-process requests share the same witnessed authority.</p>
+<h2 id="configure-a-disposable-profile">Configure a disposable profile<a class="headerlink" href="#configure-a-disposable-profile" title="Permanent link">&para;</a></h2>
+<p>The runnable qualifier below creates its own private-kubeconfig kind cluster, namespace, synthetic issuer/witness identities, credentials, PINs and new PVCs. It enrolls only its synthetic existing store, then enables <code>HSM_STATEFUL=stateful-hbs-v1</code> with that store's original <code>HSM_AUDIT_WITNESS_CONFIG</code>. Four mechanisms are explicitly added to its policy. It never accepts a working context, custody archive or recovery key.</p>
+<p>For a separately reviewed deployment, use that same explicit mode with an unpartitioned witnessed store, a current independently pinned authority, compatible images/tools and the appropriate mechanism policy. Startup performs a writable-authority admission. A bound store refuses an omitted or different profile. A local-audit store cannot be converted by merely setting environment variables; <a href="audit-adoption.html">enrollment</a> remains its own reviewed operation. Do not apply these flags to the working lab during a rehearsal.</p>
+<p>Generate fresh qualified images without replacing working or retained-backup tags:</p>
+<div class="codehilite"><pre><span></span><code>.<span class="w"> </span>deploy/versions.env
+docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="s2">&quot;SOFTHSM_SHA256=</span><span class="nv">$SOFTHSM_SHA256</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--target<span class="w"> </span>hsm<span class="w"> </span>-t<span class="w"> </span>hsm-lab/server:stateful-qualification<span class="w"> </span>.
+docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="s2">&quot;SOFTHSM_SHA256=</span><span class="nv">$SOFTHSM_SHA256</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--target<span class="w"> </span>client<span class="w"> </span>-t<span class="w"> </span>hsm-lab/client:stateful-qualification<span class="w"> </span>.
+docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="s2">&quot;SOFTHSM_SHA256=</span><span class="nv">$SOFTHSM_SHA256</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--target<span class="w"> </span>witness<span class="w"> </span>-t<span class="w"> </span>hsm-lab/witness:stateful-qualification<span class="w"> </span>.
+python3<span class="w"> </span>tests/qualify_stateful.py<span class="w"> </span>--output<span class="w"> </span>outputs/stateful-qualification.json
+</code></pre></div>
+
+<p>Prerequisites: Docker, kind, kubectl, Go, Python 3.11+, OpenSSL and sufficient space for a disposable cluster. The node image is the explicit <code>--node-image</code> option, defaulting to <code>kindest/node:v1.36.1</code>. Image options allow reviewed compatible builds; their runtime identities are recorded. Use a new output path so failed evidence is retained. Expected: a passing receipt, owned namespace/cluster cleanup, default-context preservation and unchanged qualification sources throughout execution. These checks establish the named software-lab scope, not independent remote operation or hardware equivalence.</p>
+<h2 id="developer-first-native-operation">Developer: first native operation<a class="headerlink" href="#developer-first-native-operation" title="Permanent link">&para;</a></h2>
+<p>Inside the disposable client with only its gateway socket, select an exact token serial and enter its normal-user PIN privately:</p>
+<div class="codehilite"><pre><span></span><code>python3<span class="w"> </span>/opt/examples/stateful/demo.py<span class="w"> </span>--token<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$TOKEN_SERIAL</span><span class="s2">&quot;</span><span class="w"> </span>--algorithm<span class="w"> </span>LMS
+python3<span class="w"> </span>/opt/examples/stateful/demo.py<span class="w"> </span>--token<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$TOKEN_SERIAL</span><span class="s2">&quot;</span><span class="w"> </span>--algorithm<span class="w"> </span>XMSS
+</code></pre></div>
+
+<p>The example accepts a configurable <code>--module</code> for migration exercises and an optional owner-only <code>--pin-file</code>. It creates a persistent key pair, signs through the selected PKCS#11 module, verifies the signature, and prints its public fingerprint, immutable object selector, signature index and remaining budget. It never prints the PIN, seed or private-key value. Each invocation creates a new key; use the existing object's ID and public fingerprint for subsequent operations. Never persist a session/object handle.</p>
+<p>For native HSS generation, put <code>CKA_HSS_LEVELS=1</code>, <code>CKA_HSS_LMS_TYPES=[5]</code> and <code>CKA_HSS_LMOTS_TYPES=[4]</code> in the <strong>private</strong> template. For XMSS put <code>CKA_PARAMETER_SET=1</code> in the public template. Both templates must request token objects; private keys must be private, sensitive and non-extractable. Copyable/modifiable flags are fixed false. No mechanism parameters are accepted. The RPC transport preserves supplied parameter bytes so the server can reject invalid requests.</p>
+<h2 id="developer-management-creation-and-inspection">Developer: management creation and inspection<a class="headerlink" href="#developer-management-creation-and-inspection" title="Permanent link">&para;</a></h2>
+<p>Use the existing authenticated <code>POST /api/v1/tokens/{serial}/keys</code> endpoint with a private request file containing the token PIN. The management credential and token PIN remain separate. For example, create that file interactively, keeping secret values out of command arguments:</p>
+<div class="codehilite"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">HBS_KEY_REQUEST</span><span class="o">=</span>/private/approved-new-directory/lms-key-request.json
+python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;&#39;PY&#39;</span>
+<span class="s">import getpass, json, os</span>
+<span class="s">fd = os.open(os.environ[&#39;HBS_KEY_REQUEST&#39;], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)</span>
+<span class="s">with os.fdopen(fd, &#39;w&#39;) as output:</span>
+<span class="s">    json.dump({&#39;algorithm&#39;: &#39;LMS&#39;, &#39;parameter_set&#39;: &#39;SHA256-M32-H5-W8&#39;,</span>
+<span class="s">               &#39;label&#39;: &#39;lms-example&#39;, &#39;pin&#39;: getpass.getpass(&#39;Token user PIN: &#39;)}, output)</span>
+<span class="s">PY</span>
+bin/hsmctl<span class="w"> </span>--url<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HSM_URL</span><span class="s2">&quot;</span><span class="w"> </span>--token-file<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$MANAGEMENT_CREDENTIAL_FILE</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>request<span class="w"> </span>POST<span class="w"> </span><span class="s2">&quot;/api/v1/tokens/</span><span class="nv">$TOKEN_SERIAL</span><span class="s2">/keys&quot;</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$HBS_KEY_REQUEST</span><span class="s2">&quot;</span>
+</code></pre></div>
+
+<p>Use <code>XMSS</code> / <code>XMSS-SHA2_10_256</code> for the other profile. Existing role checks apply. An auditor does not receive a token PIN or cryptographic privilege through metadata access.</p>
+<p>Authenticated key inventory reports <code>algorithm</code>, <code>parameter_set</code>, protected attributes and <code>remaining_signatures</code>. The last field counts <strong>permitted future operations</strong>, including reservations burned by uncertain failures. <code>CKA_HSS_KEYS_REMAINING</code> provides the HSS private-key count. The read-only vendor attribute <code>0xc8534d02</code> provides the profile's remaining budget for either public/private key. A witness/policy outage makes verified metadata unavailable; it does not fabricate a healthy count.</p>
+<p>Keep the request file under existing private PIN custody and remove it through the approved cleanup procedure when no longer needed. Do not add it to Git, a ticket, a backup payload folder or an example transcript.</p>
+<h2 id="operator-exhaustion-retirement-and-rotation">Operator: exhaustion, retirement and rotation<a class="headerlink" href="#operator-exhaustion-retirement-and-rotation" title="Permanent link">&para;</a></h2>
+<p>Monitor remaining capacity and prepare a replacement key before exhaustion. Rotation generates a <strong>different</strong> key pair and public identity; move certificate/application trust to that replacement through the applicable protocol. It never resets the old index. A retired/exhausted key cannot sign. Destruction records a witnessed retirement before deleting the private object; a later old snapshot does not restore its signing permission.</p>
+<p>Stateful keys remain sensitive, non-extractable, non-copyable and immutable even under an explicit lab import/extract policy. Initialized tokens with stateful registration history cannot be reinitialized: provision a new token instead. Clearing a PIN lockout or changing a PIN must not clear signing history. Administrative recovery does not grant an index-reset API.</p>
+<h2 id="operator-recover-the-source-safely">Operator: recover the source safely<a class="headerlink" href="#operator-recover-the-source-safely" title="Permanent link">&para;</a></h2>
+<p>Use <a href="platform-recovery.html">complete platform recovery</a>, not token-only export/restore or a copy of live database/WAL files. Token-only backup and restore are disabled in the stateful profile. Required material is:</p>
+<ol>
+<li>A compatible age-encrypted <strong>format-2</strong> platform archive with <code>stateful_profile: stateful-hbs-v1</code>, its independently trusted receipt and witnessed ciphertext publication.</li>
+<li>The separately held recovery identity and required token PIN knowledge.</li>
+<li>The <strong>surviving current original witness</strong>, with its original TLS trust, signing pin and stream.</li>
+<li>The complete independently retained journal through that witness's freshly verified head, including reservations and retirements after the snapshot.</li>
+</ol>
+<p>Validation happens in new staging storage. The restore replays verified reservation history, invalidates archived management access and native admissions, and activates only after the normal witnessed recovery gates. Original token PIN state comes from the snapshot. The resumed key uses the next authoritative index, including skipped/unreturned indices. A successful strict recovery extends the original stream and fences the older writer; it is a deliberate cutover, never a parallel rehearsal against a live production stream.</p>
+<p>Missing journal tails, wrong witnesses, incompatible profiles, corrupt archives and stale writer histories fail. Metadata cannot reconstruct private keys created or PIN changes made after the snapshot. Rehearse with independent synthetic streams and PVCs; do not exercise these failure cases against the working lab.</p>
+<h2 id="authority-loss-and-coordinated-rollback">Authority loss and coordinated rollback<a class="headerlink" href="#authority-loss-and-coordinated-rollback" title="Permanent link">&para;</a></h2>
+<p>An old source and an old witness restored together cannot prove that later signatures never existed. A fresh nonce proves a fresh observation of that endpoint; it does <strong>not</strong> prove that the endpoint's database was never rolled back.</p>
+<p><code>hsm-witness recover</code> therefore publishes a persistent <code>observer-only-recovery.flag</code> alongside the exact validated private state files. Relocation must preserve it. A recovered witness rejects every commit even if <code>serve</code> omits <code>--observer-only</code>; a malformed fence rejects startup. Its identity, checkpoint history and TLS configuration can be inspected without admitting new signatures. Do not remove the fence, edit the database or reset a stream to resume an old signing key.</p>
+<p>If current authority/high-water freshness is lost, old stateful keys are <strong>not admitted for further signing</strong>. Replace them in a fresh reviewed signing domain and update the application's public-key/certificate trust. Recovering bytes for inspection is not authorization to resume one-time-key use. This release does not qualify writable witness resurrection, replicated stateful authority or recovery from a coordinated rollback of every independently trusted record.</p>
+<h2 id="troubleshooting-and-assurance-limits">Troubleshooting and assurance limits<a class="headerlink" href="#troubleshooting-and-assurance-limits" title="Permanent link">&para;</a></h2>
+<div class="table-wrap" role="region" aria-label="Scrollable reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No HSS/XMSS in mechanism discovery</td>
+<td>Check the selected image, explicit witnessed profile and policy; never bypass the gateway</td>
+</tr>
+<tr>
+<td><code>CKR_KEY_EXHAUSTED</code></td>
+<td>Stop using that key; it is exhausted or retired, and needs a new key/public identity</td>
+</tr>
+<tr>
+<td><code>CKR_DEVICE_ERROR</code> / authority unavailable</td>
+<td>Preserve source/journal evidence; restore the original trusted connection, not a local counter fallback</td>
+</tr>
+<tr>
+<td>Invalid parameter / private import / copy / attribute denial</td>
+<td>Use the exact bounded template; these restrictions apply even in permissive lab policies</td>
+</tr>
+<tr>
+<td>Old snapshot or writer rejected</td>
+<td>Use complete-journal strict recovery with the surviving current authority; never erase continuity checks</td>
+</tr>
+<tr>
+<td>Recovered witness cannot commit</td>
+<td>Expected persistent inspection fence; authority loss does not authorize old-key reuse</td>
+</tr>
+</tbody>
+</table></div>
+<p>Host, Docker and Kubernetes administrators remain trusted. Same-laptop namespaces model separation but cannot protect against their shared administrator or total laptop loss. Physical tamper protection, hardware monotonic counters/entropy, forensic zeroization, production promotion and FIPS validation are not provided by this software profile. NIST's protected-module requirements are not satisfied merely by implementing its algorithm parameters.</p>
+<p>The existing witness authentication/TLS and X25519 age backups are classical. LMS/XMSS support does not make the control plane or recovery encryption fully post-quantum secure. Independent remote acceptance and off-device recovery custody remain explicit gates.</p>
+<h2 id="evidence">Evidence<a class="headerlink" href="#evidence" title="Permanent link">&para;</a></h2>
+<p>Qualification combines the real management API and socket-only native clients with independent verification-only builds of the RFC XMSS reference and Cisco HSS/LMS reference implementations. Production signing uses pinned Botan, not those reference signers. Receipts identify source/runtime images, named functional/failure checks, cleanup and preservation boundaries. Go tests separately exercise concurrent reservations, real TLS witness lost acknowledgements, outages, retirement, policy denial and stale-writer fencing. The recovered-witness profile verifies persistent commit denial and restart behavior on fresh storage. Final receipts and CI results define the tested scope.</p>
+<p>Primary references: <a href="https://botan.randombit.net/handbook/api_ref/pubkey.html">Botan key/state interfaces</a>, <a href="https://docs.oasis-open.org/pkcs11/pkcs11-spec/v3.2/pkcs11-spec-v3.2.pdf">PKCS#11 3.2</a>, <a href="https://csrc.nist.gov/pubs/sp/800/208/final">NIST SP 800-208</a>, <a href="https://www.rfc-editor.org/rfc/rfc8554.html">RFC 8554</a>, <a href="https://www.rfc-editor.org/rfc/rfc8391.html">RFC 8391</a>, and <a href="https://www.rfc-editor.org/rfc/rfc10033.html">RFC 10033 state/backup guidance</a>.</p><nav class="pager" aria-label="Page navigation"><a href="pqc.html"><small>Previous</small><b>ML-KEM &amp; ML-DSA</b></a><a class="next" href="integration.html"><small>Next</small><b>Python, Go &amp; Java</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<ul>
+<li><a href="#scope-and-availability">Scope and availability</a></li>
+<li><a href="#why-signing-state-is-different">Why signing state is different</a></li>
+<li><a href="#configure-a-disposable-profile">Configure a disposable profile</a></li>
+<li><a href="#developer-first-native-operation">Developer: first native operation</a></li>
+<li><a href="#developer-management-creation-and-inspection">Developer: management creation and inspection</a></li>
+<li><a href="#operator-exhaustion-retirement-and-rotation">Operator: exhaustion, retirement and rotation</a></li>
+<li><a href="#operator-recover-the-source-safely">Operator: recover the source safely</a></li>
+<li><a href="#authority-loss-and-coordinated-rollback">Authority loss and coordinated rollback</a></li>
+<li><a href="#troubleshooting-and-assurance-limits">Troubleshooting and assurance limits</a></li>
+<li><a href="#evidence">Evidence</a></li>
+</ul>
+</div>
+<a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

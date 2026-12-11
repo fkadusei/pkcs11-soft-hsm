@@ -200,6 +200,11 @@ func Recover(o RecoveryOptions) (receipt RecoveryReceipt, err error) {
 			_ = os.RemoveAll(o.Target)
 		}
 	}()
+	// A restored matching snapshot is not evidence of the latest high-water
+	// mark. Never let a recovered authority silently admit new signatures.
+	if e = privatefile.Write(filepath.Join(o.Target, RecoveryFence), []byte(recoveryFenceContents)); e != nil {
+		return receipt, e
+	}
 	for _, name := range stateNames {
 		if e = os.Rename(filepath.Join(stage, name), filepath.Join(o.Target, name)); e != nil {
 			return receipt, e

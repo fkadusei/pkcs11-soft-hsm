@@ -28,6 +28,7 @@ type witnessFixture struct {
 	witness     *auditwitness.Server
 	unavailable atomic.Bool
 	lostAck     atomic.Bool
+	readOnly    atomic.Bool
 	web         *httptest.Server
 	observer    auditlog.Config
 }
@@ -54,7 +55,12 @@ func newWitnessFixture(t *testing.T) *witnessFixture {
 	}
 	f := &witnessFixture{witness: witness}
 	handler := witness.Handler()
+	readOnlyHandler := witness.ObserverOnlyHandler()
 	f.web = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if f.readOnly.Load() {
+			readOnlyHandler.ServeHTTP(w, r)
+			return
+		}
 		if f.unavailable.Load() {
 			w.WriteHeader(503)
 			return

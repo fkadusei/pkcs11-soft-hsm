@@ -32,17 +32,18 @@ type Token struct {
 	Flags       uint   `json:"flags"`
 }
 type Key struct {
-	ID           string `json:"id"`
-	Label        string `json:"label"`
-	Class        string `json:"class"`
-	Type         uint   `json:"type"`
-	Algorithm    string `json:"algorithm,omitempty"`
-	Bits         uint   `json:"bits,omitempty"`
-	Curve        string `json:"curve,omitempty"`
-	Sensitive    bool   `json:"sensitive"`
-	Extractable  bool   `json:"extractable"`
-	Token        bool   `json:"token"`
-	ParameterSet string `json:"parameter_set,omitempty"`
+	RemainingSignatures *uint64 `json:"remaining_signatures,omitempty"`
+	ID                  string  `json:"id"`
+	Label               string  `json:"label"`
+	Class               string  `json:"class"`
+	Type                uint    `json:"type"`
+	Algorithm           string  `json:"algorithm,omitempty"`
+	Bits                uint    `json:"bits,omitempty"`
+	Curve               string  `json:"curve,omitempty"`
+	Sensitive           bool    `json:"sensitive"`
+	Extractable         bool    `json:"extractable"`
+	Token               bool    `json:"token"`
+	ParameterSet        string  `json:"parameter_set,omitempty"`
 }
 
 func Number(b []byte) uint {
@@ -153,7 +154,7 @@ func Run(r Request) (any, error) {
 		}
 		return map[string]bool{"changed": true}, p.SetPIN(h, r.PIN, r.NewPIN)
 	case "generate", "generate-managed":
-		if r.ParameterSet != "" && r.Algorithm != "ML-KEM" && r.Algorithm != "ML-DSA" {
+		if r.ParameterSet != "" && r.Algorithm != "ML-KEM" && r.Algorithm != "ML-DSA" && r.Algorithm != "LMS" && r.Algorithm != "XMSS" {
 			return nil, errors.New("parameter_set is only valid for PQC algorithms")
 		}
 		managed := r.Action == "generate-managed"
@@ -174,6 +175,23 @@ func Run(r Request) (any, error) {
 		}
 		private := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_PRIVATE, true), pkcs11.NewAttribute(pkcs11.CKA_SENSITIVE, true), pkcs11.NewAttribute(pkcs11.CKA_EXTRACTABLE, r.Extractable))
 		switch r.Algorithm {
+		case "LMS", "XMSS":
+			name := StatefulParameter(r.Algorithm)
+			if r.Bits != 0 || r.Extractable || (r.ParameterSet != "" && r.ParameterSet != name) {
+				return nil, errors.New("stateful profile requires its fixed parameter_set, no bits, and non-extractable keys")
+			}
+			mechanism, keyType := uint(0x4032), uint(0x46)
+			pub := append(append([]*pkcs11.Attribute{}, common...), pkcs11.NewAttribute(pkcs11.CKA_VERIFY, true))
+			private = append(private, pkcs11.NewAttribute(pkcs11.CKA_SIGN, true))
+			if r.Algorithm == "XMSS" {
+				mechanism, keyType = 0x4034, 0x47
+				pub = append(pub, pkcs11.NewAttribute(0x61d, uint(1)))
+			} else {
+				private = append(private, pkcs11.NewAttribute(0x617, uint(1)), pkcs11.NewAttribute(0x61a, uint(5)), pkcs11.NewAttribute(0x61b, uint(4)))
+			}
+			pub = append(pub, pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, keyType))
+			private = append(private, pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, keyType))
+			generatedPublic, generatedPrivate, err = p.GenerateKeyPair(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(mechanism, nil)}, pub, private)
 		case "ML-KEM", "ML-DSA":
 			set, e := PQCParameter(r.Algorithm, r.ParameterSet, r.Bits)
 			if e != nil {
@@ -217,7 +235,7 @@ func Run(r Request) (any, error) {
 			private = append(private, pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, pkcs11.CKK_GENERIC_SECRET), pkcs11.NewAttribute(pkcs11.CKA_VALUE_LEN, r.Bits/8), pkcs11.NewAttribute(pkcs11.CKA_SIGN, true), pkcs11.NewAttribute(pkcs11.CKA_VERIFY, true))
 			_, err = p.GenerateKey(h, []*pkcs11.Mechanism{pkcs11.NewMechanism(pkcs11.CKM_GENERIC_SECRET_KEY_GEN, nil)}, private)
 		default:
-			return nil, errors.New("algorithm must be RSA, EC, AES, HMAC, ML-KEM or ML-DSA")
+			return nil, errors.New("algorithm must be RSA, EC, AES, HMAC, ML-KEM, ML-DSA, LMS or XMSS")
 		}
 		if err != nil {
 			return nil, err
@@ -274,6 +292,16 @@ func Run(r Request) (any, error) {
 	default:
 		return nil, fmt.Errorf("unsupported worker action")
 	}
+}
+
+func StatefulParameter(algorithm string) string {
+	if algorithm == "LMS" {
+		return "SHA256-M32-H5-W8"
+	}
+	if algorithm == "XMSS" {
+		return "XMSS-SHA2_10_256"
+	}
+	return ""
 }
 
 // Parameter sets are algorithm names, not modulus sizes or security-bit counts.

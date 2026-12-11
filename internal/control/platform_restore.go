@@ -110,6 +110,9 @@ func decodePlatformManifest(raw []byte) (PlatformManifest, error) {
 	if m.KeyPolicy != "" && (m.KeyPolicy != keyPolicyMode || m.Partition == "") {
 		return m, errors.New("incompatible key-policy manifest")
 	}
+	if m.StatefulProfile != "" && (m.StatefulProfile != StatefulMode || m.Format != 2 || m.Audit == nil || m.Partition != "" || m.KeyPolicy != "") {
+		return m, errors.New("invalid witnessed stateful profile")
+	}
 	if len(m.Files) == 0 || len(m.Files) > 20001 || len(m.Tokens) > 10000 {
 		return m, errors.New("platform collection limit exceeded")
 	}
@@ -405,7 +408,7 @@ func restorePlatform(options PlatformRestoreOptions, validate platformValidator)
 	}
 	// If activation fails, saved credentials refer only to private staged data that
 	// is removed. Refuse overwriting outputs on retry; operators inspect the receipt.
-	receipt = PlatformReceipt{ArchiveID: manifest.ID, ArchiveSHA256: hex.EncodeToString(hash.Sum(nil)), RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: options.Target, Administrator: meta, Partition: manifest.Partition, PartitionUID: manifest.PartitionUID, Applications: manifest.Applications, KeyPolicy: manifest.KeyPolicy, SnapshotAuditThrough: manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true}
+	receipt = PlatformReceipt{StatefulProfile: manifest.StatefulProfile, ArchiveID: manifest.ID, ArchiveSHA256: hex.EncodeToString(hash.Sum(nil)), RecoveredAt: time.Now().UTC().Format(time.RFC3339Nano), Target: options.Target, Administrator: meta, Partition: manifest.Partition, PartitionUID: manifest.PartitionUID, Applications: manifest.Applications, KeyPolicy: manifest.KeyPolicy, SnapshotAuditThrough: manifest.AuditThrough, CredentialsInvalidated: true, SessionsInvalidated: true, GrantsRevoked: true}
 	raw, e := json.MarshalIndent(receipt, "", "  ")
 	if e != nil {
 		return receipt, e
