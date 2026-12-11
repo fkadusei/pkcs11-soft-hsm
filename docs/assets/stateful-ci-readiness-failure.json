@@ -1,0 +1,199 @@
+{
+  "architecture": "x86_64",
+  "binary_sha256": {
+    "baseline_engine": "a7a7b87343bce69bcdd3d2c01c30a618cf218ecfda3bca2d0afbf6be082b7a70",
+    "ec_test_shim": "b8f04acec5824cbf72b8ca85025d00e1973a279ca94be8ee59361b8903fd4c1a",
+    "engine": "342a0755de4372e6f46de8a2ab34cc1a7a56b7bc53ce55cddfe04200c7c4e3f9",
+    "probe": "b23c2276d961fafe75a80f20030c54faf4ad3ae0fcea2b1666209e7927ab21ad",
+    "provider": "a75c25d8e459688f15eb853f4a452f2dbe88772c877f4bbfff313db52505b63e",
+    "server": "c68f682f333a5cdbaa921933c0452cacad52e68692989dc9f5e3052641d13985"
+  },
+  "blockers": [
+    "ec_key_bridge_and_approved_service_qualification_incomplete",
+    "remaining_engine_services_and_parameters_unqualified",
+    "management_and_archive_crypto_boundary_unassessed",
+    "operational_environment_and_entropy_eligibility_unassessed",
+    "pqc_services_absent_from_candidate_provider"
+  ],
+  "candidate": {
+    "certificate_reference": "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4985",
+    "openssl_provider_version": "3.1.2",
+    "operational_environment_eligibility": "unassessed",
+    "profile": "fips-l1-ec-provider-v2",
+    "scope": "Provider experiment and blockers only. HSM approved-mode admission remains disabled.",
+    "security_policy": "https://csrc.nist.gov/CSRC/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp4985.pdf",
+    "source_sha256": "a0ce69b8b97ea6a35b96875235aa453b966ba3cba8af2de23657d8b6767d6539",
+    "source_url": "https://github.com/openssl/openssl/releases/download/openssl-3.1.2/openssl-3.1.2.tar.gz",
+    "validation_status": "unvalidated",
+    "version": 1
+  },
+  "checks": [
+    "pinned_provider_self_tests_and_primitive_workflows",
+    "signature_verified_outside_candidate_provider_and_mutation_rejected",
+    "missing_provider_denied",
+    "changed_module_mac_denied",
+    "changed_provider_binary_denied",
+    "simulated_self_test_failure_denied",
+    "early_admission_denial_fips140-3-l1",
+    "early_admission_denial_worker",
+    "early_admission_denial_platform-backup",
+    "early_admission_denial_platform-restore",
+    "early_admission_denial_recover-management",
+    "early_admission_denial_misspelled-profile"
+  ],
+  "collected_at": "2026-12-11T23:25:50.775994+00:00",
+  "context": "kind-hsm-ci",
+  "engine_legacy_imports": [],
+  "failure": "foundation checks failed",
+  "fixture_service_account": {
+    "explicitly_created": true,
+    "token_automount": false
+  },
+  "image_id": "docker.io/library/import-2026-12-11@sha256:3a0f9dc94f070de4d6e23d2d92072e4ec1432e04cbc001f000cc0e1d36102fdd",
+  "level1_readiness": "BLOCKED",
+  "library_version": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+  "namespace": "hsm-fips-foundation-fb9b23d4",
+  "namespace_cleaned": true,
+  "native_ec": {
+    "baseline_public_keys": {
+      "P-256": "b7c17eb017f9236bef7cadb4a571afdaeed316ca06c1bdd274dea0116d2770f8",
+      "P-384": "e6cf5dd440eec278920da2ce2e0d6d7ca432d38166b5696a78e9fe844ad2fede"
+    },
+    "failure": "PyKCS11Error",
+    "line": 481,
+    "ok": false,
+    "persisted_key_continuity": false,
+    "provider_trace": {},
+    "rv": 48
+  },
+  "negative_results": {
+    "changed_module_mac_denied": {
+      "exit_code": 1,
+      "stage": "provider-load"
+    },
+    "changed_provider_binary_denied": {
+      "exit_code": 1,
+      "pristine_copy_control": true,
+      "stage": "provider-load"
+    },
+    "missing_provider_denied": {
+      "exit_code": 1,
+      "stage": "provider-load"
+    },
+    "simulated_self_test_failure_denied": {
+      "exit_code": 1,
+      "stage": "provider-load"
+    }
+  },
+  "operational_environment_eligibility": "unassessed",
+  "profile": "fips-l1-ec-provider-v2",
+  "provider_probe": {
+    "checks": [
+      "self_tests",
+      "sha256_known_answer",
+      "provider_random",
+      "rsa_pss_signature",
+      "changed_message_rejection",
+      "non_covered_fetch_denial"
+    ],
+    "legacy_ecdsa_bypass_observed": true,
+    "ok": true,
+    "provider": "fips",
+    "provider_version": "3.1.2"
+  },
+  "qualification_verdict": "FAIL",
+  "source_base": "ef1c42d6c4c6d3e5a3cbd126028e24673cafa737",
+  "source_inventory": {
+    "archive_crypto": [
+      {
+        "path": "internal/control/backup.go",
+        "sha256": "6920fa57511f6e455ebfd8a53af0748881298b7722011f4cfe209bfdc773f49f"
+      },
+      {
+        "path": "internal/control/platform.go",
+        "sha256": "a0f9864966c5dc71243a793f2e847f2fd1d9328eb641899ded9dc131c6f348bb"
+      }
+    ],
+    "engine_build": [
+      {
+        "path": "Dockerfile",
+        "sha256": "b4930eec3c04e69faa8cbc0561e48bce4f5fcf60a69a264f6a2649e97520c94b"
+      },
+      {
+        "path": "deploy/versions.env",
+        "sha256": "ba8017a21b6041abaa39017556280ecf3ff42f3c6bcc59ba52c9e2aa8eeb141c"
+      },
+      {
+        "path": "gateway/OSSLProviderEC.h",
+        "sha256": "666ea87af2c87a610b686b820035ffa73dc0cb5a8be6bbf53fab3b217451a2de"
+      },
+      {
+        "path": "scripts/patch_softhsm_provider_ec.py",
+        "sha256": "795aac0d3cf7c1e167f977be4b58a33cc9f33f161ed25d05f27274e2e9a64633"
+      },
+      {
+        "path": "scripts/patch_softhsm_object_ref.py",
+        "sha256": "1c66fa281aaa9702e214639efdd4bb3d6f77d1ef71d5231ea29e29064cabb7f0"
+      }
+    ],
+    "foundation": [
+      {
+        "path": "Dockerfile.fips-readiness",
+        "sha256": "907686c3c10c0a778393c2bcdd677df731206edb8f6dcd7b7d553e3226aa950c"
+      },
+      {
+        "path": "deploy/fips-provider.json",
+        "sha256": "b01bd8ff173d3b9d10cb95314f26685bb7db95a958c5f86a3d49a23523900832"
+      },
+      {
+        "path": "tests/fips/provider_probe.c",
+        "sha256": "cdb666adc84a4da554afdc8fbfa475f08e883cf18cb7e22c6e02fb36fe1c28ab"
+      },
+      {
+        "path": "tests/fips/run_foundation.py",
+        "sha256": "0770c08571ab57afa83edeb39205cad133e4e1aed307469331164ef2f5a9fbb4"
+      },
+      {
+        "path": "tests/fips/ec_provider_shim.c",
+        "sha256": "c5301956512c42a2eca8cb10c7feefa621e013ff83aca16b1bb457d919b228a4"
+      },
+      {
+        "path": "tests/fips/native_ec.py",
+        "sha256": "7aca3ec3b2831064f06bcdb5727da7b4be01492aaa0a1c88a2109bb0eec9186d"
+      },
+      {
+        "path": "tests/fips/run_native_ec.py",
+        "sha256": "d315a950bd79fb59806bda5a3c67e80776b1700b938a1ca3888d91fa6f7598c3"
+      },
+      {
+        "path": "scripts/qualify_fips.py",
+        "sha256": "091ceb44b00d81c3d66cf95c9a50506f4d68d7e1d19b8724b1a383ef606e3305"
+      },
+      {
+        "path": "internal/control/crypto_profile.go",
+        "sha256": "3dd52c75766433e5016e73bb35981114adcb0d3b4a5b5aa570f314655a80c838"
+      },
+      {
+        "path": "cmd/hsm-server/main.go",
+        "sha256": "4ac389d8f3a9df273a8923db225f070ac13428efd6023483814db44cd6e2a8a4"
+      },
+      {
+        "path": "internal/control/http.go",
+        "sha256": "9c37a45c091a774e7e55425125288e43429c4d86a1b60c458540aae077c80634"
+      }
+    ],
+    "management_crypto": [
+      {
+        "path": "internal/control/store.go",
+        "sha256": "f26376d7e7d2d390299510f10030739ac359255d976d0a8bcea48a180d6308e4"
+      },
+      {
+        "path": "internal/control/credentials.go",
+        "sha256": "3cc85f8e76533f1344509f41089f6040486637a78d2f2b036a15d82a1bcda5f7"
+      }
+    ]
+  },
+  "validation_status": "unvalidated",
+  "version": 1,
+  "working_tree_dirty": false
+}

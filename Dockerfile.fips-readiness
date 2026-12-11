@@ -25,6 +25,9 @@ COPY --from=lab-source /usr/local/bin/hsm-server /opt/foundation/hsm-server
 COPY --from=baseline-build /opt/baseline/lib/softhsm/libsofthsm2.so /opt/foundation/baseline-engine.so
 COPY --from=lab-source /opt/p11 /opt/p11
 COPY --from=lab-source /opt/hsm/libhsm-gateway.so /opt/hsm/libhsm-gateway.so
+COPY --from=lab-source /opt/hsm/libhsm-hbs.so /opt/hsm/libhsm-hbs.so
+COPY --from=lab-source /opt/hsm/licenses /opt/hsm/licenses
+COPY --from=lab-source /opt/botan/lib /opt/botan/lib
 COPY --from=lab-source /opt/softhsm /opt/softhsm
 RUN ln -s /opt/p11/lib/pkcs11/p11-kit-client.so /opt/p11-kit-client.so
 ENV PATH=/opt/p11/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LD_LIBRARY_PATH=/opt/p11/lib

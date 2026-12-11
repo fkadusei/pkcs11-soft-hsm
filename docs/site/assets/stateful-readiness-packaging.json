@@ -1,0 +1,13 @@
+{
+  "profile": "auxiliary-readiness-runtime-packaging-v1",
+  "production_image_modified": false,
+  "observed_before": "libhsm-hbs.so => not found when resolving the copied engine in the auxiliary readiness image.",
+  "correction": "Copy the engine-required private adapter, pinned Botan runtime library and license alongside the existing gateway/engine.",
+  "observed_after": [
+    "libhsm-hbs.so resolves under /opt/hsm",
+    "libbotan-3.so.14 resolves under /opt/botan/lib"
+  ],
+  "validation_status": "unvalidated",
+  "approved_mode_enabled": false,
+  "working_lab_modified": false
+}

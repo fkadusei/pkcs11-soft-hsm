@@ -21,6 +21,7 @@
     "Native short-ULONG errors are pinned p11-kit parse denials; properly sized inconsistent values are rejected by gateway/backend.",
     "Primitive harness uses synthetic keys in an empty network-disabled container, exercises both last indices, fork refusal and repeated-index refusal; it never accepts recovery or lab-store inputs.",
     "Startup history detection now matches both internal actor and reserved operation prefix, avoiding false profile requirements for an ordinary management identity with the same display name; a Go regression test covers both cases.",
-    "P1 outage recovery retries only authenticated fresh-head reads from the restoring pod under its unchanged original configuration; the actual restore mutation is never retried. Diagnostics retain only source-defined static error labels."
+    "P1 outage recovery retries only authenticated fresh-head reads from the restoring pod under its unchanged original configuration; the actual restore mutation is never retried. Diagnostics retain only source-defined static error labels.",
+    "The auxiliary readiness image copies only the engine-required private adapter, Botan runtime and license alongside its existing engine/gateway. No approved-mode gate or cryptographic qualification criterion was changed."
   ]
 }

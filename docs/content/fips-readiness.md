@@ -121,3 +121,10 @@ The updated server's authenticated `GET /api/v1/status` includes `crypto_profile
 3. Define the management, storage, backup and TLS boundaries, including the Go and age implementations.
 4. Establish operating-environment and entropy eligibility, installation procedures and self-test/error contracts against the selected Security Policy.
 5. Review the intended module boundary and claims with an accredited laboratory before enabling an approved profile.
+
+
+## Stateful-release runtime packaging regression
+
+The experimental readiness image reuses the production engine and must include its runtime dependencies even when optional algorithms are inactive. The LMS/XMSS release added the pinned Botan adapter dependency. The auxiliary image now carries that adapter, Botan runtime and license; its existing native EC/provider qualification remains unchanged.
+
+The [first CI receipt](assets/stateful-ci-readiness-failure.json) retained the failed native engine load, and [dependency inspection](assets/stateful-readiness-packaging.json) identified the omitted library. The [corrected disposable-Kubernetes receipt](assets/stateful-readiness-regression.json) passed the provider/native-EC experiment with owned-cluster cleanup. Approved mode remains blocked and validation status remains **unvalidated**. Shipping a library or passing an experiment does not expand an approved cryptographic boundary.

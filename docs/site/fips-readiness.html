@@ -174,7 +174,10 @@ rmdir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIP
 <li>Define the management, storage, backup and TLS boundaries, including the Go and age implementations.</li>
 <li>Establish operating-environment and entropy eligibility, installation procedures and self-test/error contracts against the selected Security Policy.</li>
 <li>Review the intended module boundary and claims with an accredited laboratory before enabling an approved profile.</li>
-</ol><nav class="pager" aria-label="Page navigation"><a href="hsm-evolution.html"><small>Previous</small><b>HSM evolution plan</b></a><a class="next" href="fips-ec-provider.html"><small>Next</small><b>Native EC provider qualification</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+</ol>
+<h2 id="stateful-release-runtime-packaging-regression">Stateful-release runtime packaging regression<a class="headerlink" href="#stateful-release-runtime-packaging-regression" title="Permanent link">&para;</a></h2>
+<p>The experimental readiness image reuses the production engine and must include its runtime dependencies even when optional algorithms are inactive. The LMS/XMSS release added the pinned Botan adapter dependency. The auxiliary image now carries that adapter, Botan runtime and license; its existing native EC/provider qualification remains unchanged.</p>
+<p>The <a href="assets/stateful-ci-readiness-failure.json">first CI receipt</a> retained the failed native engine load, and <a href="assets/stateful-readiness-packaging.json">dependency inspection</a> identified the omitted library. The <a href="assets/stateful-readiness-regression.json">corrected disposable-Kubernetes receipt</a> passed the provider/native-EC experiment with owned-cluster cleanup. Approved mode remains blocked and validation status remains <strong>unvalidated</strong>. Shipping a library or passing an experiment does not expand an approved cryptographic boundary.</p><nav class="pager" aria-label="Page navigation"><a href="hsm-evolution.html"><small>Previous</small><b>HSM evolution plan</b></a><a class="next" href="fips-ec-provider.html"><small>Next</small><b>Native EC provider qualification</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
 <ul>
 <li><a href="#proposed-target-and-current-status">Proposed target and current status</a></li>
 <li><a href="#choose-the-validation-boundary">Choose the validation boundary</a></li>
@@ -184,6 +187,7 @@ rmdir<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$FIP
 <li><a href="#foundation-evidence-and-blockers">Foundation evidence and blockers</a></li>
 <li><a href="#profile-admission-and-status">Profile admission and status</a></li>
 <li><a href="#next-level-1-implementation-gates">Next Level 1 implementation gates</a></li>
+<li><a href="#stateful-release-runtime-packaging-regression">Stateful-release runtime packaging regression</a></li>
 </ul>
 </div>
 <a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>
