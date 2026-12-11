@@ -76,6 +76,7 @@ print('independent reference verification PASS')
             self.track(self.native('use',algorithm,native['id']))
         self.passed('management and socket-only PKCS#11 generate LMS/HSS level-1 and XMSS keys; native and independent RFC reference verifiers accept signatures and reject changed messages/signatures')
         self.passed('repeated size queries and too-small buffers consume no indices; private values and seeds are never disclosed')
+        self.receipt['stateful_phase']='concurrency'
         for algorithm in ('LMS','XMSS'):
             key=self.keys[algorithm];before=self.native('inspect',algorithm,key)['before']
             for _ in range(3):
@@ -86,6 +87,7 @@ print('independent reference verification PASS')
             assert self.native('inspect',algorithm,key)['before']==before-9
         self.receipt['stateful_concurrency']={'rounds_per_algorithm':3,'clients_per_round':3,'signatures_per_algorithm':9}
         self.passed('three rounds of three independent native client processes obtain unique indices under concurrent signing and consume exactly one permitted index per returned signature')
+        self.receipt['stateful_phase']='negative-cases'
         for algorithm in ('LMS','XMSS'):
             self.native('mutations',algorithm,self.keys[algorithm])
             for extra in [{'extractable':True},{'bits':256},{'parameter_set':'unsupported'}]:
@@ -97,8 +99,10 @@ print('independent reference verification PASS')
             for algorithm in ('LMS','XMSS'):assert self.native('protocol',algorithm,self.keys[algorithm])['protocol_denials']
         finally:self.api(admin,'PUT','policy',policy)
         self.passed('native invalid handles and mechanism parameters reject through the RPC transport; explicit lab import/extract policy cannot enable stateful private import or weaken key protection')
+        self.receipt['stateful_phase']='inventory'
         self.inventory(admin)
         self.passed('authenticated key inventory reports readable LMS/XMSS names, exact parameter sets, immutable protected attributes and current remaining-signature budgets')
+        self.receipt['stateful_phase']='exhaustion'
         exhausted=self.track(self.native('exhaust','LMS',self.keys['native-LMS']));assert exhausted['exhaustion_rejected'] and exhausted['after']==0
         rotated=self.track(self.native('generate','LMS'));assert rotated['public_key']!=exhausted['public_key']
         self.track(self.native('use','LMS',rotated['id']))
@@ -107,6 +111,7 @@ print('independent reference verification PASS')
         self.receipt['stateful_scope']={'profiles':PARAMETERS,'native_single_part_only':True,'source_recovery_requires_surviving_original_authority':True,'authority_loss_requires_key_replacement':True,'independent_verifiers':['Cisco hash-sigs 77688282cbfc0070f5355efeae8d2ea2f57b9168','RFC 8391 xmss-reference 171ccbd26f098542a67eb5d2b128281c80bd71a6']}
 
     def crash(self,reconnect,pause_source):
+        self.receipt['stateful_phase']='crash'
         self.kube('set','env','deployment/hsm-lab','HSM_HBS_TEST_RESERVATION_DELAY_MS=5000')
         self.kube('rollout','status','deployment/hsm-lab','--timeout=120s');reconnect()
         key=self.keys['LMS'];before=self.native('inspect','LMS',key);index=32-before['before']
@@ -138,6 +143,7 @@ print('independent reference verification PASS')
         self.passed('deterministic source crash after witnessed reservation and before cryptography burns the unreturned index; restart preserves keys/PIN and signs only at the following index')
 
     def before_backup(self):
+        self.receipt['stateful_phase']='snapshot'
         self.snapshot={algorithm:self.native('inspect',algorithm,self.keys[algorithm]) for algorithm in ('LMS','XMSS')}
 
     def inventory(self,admin):
@@ -148,12 +154,14 @@ print('independent reference verification PASS')
             assert row['remaining_signatures']==self.native('inspect',algorithm,key)['before']
 
     def after_backup(self,admin):
+        self.receipt['stateful_phase']='post-snapshot'
         for algorithm in ('LMS','XMSS'):self.track(self.native('use',algorithm,self.keys[algorithm]))
         self.api(admin,'POST',f'tokens/{self.token}/keys/{self.keys["native-XMSS"]}/destroy',{'pin':self.pin,'confirm':self.keys['native-XMSS']})
         self.after_snapshot={algorithm:self.native('inspect',algorithm,self.keys[algorithm]) for algorithm in ('LMS','XMSS')}
         self.passed('stateful signing advances after the encrypted snapshot and key destruction records a witnessed retirement tombstone')
 
     def reject_unsafe_restores(self,journal,config):
+        self.receipt['stateful_phase']='restore-rejection'
         prepare="""import json,sys
 from pathlib import Path
 r=json.load(sys.stdin)
@@ -173,6 +181,7 @@ c=bytearray(Path('/recovery/platform.age').read_bytes());c[-1]^=1;Path('/recover
         self.passed('stateful recovery rejects missing journal tail, wrong witness and corrupted ciphertext without publishing a target or credential')
 
     def after_restore(self,admin):
+        self.receipt['stateful_phase']='restore-continuity'
         for algorithm in ('LMS','XMSS'):
             key=self.keys[algorithm];inspected=self.native('inspect',algorithm,key)
             assert inspected['before']==self.after_snapshot[algorithm]['before'] and inspected['public_key']==self.snapshot[algorithm]['public_key']
@@ -182,3 +191,4 @@ c=bytearray(Path('/recovery/platform.age').read_bytes());c[-1]^=1;Path('/recover
         self.inventory(admin)
         self.passed('full-journal cold recovery preserves protected LMS/XMSS keys, PINs and post-snapshot high-water marks; native signatures never reuse an earlier or burned index and retired keys stay blocked')
         self.receipt['stateful_returned_indices']={name:sorted(self.indices[key]) for name,key in self.keys.items() if key in self.indices}
+        self.receipt['stateful_phase']='qualified'

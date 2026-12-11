@@ -29,6 +29,14 @@ const StatefulMode = "stateful-hbs-v1"
 const statefulActor = "stateful-v1"
 const statefulPrefix = "stateful:v1:"
 
+// An ordinary management identity may have the same display name as the
+// internal actor. Only the reserved operation namespace marks signing state.
+func (s *Store) HasStatefulHistory() (bool, error) {
+	var present bool
+	err := s.DB.QueryRow("SELECT EXISTS(SELECT 1 FROM audit WHERE actor=? AND function LIKE ?)", statefulActor, statefulPrefix+"%").Scan(&present)
+	return present, err
+}
+
 type StatefulKey struct {
 	ID        string `json:"id"`
 	Token     string `json:"token"`

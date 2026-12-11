@@ -198,9 +198,11 @@ func main() {
 	var boundStateful string
 	_ = store.DB.QueryRow("SELECT value FROM settings WHERE name='stateful_profile'").Scan(&boundStateful)
 	requestedStateful := os.Getenv("HSM_STATEFUL")
-	var statefulRecords int
-	_ = store.DB.QueryRow("SELECT COUNT(*) FROM audit WHERE actor='stateful-v1'").Scan(&statefulRecords)
-	if statefulRecords > 0 && requestedStateful == "" {
+	statefulHistory, historyErr := store.HasStatefulHistory()
+	if historyErr != nil {
+		log.Fatal(historyErr)
+	}
+	if statefulHistory && requestedStateful == "" {
 		log.Fatal("stateful signing history requires its witnessed profile; fallback forbidden")
 	}
 	if boundStateful != "" && boundStateful != requestedStateful {

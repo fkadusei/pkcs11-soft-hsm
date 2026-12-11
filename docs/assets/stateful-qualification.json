@@ -5,13 +5,13 @@
   "working_lab_modified": false,
   "live_enrollment_performed": false,
   "off_device_custody_confirmed": false,
-  "started_at": "2026-12-11T22:00:19.696309+00:00",
+  "started_at": "2026-12-11T22:34:51.551994+00:00",
   "source_inventory": {
     "tests/qualify_stateful.py": "ebb2ec5a7de161d30363c5ed295033a4b90b14e494c620cd9e1235be9f9a5ba9",
     "tests/qualify_audit.py": "939358bfb80f82db331979bbd416e2f16800a172c8e4b56b2f691508a6ea738d",
-    "tests/stateful_qualification.py": "caa4fedbd3b6f89c275a010c0117c7a5d5f2e12dbd2a8d4245d8731f919f47c8",
+    "tests/stateful_qualification.py": "91680990ba53249741cdda1838bc481590ea5411c5754a724df8ab162bdb5eab",
     "tests/stateful_native.py": "9568c55f1368ff782fc15505ec8f1a6854f28506178ecfd4558636118724f58c",
-    "internal/control/stateful.go": "66d78a01d2fa0f20c759617a7130b7e04448da84080858f84146b555bbdb828e",
+    "internal/control/stateful.go": "91c3032df4639cd747a25d34c3c56d1ec7bfa726fd2e23774837f34c83367477",
     "gateway/HSMStateful.h": "48c71c91a41b82fa6fff3ce20622fbbc2b621303ca898d12141b5441f5bfe21f",
     "gateway/HSMStatefulGenerate.inc": "7defcfcf5541d4f909b44d62318e66eeb0c3510ee4dc8362dd4fc08c81670f8f",
     "gateway/hbs_crypto.cpp": "0212de79da26f751c4a1912c8a4a5e9566fb75be2d9340e9526b9c381082effe",
@@ -52,22 +52,22 @@
       "encrypted full-platform recovery preserves protected-key operation and complete journal while archived access is invalidated",
       "full-journal cold recovery preserves protected LMS/XMSS keys, PINs and post-snapshot high-water marks; native signatures never reuse an earlier or burned index and retired keys stay blocked"
     ],
-    "collected_at": "2026-12-11T22:01:10.633102+00:00",
-    "collector_binary_sha256": "01dec7c2f329b1af7c604a399dac907ec7a953a9b4d3bce4b0210172847688b2",
-    "context": "kind-hsm-stateful-a1673d8d78",
+    "collected_at": "2026-12-11T22:35:35.910579+00:00",
+    "collector_binary_sha256": "96b064f95906cb14cd9439a9c64e8573710cd08b4411fa80066235d15e690a91",
+    "context": "kind-hsm-stateful-a12a7da4cc",
     "fixture_stop_return_code": 0,
     "images": {
       "hsm-lab": [
         {
-          "image_id": "sha256:eec3ad65d88f4cdf4a7e7041f3105c432163a2dfe7c59019c4346d7cf7131c1c",
+          "image_id": "sha256:7a23d23d4c78d8b99485920ec293a6694b1e9ee6c4a9cf27280f4a4b5823b3fa",
           "name": "client"
         },
         {
-          "image_id": "docker.io/library/import-2026-12-11@sha256:d6a2de498fdf7fef732170d381c73f641efccf0869a6fa20ed3e1d3348fd058f",
+          "image_id": "docker.io/library/import-2026-12-11@sha256:9c6b063f257f6fbb82ce49c8a8d21729d841bcf09afa933096e3261a87306333",
           "name": "hsm"
         },
         {
-          "image_id": "sha256:eec3ad65d88f4cdf4a7e7041f3105c432163a2dfe7c59019c4346d7cf7131c1c",
+          "image_id": "sha256:7a23d23d4c78d8b99485920ec293a6694b1e9ee6c4a9cf27280f4a4b5823b3fa",
           "name": "inspector"
         }
       ],
@@ -87,7 +87,7 @@
       "through_sequence": 9721,
       "verdict": "PASS"
     },
-    "namespace": "hsm-audit-b84c1342",
+    "namespace": "hsm-audit-d8bec87d",
     "namespace_cleaned": true,
     "native_cleanup_outage": {
       "cleanup_completed": true,
@@ -109,7 +109,7 @@
       "verdict": "PASS"
     },
     "slice": "stateful-hbs-signing-and-recovery",
-    "source_base": "9a33364b4aba6d0e0c7dab6779cef8fcd6e09cc6",
+    "source_base": "8cc81a2f0c4bbce9aa26e5a0f9a0c28e38e2fe99",
     "source_inventory": {
       "Dockerfile": "b4930eec3c04e69faa8cbc0561e48bce4f5fcf60a69a264f6a2649e97520c94b",
       "clients/hsm-probe/client.go": "65ef392c11ed16c4f9e32f17afa37f9e238e5165487d99e7d323f314fcb497a7",
@@ -117,7 +117,7 @@
       "cmd/hsm-audit/main.go": "8f75dcb015fa1a80ef3eaca92ad1e0d1152da5779374d595523ef70370262084",
       "cmd/hsm-retain/main.go": "e0b14fcbd1343077f7f16f5e9cf1a63d7e74c8ac31bf6b2154b7792ce51be9ea",
       "cmd/hsm-server/audit_commands.go": "f1b9dc159eea658984c648feb1e9ea78c9d22f7719be70a41de766b41653ba02",
-      "cmd/hsm-server/main.go": "776021803979fbb269f45f6844abce6ca70a9374ea107e7e1602d6c4109b7f1b",
+      "cmd/hsm-server/main.go": "4ac389d8f3a9df273a8923db225f070ac13428efd6023483814db44cd6e2a8a4",
       "cmd/hsm-witness/main.go": "75b3e66bd31aa39ef143920832f96ee39c40003d67a5363b4f182432d4af7277",
       "cmd/hsmctl/audit.go": "5f6a74fd5ec1a84628f864999bc67fcb25cbc817097dcb17cf36f127b7470be0",
       "cmd/hsmctl/main.go": "087ee95e4e65b44a8df9f7e37124ff13499808343552946943170ab9225bf82d",
@@ -156,7 +156,7 @@
       "internal/control/scanner_server.go": "9908de35185232b21c4a6d6d1e78ae85bf9c66bd5790ed2fd07c3121c2e2a38e",
       "internal/control/scanner_test.go": "a403a41a5f7536209e642eb130261a46f50845ef361491bda97bf256ece0e201",
       "internal/control/scanner_tls.go": "f1df31c2c1e2883f7795a192f4951450cecc119cb8142cd5cc62cd31c9bba657",
-      "internal/control/stateful.go": "66d78a01d2fa0f20c759617a7130b7e04448da84080858f84146b555bbdb828e",
+      "internal/control/stateful.go": "91c3032df4639cd747a25d34c3c56d1ec7bfa726fd2e23774837f34c83367477",
       "internal/control/store.go": "f26376d7e7d2d390299510f10030739ac359255d976d0a8bcea48a180d6308e4",
       "scripts/health_check.py": "fa74ac77309f8513d5dcdfb5b366f87578536589ce5b1e8aae14a071e4282fe0",
       "scripts/lab.py": "659bade2755336d163fcd7d0d0bda180269482e49b0b2cdc950be80553d42b96",
@@ -166,7 +166,7 @@
       "tests/audit_native.py": "2331ff532836da5d54fd09ef92ddd844ae0f3fd2d630b7e1b399a5c595a803e0",
       "tests/qualify_audit.py": "939358bfb80f82db331979bbd416e2f16800a172c8e4b56b2f691508a6ea738d",
       "tests/stateful_native.py": "9568c55f1368ff782fc15505ec8f1a6854f28506178ecfd4558636118724f58c",
-      "tests/stateful_qualification.py": "caa4fedbd3b6f89c275a010c0117c7a5d5f2e12dbd2a8d4245d8731f919f47c8",
+      "tests/stateful_qualification.py": "91680990ba53249741cdda1838bc481590ea5411c5754a724df8ab162bdb5eab",
       "tests/tls_rotation.py": "d3e4f0088f20112a111f3558445e4958caa727d80f6913404e940de6e1489652"
     },
     "stateful_concurrency": {
@@ -174,7 +174,7 @@
       "rounds_per_algorithm": 3,
       "signatures_per_algorithm": 9
     },
-    "stateful_phase": "generation-XMSS",
+    "stateful_phase": "qualified",
     "stateful_returned_indices": {
       "LMS": [
         0,
@@ -263,7 +263,7 @@
   },
   "owned_cluster_cleaned": true,
   "default_context_preserved": true,
-  "source_base": "9a33364b4aba6d0e0c7dab6779cef8fcd6e09cc6",
+  "source_base": "8cc81a2f0c4bbce9aa26e5a0f9a0c28e38e2fe99",
   "qualification_sources_unchanged_during_run": true,
-  "finished_at": "2026-12-11T22:07:50.833007+00:00"
+  "finished_at": "2026-12-11T22:42:36.356421+00:00"
 }

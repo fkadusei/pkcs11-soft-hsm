@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "profile": "p1-witnessed-recovery-v1",
+  "verdict": "FAIL",
+  "checks": [
+    "two synthetic P1 realms retain independent stores, credentials and application sockets; foreign token/object identifiers and credentials cannot cross the boundary",
+    "offline version-2 enrollment binds each original ID/UID/application set to a separate witness, preserves existing cryptographic operation and labels legacy history as baseline",
+    "quiesced format-2 encrypted backups retain immutable partition UIDs/application configuration, publication records and representative protected keys; source restart needs fresh native admission",
+    "alpha: wrong/missing realm, witness, journal and outage evidence reject before access; recovered identity/keys/PIN/lockout survive with fresh explicit membership/admission and stale source fencing"
+  ],
+  "scope": "synthetic independent P1 partitions and original per-partition witness streams; no P2",
+  "working_lab_modified": false,
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "trust_boundary": "local shared host/cluster administrators remain trusted",
+  "started_at": "2026-12-11T22:26:43.292781+00:00",
+  "source_inventory": {
+    "tests/qualify_p1_witness_recovery.py": "e28caa36040a7002c04a893ddd9066f74cb453d83ef83d7b703c297bb1e493b1",
+    "internal/control/audit_partition.go": "672884ffcba4e62405b351f4ff5c9043bce1b5d10e02c4b9ccca8862d141277b",
+    "internal/control/audit_platform.go": "5e1cf9ef87d14342a7062c81642d02ff95471f59250e374a5b519521abf76f0b",
+    "internal/control/audit_adoption.go": "d1f4524b6982f76d6ee04131cb8aa67d5676d182d010e66943cd81fb29b2aa32",
+    "internal/control/platform.go": "a0f9864966c5dc71243a793f2e847f2fd1d9328eb641899ded9dc131c6f348bb",
+    "internal/control/platform_restore.go": "2fd68a228f7f1a23e5cf4a2979d1ffb41c4bdf4901560f2bcba8bd8afebb8692",
+    "internal/control/partitions.go": "90203d8df664df4d6cfb62bcad40e7c621b20455f8c6fe515cd4375a2ff2efa9",
+    "cmd/hsm-server/main.go": "776021803979fbb269f45f6844abce6ca70a9374ea107e7e1602d6c4109b7f1b",
+    "cmd/hsm-server/audit_commands.go": "f1b9dc159eea658984c648feb1e9ea78c9d22f7719be70a41de766b41653ba02",
+    "tests/qualify_platform_recovery.py": "53d3180482b59d3ff7d20fab1c86be42ee77cb6d9f8def2368a7688808770b9d",
+    "tests/qualify_partitions.py": "94cfa61a42f27c1d069f1d6aef5322c6cbaf82998adbe748c75d77f6924e3a3d",
+    "scripts/partition_lab.py": "7c1e639eb7b27b15e17ebd990e4cff4c77b1c87d0c7fd8a6217bc50b75960658",
+    "Dockerfile": "b4930eec3c04e69faa8cbc0561e48bce4f5fcf60a69a264f6a2649e97520c94b",
+    "go.mod": "ab9a24c85b33c2d232ed52ce5ccaa28e6d4ce497497af1651050bec33a91c3ae",
+    "go.sum": "838cb546a92752dffa0b3627d1e084edf0561fb79ec5000aa8c3a2c8328f0206"
+  },
+  "images": [
+    {
+      "reference": "hsm-lab/server:stateful-qualification",
+      "id": "sha256:80ea8a278abc455e89d315bbbe75daa9c5147e83932a8e0c8ddfac59fcc33e9b"
+    },
+    {
+      "reference": "hsm-lab/client:stateful-qualification",
+      "id": "sha256:0b844b7d9d38bbda0f4eee5cfcea7731c9abb6253a7628e21d246fde540b01f6"
+    },
+    {
+      "reference": "hsm-lab/witness:stateful-qualification",
+      "id": "sha256:d9d14e0cdbef791f19cc3b7813ecf7ff43842f1a7f84ad3d495704ea42c14469"
+    }
+  ],
+  "recovery_case": {
+    "realm": "beta",
+    "case": "instance"
+  },
+  "offline_failure": {
+    "operation": "platform-restore",
+    "exit_code": 1,
+    "error_labels": [
+      "witness unavailable or transport verification failed"
+    ]
+  },
+  "failure_category": "QualificationError",
+  "failure_reason": "owned offline command failed; source-defined error labels retained, private output suppressed",
+  "failure_trace": [
+    {
+      "file": "qualify_p1_witness_recovery.py",
+      "line": 182
+    },
+    {
+      "file": "qualify_p1_witness_recovery.py",
+      "line": 174
+    },
+    {
+      "file": "qualify_p1_witness_recovery.py",
+      "line": 92
+    }
+  ],
+  "fixture_cluster_and_volumes_cleaned": true,
+  "original_context_preserved": true,
+  "private_temporary_files_removed": true,
+  "finished_at": "2026-12-11T22:32:13.070200+00:00"
+}

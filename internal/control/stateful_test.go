@@ -24,6 +24,26 @@ func statefulFixture(t *testing.T) (*Store, *witnessFixture) {
 	return s, f
 }
 
+func TestStatefulHistoryDoesNotReserveManagementIdentityName(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.DB.Close()
+	if _, err = s.Intent(statefulActor, "management:generate", "synthetic", 0); err != nil {
+		t.Fatal(err)
+	}
+	if present, err := s.HasStatefulHistory(); err != nil || present {
+		t.Fatal("ordinary identity name incorrectly requires stateful mode", err)
+	}
+	if _, err = s.Intent(statefulActor, statefulPrefix+"register:"+auditlog.Digest([]byte(t.Name()))+":LMS", "synthetic", 0x4032); err != nil {
+		t.Fatal(err)
+	}
+	if present, err := s.HasStatefulHistory(); err != nil || !present {
+		t.Fatal("stateful operation history failed to require its profile", err)
+	}
+}
+
 func statefulRecoveryFixture(t *testing.T) (*witnessFixture, *Store, PlatformRestoreOptions, PlatformManifest, string) {
 	t.Helper()
 	source, _, _, options := platformFixture(t)

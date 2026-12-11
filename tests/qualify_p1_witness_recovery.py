@@ -4,7 +4,7 @@
 All stores, witnesses, keys, PINs and credentials are synthetic. Working-lab
 continuity reads are opt-in and never enroll or restore its source or witness.
 """
-import argparse,base64,copy,datetime,hashlib,io,json,os,secrets,signal,socket,subprocess,sys,tarfile,tempfile,time,urllib.request,urllib.error
+import argparse,base64,copy,datetime,hashlib,io,json,os,re,secrets,signal,socket,subprocess,sys,tarfile,tempfile,time,urllib.request,urllib.error
 from pathlib import Path
 import qualify_witness_recovery as common
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
@@ -79,7 +79,29 @@ def main():
    other='beta' if part=='alpha' else 'alpha'
    create({'apiVersion':'v1','kind':'Pod','metadata':{'name':h,'labels':{'role':'offline-'+part}},'spec':{'serviceAccountName':'qualification','automountServiceAccountToken':False,'enableServiceLinks':False,'terminationGracePeriodSeconds':1,'securityContext':podsc,'initContainers':[init],'containers':containers,'volumes':[{'name':'source','persistentVolumeClaim':{'claimName':'hsm-p1-'+part}},{'name':'custody','persistentVolumeClaim':{'claimName':'custody-'+part}},{'name':'target','persistentVolumeClaim':{'claimName':'recovered-'+part}},{'name':'trust','secret':{'secretName':'client-'+part,'defaultMode':0o440}},{'name':'other-trust','secret':{'secretName':'client-'+other,'defaultMode':0o440}},{'name':'private-trust','emptyDir':{'medium':'Memory'}},{'name':'tmp','emptyDir':{'medium':'Memory'}}]}})
    k('wait','--for=condition=Ready','pod/'+h,'--timeout=120s');return h
-  def offline(h,*args,ok=True):return k('exec',h,'-c','offline','--','hsm-server',*args,check=ok,timeout=180)
+  def offline(h,*args,ok=True):
+   result=k('exec',h,'-c','offline','--','hsm-server',*args,check=False,timeout=180)
+   if ok and result.returncode:
+    # Retain only source-defined static error labels, never raw private CLI output.
+    patterns={'connection refused','context deadline exceeded','i/o timeout','no such host','no space left on device','permission denied','database is locked','signal: killed'}
+    for folder in ('internal/control','internal/auditlog'):
+     for path in (ROOT/folder).glob('*.go'):
+      if not path.name.endswith('_test.go'):patterns.update(re.findall(r'errors\.New\("([^"\n]+)"\)',path.read_text()))
+    stderr=result.stderr.decode(errors='replace')
+    receipt['offline_failure']={'operation':args[0],'exit_code':result.returncode,'error_labels':sorted(p for p in patterns if p in stderr)[:8]}
+    raise QualificationError('owned offline command failed; source-defined error labels retained, private output suppressed')
+   return result
+  def witness_ready(h,part):
+   # Pod/TCP readiness does not prove this caller's DNS/policy/TLS path has
+   # converged after an outage. Retry only a read, never a recovery mutation.
+   deadline=time.monotonic()+45
+   while time.monotonic()<deadline:
+    result=k('exec',h,'-c','offline','--','hsm-audit','--head','--witness-config','/run/witness/config.json',check=False,timeout=10)
+    if not result.returncode:
+     receipt.setdefault('authenticated_post_outage_witness_ready',[]).append(part)
+     return
+    time.sleep(.5)
+   raise QualificationError('original authenticated witness path did not become ready after fixture outage; restore not attempted')
   def stopped(part):
    dep='hsm-p1-'+part;k('scale','deployment/'+dep,'--replicas=0');k('wait','--for=delete','pod','-l','app='+dep,'--timeout=120s')
   def resumed(part):
@@ -157,6 +179,7 @@ def main():
     stopped(part);h=helper(part);offline(h,'audit-export','--data-dir','/data','--output','/recovery/latest.jsonl','--witness-config','/run/witness/config.json')
     k('exec',h,'-c','inspector','--','python3','-c',"from pathlib import Path;import json;p=Path('/recovery/foreign');p.mkdir(mode=0o700);[(p/n).write_bytes((Path('/foreign')/n).read_bytes()) for n in ('config.json','writer.key','ca.pem')];[(p/n).chmod(0o600) for n in ('config.json','writer.key','ca.pem')];c=json.loads((p/'config.json').read_bytes());c['credential_file']=str(p/'writer.key');c['ca_file']=str(p/'ca.pem');(p/'config.json').write_text(json.dumps(c))")
     def restore(target,partition=part,uid=None,journal='/recovery/latest.jsonl',config='/run/witness/config.json',archive='/recovery/platform.age',ok=False):
+     receipt['recovery_case']={'realm':part,'case':target.rsplit('/',1)[-1]}
      args=['platform-restore','--archive',archive,'--identity-file','/recovery/identity.key','--audit-journal',journal,'--target-dir',target,'--administrator','realm-admin','--credential-output','/recovery/new-admin.key','--witness-config',config,'--confirm','RESTORE_PLATFORM']
      if partition:args+=['--partition',partition,'--partition-uid',uid or uids[part]]
      return offline(h,*args,ok=ok)
@@ -167,6 +190,7 @@ def main():
     k('scale','deployment/witness-'+part,'--replicas=0');k('wait','--for=delete','pod','-l','app=witness-'+part,'--timeout=60s')
     if not restore('/restored/rejected-outage').returncode:raise QualificationError('unavailable witness accepted')
     k('scale','deployment/witness-'+part,'--replicas=1');k('rollout','status','deployment/witness-'+part,'--timeout=120s');port=forward('witness-'+part,'service/witness-'+part,8443);observers[part]['url']=f'https://127.0.0.1:{port}';(d/(part+'-observer.json')).write_text(json.dumps(observers[part]));(d/(part+'-observer.json')).chmod(0o600)
+    witness_ready(h,part)
     result=json.loads(restore('/restored/instance',ok=True).stdout)
     if result['partition_uid']!=uids[part] or result['partition']!=part or not result['grants_revoked']:raise QualificationError('recovered receipt differs from reviewed realm')
     fresh[part]=k('exec',h,'-c','inspector','--','cat','/recovery/new-admin.key').stdout.decode().strip();sensitive.append(fresh[part]);k('delete','pod',h,'--wait=true','--timeout=60s')
