@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "scope": "Retained bounded development failures; no working store used.",
+  "failures": [
+    {
+      "receipt": "stateful-local-first",
+      "verdict": "FAIL",
+      "observed": "Explicit opt-in HBS mechanisms were absent from the management policy validator.",
+      "correction": "Recognize the four qualified mechanism IDs while keeping the default allowlist unchanged.",
+      "owned_cluster_cleaned": true,
+      "default_context_preserved": true,
+      "index_reuse_observed": false,
+      "root_cause_note": "Fixture/validation gate failure."
+    },
+    {
+      "receipt": "stateful-local-second",
+      "verdict": "FAIL",
+      "observed": "Recovery fixture used an unsupported HTTP deletion route.",
+      "correction": "Use the existing authenticated POST destroy route with explicit confirmation.",
+      "owned_cluster_cleaned": true,
+      "default_context_preserved": true,
+      "index_reuse_observed": false,
+      "root_cause_note": "Fixture/validation gate failure."
+    },
+    {
+      "receipt": "stateful-local-third",
+      "verdict": "FAIL",
+      "observed": "One concurrent native signature failed closed with CKR_DEVICE_ERROR.",
+      "correction": "Serialize reservation and library use together so the process-wide library index registry cannot observe reversed reservations; qualify three rounds per algorithm.",
+      "owned_cluster_cleaned": true,
+      "default_context_preserved": true,
+      "index_reuse_observed": false,
+      "root_cause_note": "Scheduling explanation is source-supported; the failing run preceded phase diagnostics."
+    },
+    {
+      "receipt": "stateful-local-qualified",
+      "verdict": "FAIL",
+      "observed": "New short-integer-attribute rejection test expected backend attribute errors, but pinned p11-kit rejects the malformed RPC width earlier.",
+      "correction": "Require CKR_DEVICE_ERROR only for malformed widths; require attribute/template errors for well-formed inconsistent values. Still require zero returned handles and unchanged signing capacity.",
+      "source_evidence": [
+        "Pinned rpc-message.c rejects advertised integer width smaller than decoded CK_ULONG.",
+        "Pinned rpc-server.c maps protocol parse failure to CKR_DEVICE_ERROR."
+      ],
+      "owned_cluster_cleaned": true,
+      "default_context_preserved": true,
+      "index_reuse_observed": false
+    }
+  ],
+  "working_lab_modified": false
+}

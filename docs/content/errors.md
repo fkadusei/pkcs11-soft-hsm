@@ -34,3 +34,6 @@ Use one in-flight operation per session. Keep authentication and session-pool ch
 ## Troubleshooting sequence
 
 Check pod readiness, gateway status, token serial, mechanism discovery, key-use attributes, and the relevant audit return code. Never diagnose a PKCS#11 failure by printing a PIN or private key value into a log.
+## Stateful signature exhaustion
+
+In the opt-in [LMS/XMSS profile](stateful-signatures.html), `CKR_KEY_EXHAUSTED` (`0x203`) means the key is exhausted or retired. Generate a replacement key/public identity; never reset its index. `CKR_DEVICE_ERROR` during authority access requires restoring the original trusted witness connection and investigating retained evidence. An uncertain operation may have consumed a leaf even when no signature was returned.

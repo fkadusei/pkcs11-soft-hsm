@@ -72,13 +72,16 @@
 <h2 id="concurrent-requests">Concurrent requests<a class="headerlink" href="#concurrent-requests" title="Permanent link">&para;</a></h2>
 <p>Use one in-flight operation per session. Keep authentication and session-pool changes coordinated within the application. Across processes, lockout counters and policy live in the shared service rather than per-client memory.</p>
 <h2 id="troubleshooting-sequence">Troubleshooting sequence<a class="headerlink" href="#troubleshooting-sequence" title="Permanent link">&para;</a></h2>
-<p>Check pod readiness, gateway status, token serial, mechanism discovery, key-use attributes, and the relevant audit return code. Never diagnose a PKCS#11 failure by printing a PIN or private key value into a log.</p><nav class="pager" aria-label="Page navigation"><a href="integration.html"><small>Previous</small><b>Python, Go &amp; Java</b></a><a class="next" href="external-probe.html"><small>Next</small><b>Standalone external probe</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
+<p>Check pod readiness, gateway status, token serial, mechanism discovery, key-use attributes, and the relevant audit return code. Never diagnose a PKCS#11 failure by printing a PIN or private key value into a log.</p>
+<h2 id="stateful-signature-exhaustion">Stateful signature exhaustion<a class="headerlink" href="#stateful-signature-exhaustion" title="Permanent link">&para;</a></h2>
+<p>In the opt-in <a href="stateful-signatures.html">LMS/XMSS profile</a>, <code>CKR_KEY_EXHAUSTED</code> (<code>0x203</code>) means the key is exhausted or retired. Generate a replacement key/public identity; never reset its index. <code>CKR_DEVICE_ERROR</code> during authority access requires restoring the original trusted witness connection and investigating retained evidence. An uncertain operation may have consumed a leaf even when no signature was returned.</p><nav class="pager" aria-label="Page navigation"><a href="integration.html"><small>Previous</small><b>Python, Go &amp; Java</b></a><a class="next" href="external-probe.html"><small>Next</small><b>Standalone external probe</b></a></nav><footer>HSM Lab · An executable learning platform.<br>Generated from version-controlled Markdown. <a href="verification.html">Qualification evidence</a> explains what has been tested.</footer></article><aside class="page-toc"><p>ON THIS PAGE</p><div class="toc">
 <ul>
 <li><a href="#common-return-codes">Common return codes</a></li>
 <li><a href="#buffer-sizing-is-normal">Buffer sizing is normal</a></li>
 <li><a href="#an-uncertain-response-needs-investigation">An uncertain response needs investigation</a></li>
 <li><a href="#concurrent-requests">Concurrent requests</a></li>
 <li><a href="#troubleshooting-sequence">Troubleshooting sequence</a></li>
+<li><a href="#stateful-signature-exhaustion">Stateful signature exhaustion</a></li>
 </ul>
 </div>
 <a href="#main" class="back-top">↑ Back to top</a></aside></div></main></div></body></html>

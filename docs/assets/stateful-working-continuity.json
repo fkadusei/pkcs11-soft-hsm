@@ -1,0 +1,16 @@
+{
+  "before": {
+    "source_audit_profile": "local",
+    "gateway_ready": true,
+    "continuity_sha256": "4bca54dd3a9182968bc46c6361c681fa5d1dc1300afcd5dcdd6075404283cc76"
+  },
+  "after": {
+    "source_audit_profile": "local",
+    "gateway_ready": true,
+    "continuity_sha256": "4bca54dd3a9182968bc46c6361c681fa5d1dc1300afcd5dcdd6075404283cc76"
+  },
+  "continuity_verified": true,
+  "scope": "Read-only source/witness specifications, pod/PVC identity/restarts, token/identity/policy/fault/PIN reminder metadata; generated timestamps excluded. No original PIN/credential values inspected.",
+  "working_lab_modified": false,
+  "live_enrollment_performed": false
+}

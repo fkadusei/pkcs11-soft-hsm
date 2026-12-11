@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "scope": "Read-only review of ba6f8537..9a33364b and follow-up template/concurrency changes.",
+  "reviewed_surfaces": [
+    "Gateway capability propagation and clearing; backend key protections, generation templates, exact reserved-index library use and pinned upstream integration.",
+    "Management index authority, immutable journal projection, capability/peer binding, mode admission and full-platform restore/fencing.",
+    "Build/dependency pins, test-only reference verifier, isolated Kubernetes runners and source/evidence/documentation publication."
+  ],
+  "review_method": "Parent source review plus two offline independently assigned source reviewers.",
+  "native_security_workbench": "Could not launch: the host tool could not recognize a resolvable Git worktree. No native scan result was produced.",
+  "security_candidates_reported": 0,
+  "correctness_correction": "Reject malformed or inconsistent CKA_KEY_TYPE/CKA_CLASS generation attributes rather than silently substituting fixed types; qualified through native RPC.",
+  "limitations": [
+    "Source review is not a third-party security audit, cryptographic certification or production promotion.",
+    "Host, Docker and Kubernetes administrators remain trusted.",
+    "A copied source and witness jointly rolled back cannot establish freshness; recovered witness snapshots remain persistently read-only.",
+    "No writable authority resurrection, P1/P2 combination, replication or remote target-environment acceptance."
+  ],
+  "follow_up_review": [
+    "Fixed CKA_CLASS/CKA_KEY_TYPE validation uses exact native integer width and fixed mechanism/class values before key generation.",
+    "Native short-ULONG errors are pinned p11-kit parse denials; properly sized inconsistent values are rejected by gateway/backend.",
+    "Primitive harness uses synthetic keys in an empty network-disabled container, exercises both last indices, fork refusal and repeated-index refusal; it never accepts recovery or lab-store inputs."
+  ]
+}

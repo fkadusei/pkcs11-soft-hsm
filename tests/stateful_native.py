@@ -85,6 +85,24 @@ def main():
             try:client.call('GenerateKeyPair',[U,P,P,U,P,U,C.POINTER(U),C.POINTER(U)],client.session,C.byref(bad),public_attrs,len(public_attrs),private_attrs,len(private_attrs),C.byref(a),C.byref(b))
             except Error as error:assert error.code==0x71 and a.value==b.value==0
             else:raise RuntimeError('invalid generation parameters admitted')
+            good=Mechanism(generation,None,0)
+            for private_side in (False,True):
+                for attr in (0,0x100):
+                    for invalid_type in (b'\x01',0xffffffff):
+                        pub=[(t,v) for t,v in public_template if t!=attr]
+                        priv=[(t,v) for t,v in private_template if t!=attr]
+                        (priv if private_side else pub).append((attr,invalid_type))
+                        if attr==0x100:(pub if private_side else priv).append((attr,key_type))
+                        pa,pk=template(pub);sa,sk=template(priv);a,b=U(),U()
+                        phase='template '+('private' if private_side else 'public')+' '+hex(attr)+' '+('width' if isinstance(invalid_type,bytes) else 'value')
+                        try:client.call('GenerateKeyPair',[U,P,P,U,P,U,C.POINTER(U),C.POINTER(U)],client.session,C.byref(good),pa,len(pa),sa,len(sa),C.byref(a),C.byref(b))
+                        except Error as error:
+                            # Pinned p11-kit rejects a short serialized ULONG as
+                            # a protocol parse error before the gateway sees it.
+                            expected=(0x30,) if isinstance(invalid_type,bytes) else (0x13,0xd1)
+                            if error.code not in expected:raise
+                            assert a.value==b.value==0
+                        else:raise RuntimeError('malformed or inconsistent key type/class admitted')
             attrs,keep=template([(0,3),(0x100,key_type),(1,True),(2,True),(0x103,True),(0x162,False),(0x11,b'forbidden-private-import')])
             out=U()
             try:client.call('CreateObject',[U,P,U,C.POINTER(U)],client.session,attrs,len(attrs),C.byref(out))

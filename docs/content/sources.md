@@ -4,7 +4,7 @@ Blurb: Primary references, pinned dependencies, and the difference between a sta
 
 - [OASIS PKCS#11 specification](https://docs.oasis-open.org/pkcs11/pkcs11-spec/v3.1/os/pkcs11-spec-v3.1-os.html): the native token interface, functions, attributes, and mechanisms.
 - [SoftHSM source](https://github.com/softhsm/SoftHSMv2/tree/9ad87341c94ffdf1364ecf27b715475e0d80b0dd): engine semantics and the actual algorithm/parameter implementation.
-- [p11-kit RPC source](https://github.com/p11-glue/p11-kit/tree/0.26.2): forwarding, serialization, and client/server module contexts.
+- [Pinned p11-kit RPC source](https://github.com/p11-glue/p11-kit/tree/b4e0b5ac1c3f47932ce5c00bd7f55b6d5c3eb4e2): forwarding, serialization, and client/server module contexts.
 - [p11-kit remoting manual](https://p11-glue.github.io/p11-glue/p11-kit/manual/remoting.html): the forwarding model and client module.
 - [OpenSC examples](https://github.com/OpenSC/OpenSC/wiki/Using-pkcs11-tool-and-OpenSSL): independent command-line PKCS#11 integration.
 - [age library](https://pkg.go.dev/filippo.io/age): maintained encrypted-file format and library used for backups.
@@ -32,3 +32,9 @@ A successful check describes the recorded engine, transport, client bindings, ar
 ## Local backend metadata extension
 
 The pinned SoftHSM source is built with `scripts/patch_softhsm_object_ref.py`, providing `file-object-ref-v1`, a read-only vendor attribute for persistent file-object references. This is not `CKA_UNIQUE_ID`, changes no cryptographic primitive or token-store format, and is advertised separately in `/api/v1/status`. See [P2 binding and limits](key-permissions.html#implementation-and-remaining-qualification).
+
+## Stateful signature dependencies
+
+The optional [LMS/XMSS profile](stateful-signatures.html) uses [Botan 3.14.1](https://botan.randombit.net/releases/) with a checksum-pinned source release and a narrow private adapter. The backend patch enforces the declared parameters and key protections; it does not implement hash-based primitives. `deploy/versions.env` and the Dockerfile record exact source hashes. The production image includes Botan's BSD license.
+
+Independent public-result checks use verification-only builds of [Cisco hash-sigs at 77688282](https://github.com/cisco/hash-sigs/tree/77688282cbfc0070f5355efeae8d2ea2f57b9168) and [the RFC XMSS reference at 171ccbd2](https://github.com/XMSS/xmss-reference/tree/171ccbd26f098542a67eb5d2b128281c80bd71a6). Their source hashes and licenses are retained; they are not production signers. [RFC 10033](https://www.rfc-editor.org/rfc/rfc10033.html) informs the state/recovery limitations. Implementing these parameters does not establish NIST SP 800-208 protected-module assurances or FIPS validation.

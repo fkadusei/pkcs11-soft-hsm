@@ -1,0 +1,1 @@
+{"verdict": "PASS", "scope": "synthetic private primitive adapter", "algorithms": ["LMS", "XMSS"], "checks": ["query does not consume", "exact wire index", "prior-index refusal", "fork signing refusal", "last leaf", "exhaustion", "modified-message rejection"], "working_lab_modified": false}

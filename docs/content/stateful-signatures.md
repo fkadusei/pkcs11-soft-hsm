@@ -2,6 +2,8 @@ Blurb: Use bounded LMS/HSS and XMSS profiles with witnessed, non-reusable signin
 
 ## Scope and availability
 
+<span class="status implemented">IMPLEMENTED AND LOCALLY TESTED · OPT-IN PROFILE</span>
+
 This is an **opt-in unpartitioned witnessed profile**, using pinned Botan 3.14.1 for the cryptographic primitives. Default local-audit deployments, including the preserved working lab, do not expose these mechanisms. Enabling an algorithm in policy alone does not activate its backend. P1/P2 combinations, multilevel HSS, XMSS-MT and other parameter sets remain unsupported by this profile.
 
 | Algorithm | Qualified parameter contract | Maximum signatures per key | PKCS#11 generation / signing |
@@ -55,7 +57,7 @@ python3 /opt/examples/stateful/demo.py --token "$TOKEN_SERIAL" --algorithm XMSS
 
 The example accepts a configurable `--module` for migration exercises and an optional owner-only `--pin-file`. It creates a persistent key pair, signs through the selected PKCS#11 module, verifies the signature, and prints its public fingerprint, immutable object selector, signature index and remaining budget. It never prints the PIN, seed or private-key value. Each invocation creates a new key; use the existing object's ID and public fingerprint for subsequent operations. Never persist a session/object handle.
 
-For native HSS generation, put `CKA_HSS_LEVELS=1`, `CKA_HSS_LMS_TYPES=[5]` and `CKA_HSS_LMOTS_TYPES=[4]` in the **private** template. For XMSS put `CKA_PARAMETER_SET=1` in the public template. Both templates must request token objects; private keys must be private, sensitive and non-extractable. Copyable/modifiable flags are fixed false. No mechanism parameters are accepted. The RPC transport preserves supplied parameter bytes so the server can reject invalid requests.
+For native HSS generation, put `CKA_HSS_LEVELS=1`, `CKA_HSS_LMS_TYPES=[5]` and `CKA_HSS_LMOTS_TYPES=[4]` in the **private** template. For XMSS put `CKA_PARAMETER_SET=1` in the public template. Both templates must request token objects; private keys must be private, sensitive and non-extractable. Copyable/modifiable flags are fixed false. No mechanism parameters are accepted. The RPC transport preserves supplied mechanism-parameter bytes so the server can reject invalid requests. In the pinned p11-kit transport, a malformed short integer-attribute width fails decoding with `CKR_DEVICE_ERROR` before the gateway receives it; well-formed but inconsistent key types/classes fail with the corresponding template/attribute error. Neither path creates a key or consumes a signing leaf.
 
 ## Developer: management creation and inspection
 
@@ -124,6 +126,17 @@ The existing witness authentication/TLS and X25519 age backups are classical. LM
 
 ## Evidence
 
-Qualification combines the real management API and socket-only native clients with independent verification-only builds of the RFC XMSS reference and Cisco HSS/LMS reference implementations. Production signing uses pinned Botan, not those reference signers. Receipts identify source/runtime images, named functional/failure checks, cleanup and preservation boundaries. Go tests separately exercise concurrent reservations, real TLS witness lost acknowledgements, outages, retirement, policy denial and stale-writer fencing. The recovered-witness profile verifies persistent commit denial and restart behavior on fresh storage. Final receipts and CI results define the tested scope.
+| Check | Local result and retained evidence |
+| --- | --- |
+| Native/API signing and strict full recovery | [32 groups passed](assets/stateful-qualification.json) on Linux ARM64, including three rounds of three concurrent native clients per algorithm, LMS exhaustion, deterministic crash burn, source-journal loss, post-snapshot advancement, retirement and unsafe-restore rejection |
+| Private primitive boundaries | [Both algorithms passed](assets/stateful-primitive-boundaries.json): repeated-index/fork refusal, last leaf, exhaustion and negative verification in an empty network-disabled container |
+| Recovered witness without a CLI read-only flag | [9 groups passed](assets/stateful-witness-fence.json), including commit denial and persistent-PVC restart |
+| Original TLS/service recovery with the persistent fence | [13 groups passed](assets/stateful-witness-config-fence.json), using synthetic original trust and configuration |
+| Working-lab preservation | [Continuity digest unchanged](assets/stateful-working-continuity.json); ready, local audit, original pod/PVC and token/authority metadata preserved |
+| Supporting regression | Full Go race suite and vet; 124 Python tests; 65 generated documentation pages with link/anchor/search checks; browser navigation, error-code search and responsive layout checks |
+
+The [development-failure record](assets/stateful-development-failures.json) retains earlier policy/fixture, concurrent-library ordering and malformed-RPC expectation failures plus their corrections. The [bounded source-review record](assets/stateful-review.json) describes coverage and the unavailable native workbench; it is not a third-party audit. The [CI workflow](https://github.com/fkadusei/pkcs11-soft-hsm/actions/workflows/check.yml) rebuilds the exact pushed source and reruns the new profile alongside the existing suites. Require that commit's full workflow to pass before release.
+
+Qualification combines the real management API and socket-only native clients with independent verification-only builds of the RFC XMSS reference and Cisco HSS/LMS reference implementations. Production signing uses pinned Botan, not those reference signers. Receipts identify source/runtime images, named functional/failure checks, cleanup and preservation boundaries. Go tests separately exercise concurrent reservations, real TLS witness lost acknowledgements, outages, retirement, policy denial and stale-writer fencing. The private primitive adapter has a separate network-disabled synthetic test for both algorithms: query behavior, exact wire indices, prior-index rejection, signing refusal after fork, the final permitted leaf, exhaustion and modified-message rejection. It supplies explicit test indices only inside that empty container; applications never receive such an interface. The recovered-witness profile verifies persistent commit denial and restart behavior on fresh storage. Final receipts and CI results define the tested scope.
 
 Primary references: [Botan key/state interfaces](https://botan.randombit.net/handbook/api_ref/pubkey.html), [PKCS#11 3.2](https://docs.oasis-open.org/pkcs11/pkcs11-spec/v3.2/pkcs11-spec-v3.2.pdf), [NIST SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final), [RFC 8554](https://www.rfc-editor.org/rfc/rfc8554.html), [RFC 8391](https://www.rfc-editor.org/rfc/rfc8391.html), and [RFC 10033 state/backup guidance](https://www.rfc-editor.org/rfc/rfc10033.html).

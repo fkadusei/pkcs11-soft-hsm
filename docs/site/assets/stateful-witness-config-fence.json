@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "profile": "witness-tls-config-recovery-v1",
+  "verdict": "PASS",
+  "checks": [
+    "synthetic consistent SQLite snapshot and independently signed two-checkpoint boundary prepared",
+    "full age authentication, exact manifest/member digests, signing identity, SQLite integrity/history and independently signed boundary validated before new target publication",
+    "original CA/leaf keys, exact trusted certificates, writer/observer credentials, collector budgets/references and unselected activation profile authenticated without overwrite",
+    "existing restored target refuses replacement and all recovered bytes stay unchanged",
+    "wrong identity and corrupt ciphertext reject without target publication; real archive stays immutable",
+    "fresh private kubeconfig/cluster/PVC and measured default-deny egress verified before recovered authority enters the pod",
+    "restored observer-only service answers fresh nonce-bound signed heads with original public pin, stream and exact retained checkpoint under original TLS trust",
+    "both restored writer and observer configurations authenticate read-only heads using the original CA, leaf identity and signing pin",
+    "recovered collector check rejects expired, wrong-role and denied fixture authority; TLS name mismatch rejects without leaking credentials",
+    "reader, writer and invalid credentials cannot commit; logical identity/checkpoint database remains unchanged",
+    "incorrect signing pin, observer credential and TLS trust reject against the recovered service",
+    "recovered pod replacement preserves the same private PVC, signing identity, exact checkpoint database and enforced egress denial",
+    "original restored TLS and relocated service configuration remain valid after pod replacement; collector check stays read-only"
+  ],
+  "input_scope": "synthetic two-checkpoint archive",
+  "working_lab_modified": false,
+  "source_audit_profile": "not contacted",
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "original_tls_configuration_recovery_qualified": true,
+  "started_at": "2026-12-11T21:49:10.610461+00:00",
+  "source_inventory": {
+    "tests/qualify_witness_recovery.py": "ba4a6aa5b053e1bfb045ecce2aa3a0d05358021820a25a4b176bad21cb1348a1",
+    "Dockerfile.witness": "5e7e057dbe05a98f8c5187dd7c7196fd20805c5c05ae234f4881168d909e5372",
+    "cmd/hsm-witness/main.go": "75b3e66bd31aa39ef143920832f96ee39c40003d67a5363b4f182432d4af7277",
+    "cmd/hsm-witness/recovery.go": "bc66f6516f1cd357609f80c7678c66b3bf4b64f0b9bd667032e2595c32014161",
+    "internal/auditwitness/recovery.go": "849d40c58f420f33e10e147e25f3941c1e529b9a96bd0cd83765a68d1bbdf26e",
+    "internal/auditwitness/server.go": "3c29277abcfecfb46c427b2745d37d9c9776179fa6ce4a58321126e482f50607",
+    "cmd/hsm-audit/main.go": "8f75dcb015fa1a80ef3eaca92ad1e0d1152da5779374d595523ef70370262084",
+    "internal/auditlog/client.go": "c43d8b46d77c87d980a96f199bff58e3cf27b0c9a982855f8dd04b401514a3e4",
+    "internal/auditlog/protocol.go": "2d6745eeaa6f7e0568db8b70e61d73cad4ec45b64cd47c69c127e68896db240e",
+    "internal/privatefile/file.go": "0d52a2f96c152ba4722289088abc7107efb957418d47552283f44d5909bf3272",
+    "go.mod": "ab9a24c85b33c2d232ed52ce5ccaa28e6d4ce497497af1651050bec33a91c3ae",
+    "go.sum": "838cb546a92752dffa0b3627d1e084edf0561fb79ec5000aa8c3a2c8328f0206",
+    "internal/auditwitness/config_recovery.go": "16030298415148baccd0fac0c4dc9e8226d919ee812ac8f97e329674dd3409f5",
+    "internal/retentionbudget/settings.go": "c6ba424df8a066cfd7a674c45790deaa32e4e6811ef3b29e2e9d18ac8c0a4076",
+    "tests/witness_configuration.py": "12eab9a4e370efcd297dd46bce9e2e91f548901bba7ccc775c55278b03b0b17a",
+    "cmd/hsm-retain/main.go": "e0b14fcbd1343077f7f16f5e9cf1a63d7e74c8ac31bf6b2154b7792ce51be9ea",
+    "internal/auditretention/check.go": "d86aa72656db0097b73225e5dbbd180a8acc13af7bc5cce057cc28e7addb4572",
+    "internal/auditretention/config.go": "e10a616c83498b7a18632a49dc2f2dd59cacdf16e16bc3cd325277c95db880dc",
+    "internal/auditretention/retention_test.go": "f15ebad269a22abe1e3704f67cce462faf70e92dabc34901608231c043149d09",
+    "internal/auditretention/store.go": "6e20580bf9a407ebf9fa8f4865882246f17a8398b96ab94cafd8d3c85b4ae5f0",
+    "internal/auditretention/sync.go": "332802ddf647d848c7bc408f288fe91bfa8a503fe75f4581b35b8ef6797a2dce"
+  },
+  "source_base": "9a33364b4aba6d0e0c7dab6779cef8fcd6e09cc6",
+  "working_tree_dirty": true,
+  "audit_verifier_sha256": "4492c4c6140301d23676263e875e18a31635817683211823f6ea0f45add32e75",
+  "retainer_check_sha256": "44d3ea95644abc02b8766465e62564ba2c9f37082e30ff6aa9c881443fa376bb",
+  "archive_sha256": "2367e85a27edae119a7f112839d4446dae6dc4a981d8581d1675a09686d75994",
+  "restored_sequence": 2,
+  "configuration_ciphertext_sha256": "76f16a68ba46645540c8dece44f85520f9edd676ee0dfa43c4c770076d409f24",
+  "original_ca_der_sha256": "0e2c740c7c11663d5c58cddb97b7df5a75259f4a46d0e78a03923f407769b0ee",
+  "original_leaf_der_sha256": "26b435dcfb7c58c2abe0bc42e294b7860d3f3e1083fc1751d7bd90d791e65f1e",
+  "server_certificate_expires_at": "2026-12-12T21:49:15Z",
+  "images": [
+    {
+      "reference": "hsm-lab/witness:stateful-qualification",
+      "id": "sha256:acd8ac71c73385172c96284190c51fc0d8aa5a465f1425a7bf1b6eb81ef92fda"
+    },
+    {
+      "reference": "hsm-lab/client:stateful-qualification",
+      "id": "sha256:a4c0c4b1cebe1f457c36fa99fda23328f1adaca279e470e8ccffdb675dc9c562"
+    }
+  ],
+  "network_admission": {
+    "attempts": 2,
+    "connections_before_admission": 0,
+    "consecutive_denied": 2
+  },
+  "network_egress_denial_observed": true,
+  "collector_check_scope": "synthetic loopback metadata source with recovered credential; no collector serve/custody",
+  "restart_network_admission": {
+    "attempts": 4,
+    "connections_before_admission": 2,
+    "consecutive_denied": 2
+  },
+  "configuration_restart_verified": true,
+  "ready_for_live_collection": false,
+  "fixture_cluster_and_volumes_cleaned": true,
+  "original_context_preserved": true,
+  "private_temporary_files_removed": true,
+  "finished_at": "2026-12-11T21:50:43.338356+00:00"
+}

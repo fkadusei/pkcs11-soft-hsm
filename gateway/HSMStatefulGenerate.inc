@@ -8,6 +8,12 @@ static CK_RV hbs_template(CK_ATTRIBUTE_PTR attributes,CK_ULONG count,bool privat
  for(CK_ULONG i=0;i<count;i++){
   CK_ATTRIBUTE& a=attributes[i];if(!seen.insert(a.type).second)return CKR_TEMPLATE_INCONSISTENT;
   if(a.ulValueLen&&!a.pValue)return CKR_ATTRIBUTE_VALUE_INVALID;
+  if(a.type==CKA_KEY_TYPE||a.type==CKA_CLASS){
+   if(!a.pValue||a.ulValueLen!=sizeof(CK_ULONG))return CKR_ATTRIBUTE_VALUE_INVALID;
+   CK_ULONG value;memcpy(&value,a.pValue,sizeof(value));
+   CK_ULONG expected=a.type==CKA_KEY_TYPE?(algorithm==1?CKK_HSS:CKK_XMSS):(privateKey?CKO_PRIVATE_KEY:CKO_PUBLIC_KEY);
+   if(value!=expected)return CKR_TEMPLATE_INCONSISTENT;
+  }
   if((a.type==CKA_LABEL||a.type==CKA_ID)&&a.ulValueLen>128)return CKR_ATTRIBUTE_VALUE_INVALID;
   if(a.type==CKA_VALUE||a.type==CKA_SEED||a.type==CKA_LOCAL||a.type==CKA_KEY_GEN_MECHANISM||a.type==CKA_ALWAYS_SENSITIVE||a.type==CKA_NEVER_EXTRACTABLE||a.type==CKA_HSS_KEYS_REMAINING)return CKR_ATTRIBUTE_READ_ONLY;
   if(a.type==CKA_PARAMETER_SET&&(privateKey||algorithm!=2))return CKR_ATTRIBUTE_TYPE_INVALID;

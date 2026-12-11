@@ -51,6 +51,10 @@ jobs:
         run: python3 tests/qualify_tls_rotation.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
       - name: Qualify stateful LMS/XMSS signing and strict recovery
         run: python3 tests/qualify_stateful.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
+      - name: Check pinned stateful primitive boundaries in an empty container
+        run: |
+          docker build --target hbs -t hsm-lab/hbs-test:local .
+          docker run --rm --network none -i --entrypoint python3 hsm-lab/hbs-test:local - < tests/stateful_primitive.py
       - run: docker build -f Dockerfile.fips-readiness -t hsm-lab/fips-readiness:local .
       - run: kind create cluster --name hsm-ci
         id: create_ci_cluster

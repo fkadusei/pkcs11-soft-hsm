@@ -78,12 +78,14 @@ print('independent reference verification PASS')
         self.passed('repeated size queries and too-small buffers consume no indices; private values and seeds are never disclosed')
         for algorithm in ('LMS','XMSS'):
             key=self.keys[algorithm];before=self.native('inspect',algorithm,key)['before']
-            with ThreadPoolExecutor(max_workers=3) as executor:
-                futures=[executor.submit(self.native,'use',algorithm,key,True) for _ in range(3)]
-                results=[f.result() for f in futures]
-            for result in results:self.track(result)
-            assert self.native('inspect',algorithm,key)['before']==before-3
-        self.passed('independent native client processes obtain unique indices under concurrent signing and consume exactly one permitted index per returned signature')
+            for _ in range(3):
+                with ThreadPoolExecutor(max_workers=3) as executor:
+                    futures=[executor.submit(self.native,'use',algorithm,key,True) for _ in range(3)]
+                    results=[f.result() for f in futures]
+                for result in results:self.track(result)
+            assert self.native('inspect',algorithm,key)['before']==before-9
+        self.receipt['stateful_concurrency']={'rounds_per_algorithm':3,'clients_per_round':3,'signatures_per_algorithm':9}
+        self.passed('three rounds of three independent native client processes obtain unique indices under concurrent signing and consume exactly one permitted index per returned signature')
         for algorithm in ('LMS','XMSS'):
             self.native('mutations',algorithm,self.keys[algorithm])
             for extra in [{'extractable':True},{'bits':256},{'parameter_set':'unsupported'}]:
