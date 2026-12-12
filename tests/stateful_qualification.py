@@ -56,7 +56,7 @@ print('independent reference verification PASS')
         p=self.kube('exec','-i','deployment/hsm-lab','-c','client','--','python3','-c',program,body=json.dumps(result).encode(),check=False)
         if p.returncode:raise RuntimeError('independent RFC reference verification failed; public diagnostics suppressed')
 
-    def prepare(self,admin,reconnect,native_classical,pause_source):
+    def prepare(self,admin,auditor,operator,reconnect,native_classical,pause_source):
         self.receipt['stateful_phase']='profile-policy'
         policy=self.api(admin,'GET','policy');policy['mechanisms']=sorted(set(policy['mechanisms']+[0x4032,0x4033,0x4034,0x4036]))
         self.api(admin,'PUT','policy',policy)
@@ -102,6 +102,7 @@ print('independent reference verification PASS')
         self.receipt['stateful_phase']='inventory'
         self.inventory(admin)
         self.passed('authenticated key inventory reports readable LMS/XMSS names, exact parameter sets, immutable protected attributes and current remaining-signature budgets')
+        self.budget_rotation(admin,auditor,operator)
         self.receipt['stateful_phase']='exhaustion'
         exhausted=self.track(self.native('exhaust','LMS',self.keys['native-LMS']));assert exhausted['exhaustion_rejected'] and exhausted['after']==0
         rotated=self.track(self.native('generate','LMS'));assert rotated['public_key']!=exhausted['public_key']
@@ -109,6 +110,77 @@ print('independent reference verification PASS')
         self.passed('all LMS leaf indices exhaust once; exhausted keys cannot sign and rotation creates a different protected key with an independent fresh budget')
         self.crash(reconnect,pause_source)
         self.receipt['stateful_scope']={'profiles':PARAMETERS,'native_single_part_only':True,'source_recovery_requires_surviving_original_authority':True,'authority_loss_requires_key_replacement':True,'independent_verifiers':['Cisco hash-sigs 77688282cbfc0070f5355efeae8d2ea2f57b9168','RFC 8391 xmss-reference 171ccbd26f098542a67eb5d2b128281c80bd71a6']}
+
+    def budget_rotation(self,admin,auditor,operator):
+        self.receipt['stateful_phase']='budget-and-planned-rotation'
+        path='stateful/budgets'
+        initial=self.api(auditor,'GET',path)
+        assert initial['enabled'] and initial['policy']=={'lms_warning':8,'lms_critical':4,'xmss_warning':128,'xmss_critical':64}
+        assert initial['attention']==0 and len(initial['keys'])>=4
+        cli=self.kube('exec','-i','deployment/hsm-lab','-c','client','--','hsmctl','--url','http://127.0.0.1:8080','--token-stdin','request','GET','/api/v1/stateful/budgets',body=(admin+'\n').encode(),check=False)
+        if cli.returncode or not json.loads(cli.stdout)['enabled']:raise RuntimeError('documented hsmctl budget request failed; private output suppressed')
+        self.api(operator,'PUT',path+'/policy',initial['policy'],expected=403)
+        policy={'lms_warning':31,'lms_critical':30,'xmss_warning':1023,'xmss_critical':1022}
+        self.api(admin,'PUT',path+'/policy',policy)
+        self.api(admin,'PUT',path+'/policy',{**policy,'lms_warning':32},expected=422)
+        assert self.api(auditor,'GET',path)['policy']==policy
+        self.passed('read roles and hsmctl see verified signing budgets without PINs; only administrators set bounded thresholds and invalid policy is rejected')
+        for algorithm in ('LMS','XMSS'):
+            old=self.track(self.native('generate',algorithm));key=old['id'];authority=old['authority_id']
+            def row():
+                report=self.api(auditor,'GET',path)
+                return next(k for k in report['keys'] if k['id']==authority)
+            assert row()['state']=='healthy' and row()['remaining_signatures']==old['capacity']
+            first=self.track(self.native('use',algorithm,key));assert row()['state']=='warning'
+            second=self.use_example(algorithm,key)
+            assert second['remaining']==old['capacity']-2 and second['independently_verified'] and second['authority_id']==authority
+            if second['signature_index'] in self.indices[key]:raise RuntimeError('existing-key example reused an index')
+            self.indices[key].add(second['signature_index'])
+            assert row()['state']=='critical'
+            replacement=self.track(self.rotate_example(algorithm,key));assert replacement['public_key']!=old['public_key'] and replacement['cutover_pending'] and replacement['old_authority_id']==authority
+            self.reject_cross_key(first,replacement)
+            self.api(admin,'POST',f'tokens/{self.token}/keys/{key}/destroy',{'pin':self.pin,'confirm':key})
+            assert row()['state']=='retired' and row()['remaining_signatures']==0
+            try:self.native('inspect',algorithm,key)
+            except RuntimeError:pass
+            else:raise RuntimeError('old key still available after planned cutover')
+            self.track(self.native('use',algorithm,replacement['id']))
+            self.keys['rotation-new-'+algorithm]=replacement['id']
+            self.keys['rotation-old-'+algorithm]=key
+        self.receipt['stateful_rotation']={'algorithms':['LMS','XMSS'],'old_keys_retired':True,'replacement_public_identities_distinct':True,'old_signatures_rejected_by_replacement_trust':True}
+        self.passed('both algorithms warn then become critical, generate independent replacements, reject old signatures under new trust, retire old identities and continue signing')
+
+    def rotate_example(self,algorithm,old_id):
+        result=self.kube('exec','-i','deployment/hsm-lab','-c','client','--','python3','/opt/examples/stateful/rotate.py','--token',self.token,'--algorithm',algorithm,'--old-id',old_id,'--pin-stdin',body=(self.pin+'\n').encode(),check=False,timeout=180)
+        if result.returncode:raise RuntimeError('stateful rotation example failed; private output suppressed')
+        try:return json.loads(result.stdout.splitlines()[-1])
+        except (ValueError,IndexError):raise RuntimeError('rotation example returned no bounded result') from None
+
+    def use_example(self,algorithm,key_id):
+        result=self.kube('exec','-i','deployment/hsm-lab','-c','client','--','python3','/opt/examples/stateful/use.py','--token',self.token,'--algorithm',algorithm,'--id',key_id,'--pin-stdin',body=(self.pin+'\n').encode(),check=False,timeout=180)
+        if result.returncode:raise RuntimeError('stateful existing-key example failed; private output suppressed')
+        try:return json.loads(result.stdout.splitlines()[-1])
+        except (ValueError,IndexError):raise RuntimeError('existing-key example returned no bounded result') from None
+
+    def reject_cross_key(self,old,replacement):
+        program="""import base64,json,subprocess,sys,tempfile
+from pathlib import Path
+r=json.load(sys.stdin)
+with tempfile.TemporaryDirectory() as d:
+ p=Path(d)
+ for n,v in [('public',r['replacement_public']),('signature',r['old_signature']),('message',r['old_message'])]:
+  (p/n).write_bytes(base64.b64decode(v))
+ binary='/opt/tests/reference/'+('lms' if r['algorithm']=='LMS' else 'xmss')+'-reference-verify'
+ assert subprocess.run([binary,str(p/'public'),str(p/'signature'),str(p/'message')],capture_output=True,timeout=20).returncode!=0
+print('old signature rejected under replacement trust')
+"""
+        body={'algorithm':old['algorithm'],'replacement_public':replacement['public_key'],'old_signature':old['signature'],'old_message':old['message']}
+        result=self.kube('exec','-i','deployment/hsm-lab','-c','client','--','python3','-c',program,body=json.dumps(body).encode(),check=False)
+        if result.returncode:raise RuntimeError('independent verifier accepted old signature with replacement public identity')
+
+    def witness_outage(self,auditor):
+        self.api(auditor,'GET','stateful/budgets',expected=503)
+        self.passed('budget reads fail closed while the independent signing authority is unavailable')
 
     def crash(self,reconnect,pause_source):
         self.receipt['stateful_phase']='crash'
@@ -182,6 +254,14 @@ c=bytearray(Path('/recovery/platform.age').read_bytes());c[-1]^=1;Path('/recover
 
     def after_restore(self,admin):
         self.receipt['stateful_phase']='restore-continuity'
+        restored=self.api(admin,'GET','stateful/budgets')
+        assert restored['policy']=={'lms_warning':31,'lms_critical':30,'xmss_warning':1023,'xmss_critical':1022}
+        for algorithm in ('LMS','XMSS'):
+            old=self.public[self.keys['rotation-old-'+algorithm]]
+            old_id=hashlib.sha256(b'hsm-stateful-key-v1\n'+bytes([1 if algorithm=='LMS' else 2])+base64.b64decode(old)).hexdigest()
+            assert next(k for k in restored['keys'] if k['id']==old_id)['state']=='retired'
+            self.track(self.native('use',algorithm,self.keys['rotation-new-'+algorithm]))
+        self.passed('complete recovery preserves warning thresholds, retirement tombstones and replacement signing identities')
         for algorithm in ('LMS','XMSS'):
             key=self.keys[algorithm];inspected=self.native('inspect',algorithm,key)
             assert inspected['before']==self.after_snapshot[algorithm]['before'] and inspected['public_key']==self.snapshot[algorithm]['public_key']

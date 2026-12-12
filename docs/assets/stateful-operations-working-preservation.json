@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "before": {
+    "context": "kind-agent-platform",
+    "namespace": "hsm-lab",
+    "state": "ready",
+    "storage_uid": "85d1b1ee-3d8f-4ab0-b745-ee87f981ab6c",
+    "audit_profile": "local",
+    "crypto_extensions": [
+      "provider-ec-v1"
+    ],
+    "gateway_ready": true,
+    "maintenance": false
+  },
+  "after": {
+    "context": "kind-agent-platform",
+    "namespace": "hsm-lab",
+    "state": "ready",
+    "storage_uid": "85d1b1ee-3d8f-4ab0-b745-ee87f981ab6c",
+    "audit_profile": "local",
+    "crypto_extensions": [
+      "provider-ec-v1"
+    ],
+    "gateway_ready": true,
+    "maintenance": false
+  },
+  "observed_equal": true,
+  "scope": "Read-only labctl status metadata before and after disposable qualification; no PIN values or private key material inspected.",
+  "working_lab_mutation_performed": false,
+  "live_enrollment_performed": false
+}

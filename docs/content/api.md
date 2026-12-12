@@ -160,3 +160,6 @@ Administrative management routes are `GET /api/v1/scanners`, `POST /api/v1/scann
 
 
 Witnessed P1 `hsm-server platform-restore` and `platform-restore-resume` require `--partition` and `--partition-uid` to confirm the original authenticated realm. P1 `audit-inspect` produces a version-2 plan with immutable partition/application scope; unpartitioned plans remain version 1. See [the P1 command workflow](p1-witness-recovery.html). This adds no REST cryptographic endpoint.
+## Stateful signing budgets
+
+`GET /api/v1/stateful/budgets` gives authenticated readers a witnessed LMS/XMSS budget report without a token PIN. It returns `enabled: false` in local mode. When enabled, every read verifies the original witness; a failed check returns 503. Reported identities come from the registration/reservation journal, so verify actual token objects with PIN-protected inventory before cutover. `remaining_signatures` includes burned uncertain reservations. `PUT /api/v1/stateful/budgets/policy` is administrator-only and changes the warning/critical notice counts, not a key or signing index. See [lab 07](lab-stateful-rotation.html) for request bodies and failure checks.

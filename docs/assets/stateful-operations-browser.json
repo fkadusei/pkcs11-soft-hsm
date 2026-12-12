@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "profile": "synthetic-console-browser-check-v1",
+  "scope": "Production web build served with a loopback-only synthetic API fixture; no working lab login or cryptographic operation.",
+  "checks": [
+    "synthetic administrator login and authenticated budget fetch",
+    "overview warning notice links to the budget page",
+    "LMS critical, XMSS healthy and LMS retired states render with remaining/capacity values",
+    "administrator threshold form updates both algorithms and displays the returned policy",
+    "390px viewport has document width 390px; wide key table scrolls within its labelled region",
+    "rotation runbook and lab 07 pages open with headings and anchors"
+  ],
+  "synthetic_api_fixture": "tests/stateful_console_fixture.py",
+  "working_lab_modified": false,
+  "limitations": [
+    "UI fixture validates rendering and request wiring; real authorization, witness integrity and cryptography are proven by Go and disposable Kubernetes tests."
+  ]
+}

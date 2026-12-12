@@ -63,6 +63,9 @@ func statefulRecoveryFixture(t *testing.T) (*witnessFixture, *Store, PlatformRes
 	if e = s.EnableStateful(); e != nil {
 		t.Fatal(e)
 	}
+	if e = s.SetStatefulBudgetPolicy(StatefulBudgetPolicy{LMSWarning: 12, LMSCritical: 6, XMSSWarning: 256, XMSSCritical: 128}); e != nil {
+		t.Fatal(e)
+	}
 	s.Policy.Mechanisms = append(s.Policy.Mechanisms, 0x4032, 0x4033, 0x4034, 0x4036)
 	raw, _ := json.Marshal(s.Policy)
 	if _, e = s.DB.Exec("INSERT INTO settings(name,value) VALUES('policy',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", string(raw)); e != nil {
@@ -128,6 +131,9 @@ func TestStatefulFullRecoveryReplaysPostSnapshotReservations(t *testing.T) {
 	defer s.DB.Close()
 	if e = s.EnableStateful(); e != nil {
 		t.Fatal(e)
+	}
+	if report, e := s.StatefulBudgets(); e != nil || report.Policy.LMSWarning != 12 || report.Policy.XMSSCritical != 128 {
+		t.Fatal("restored budget thresholds differ", report, e)
 	}
 	r := statefulCall(t, s, "query", id)
 	if r.RV != 0 || r.Index != 2 || r.Remaining != 30 {

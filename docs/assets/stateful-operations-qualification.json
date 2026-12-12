@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "profile": "stateful-hbs-signing-recovery-v1",
+  "verdict": "PASS",
+  "working_lab_modified": false,
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "started_at": "2026-12-12T06:54:58.806569+00:00",
+  "source_inventory": {
+    "tests/qualify_stateful.py": "ebb2ec5a7de161d30363c5ed295033a4b90b14e494c620cd9e1235be9f9a5ba9",
+    "tests/qualify_audit.py": "f3e622d20daca377ef5342a50a363f8e97983f880525150a3649a68d302319d3",
+    "tests/stateful_qualification.py": "b20996b03b5f0707bfaaf3ce0d7a1ac164aafae6bb11825a464aadc4f1fac327",
+    "tests/stateful_native.py": "9568c55f1368ff782fc15505ec8f1a6854f28506178ecfd4558636118724f58c",
+    "internal/control/stateful.go": "91c3032df4639cd747a25d34c3c56d1ec7bfa726fd2e23774837f34c83367477",
+    "gateway/HSMStateful.h": "48c71c91a41b82fa6fff3ce20622fbbc2b621303ca898d12141b5441f5bfe21f",
+    "gateway/HSMStatefulGenerate.inc": "7defcfcf5541d4f909b44d62318e66eeb0c3510ee4dc8362dd4fc08c81670f8f",
+    "gateway/hbs_crypto.cpp": "0212de79da26f751c4a1912c8a4a5e9566fb75be2d9340e9526b9c381082effe",
+    "scripts/patch_softhsm_stateful.py": "526c06cf6bb2af21586976f139ec01fb36cb19b892643367c33279e50b443dff"
+  },
+  "qualification": {
+    "checks": [
+      "legacy management history is retained before reviewed enrollment",
+      "protected RSA signing through the native gateway verifies independently",
+      "offline enrollment preserves existing keys, token PINs, identities and policy",
+      "opt-in witnessed HBS profile preserves the existing protected RSA key and PIN; stateful index authority has no local-mode fallback",
+      "management and socket-only PKCS#11 generate LMS/HSS level-1 and XMSS keys; native and independent RFC reference verifiers accept signatures and reject changed messages/signatures",
+      "repeated size queries and too-small buffers consume no indices; private values and seeds are never disclosed",
+      "three rounds of three independent native client processes obtain unique indices under concurrent signing and consume exactly one permitted index per returned signature",
+      "invalid management stateful parameters, extractable generation, private copying and weakening attributes reject without changing signing budgets",
+      "native invalid handles and mechanism parameters reject through the RPC transport; explicit lab import/extract policy cannot enable stateful private import or weaken key protection",
+      "authenticated key inventory reports readable LMS/XMSS names, exact parameter sets, immutable protected attributes and current remaining-signature budgets",
+      "read roles and hsmctl see verified signing budgets without PINs; only administrators set bounded thresholds and invalid policy is rejected",
+      "both algorithms warn then become critical, generate independent replacements, reject old signatures under new trust, retire old identities and continue signing",
+      "all LMS leaf indices exhaust once; exhausted keys cannot sign and rotation creates a different protected key with an independent fresh budget",
+      "deterministic source crash after witnessed reservation and before cryptography burns the unreturned index; restart preserves keys/PIN and signs only at the following index",
+      "continuous external collector verifies bounded prefixes during native signing without application credentials or engine mounts",
+      "collector credential rejection is visible and recovery reloads private access without weakening HSM witness enforcement",
+      "unwritable custody storage raises an alert and collection resumes without discarding the verified prefix",
+      "collector restart catches up and a stopped collector reports stale saved evidence instead of healthy custody",
+      "independent verification labels imported historical baseline without retrospective execution assurance",
+      "independent observer verifies JSONL against a fresh pinned TLS witness checkpoint",
+      "auditor diagnostics allowed and unrestricted export denied to operator",
+      "export contains no fixture PINs or management credentials",
+      "modified and truncated exports fail independent verification",
+      "restart retains keys, audit chain and witness identity",
+      "budget reads fail closed while the independent signing authority is unavailable",
+      "witness outage produces failed retention readiness and metadata-only monitoring alerts",
+      "witness outage blocks management mutation and native cryptography while diagnostics remain available",
+      "witness restart preserves checkpoints and signing recovers without policy weakening",
+      "offline administrator recovery keeps witness continuity and protected keys while invalidating old access",
+      "stateful signing advances after the encrypted snapshot and key destruction records a witnessed retirement tombstone",
+      "fresh-witness verified recovery export survives source journal loss and includes operations after the encrypted backup",
+      "stateful recovery rejects missing journal tail, wrong witness and corrupted ciphertext without publishing a target or credential",
+      "witnessed recovery fences an older store without resetting the witness stream",
+      "encrypted full-platform recovery preserves protected-key operation and complete journal while archived access is invalidated",
+      "complete recovery preserves warning thresholds, retirement tombstones and replacement signing identities",
+      "full-journal cold recovery preserves protected LMS/XMSS keys, PINs and post-snapshot high-water marks; native signatures never reuse an earlier or burned index and retired keys stay blocked"
+    ],
+    "collected_at": "2026-12-12T06:55:39.663263+00:00",
+    "collector_binary_sha256": "e452203ddec3e5311d6db847c42db4d6847d09b0396df2aed04d9603fb4baba8",
+    "context": "kind-hsm-stateful-1cff32d806",
+    "fixture_stop_return_code": 0,
+    "images": {
+      "hsm-lab": [
+        {
+          "image_id": "sha256:1c0086296a46d515274e531e1652aebff17b8dfb47203a53cdd029308c73eec6",
+          "name": "client"
+        },
+        {
+          "image_id": "docker.io/library/import-2026-12-12@sha256:897ab497aa6a3c008f3e4662663d32902349ec309ccdd8617f9e7eab91c618f8",
+          "name": "hsm"
+        },
+        {
+          "image_id": "sha256:1c0086296a46d515274e531e1652aebff17b8dfb47203a53cdd029308c73eec6",
+          "name": "inspector"
+        }
+      ],
+      "witness": [
+        {
+          "image_id": "sha256:e6708bf8aef4d468d38b34ed0f4afa38459f7e63600a92862003ce0e127a7ca0",
+          "name": "witness"
+        }
+      ]
+    },
+    "last_verification": {
+      "fresh_witness_head": true,
+      "historical_execution_assurance": "baseline records were not witnessed at original execution time",
+      "legacy_baseline_records": 65,
+      "ownership_assurance": "operator_assessed",
+      "profile": "witnessed-audit-v1",
+      "through_sequence": 11305,
+      "verdict": "PASS"
+    },
+    "namespace": "hsm-audit-4b00f6b5",
+    "namespace_cleaned": true,
+    "native_cleanup_outage": {
+      "cleanup_completed": true,
+      "denied": true
+    },
+    "native_outage": {
+      "denied": true,
+      "initialized": false,
+      "rv": 48
+    },
+    "profile": "witnessed-audit-v1",
+    "retention_export_verification": {
+      "fresh_witness_head": true,
+      "historical_execution_assurance": "baseline records were not witnessed at original execution time",
+      "legacy_baseline_records": 65,
+      "ownership_assurance": "operator_assessed",
+      "profile": "witnessed-audit-v1",
+      "through_sequence": 11203,
+      "verdict": "PASS"
+    },
+    "slice": "stateful-hbs-signing-and-recovery",
+    "source_base": "cccf5288d68c6f6a39d4eda96a08f8b121fb8c29",
+    "source_inventory": {
+      "Dockerfile": "b4930eec3c04e69faa8cbc0561e48bce4f5fcf60a69a264f6a2649e97520c94b",
+      "clients/hsm-probe/client.go": "65ef392c11ed16c4f9e32f17afa37f9e238e5165487d99e7d323f314fcb497a7",
+      "clients/hsm-probe/main.go": "d486615040e2c6e84c930c42365480c61fe46c9024343110d90489b9373ace2b",
+      "cmd/hsm-audit/main.go": "8f75dcb015fa1a80ef3eaca92ad1e0d1152da5779374d595523ef70370262084",
+      "cmd/hsm-retain/main.go": "e0b14fcbd1343077f7f16f5e9cf1a63d7e74c8ac31bf6b2154b7792ce51be9ea",
+      "cmd/hsm-server/audit_commands.go": "f1b9dc159eea658984c648feb1e9ea78c9d22f7719be70a41de766b41653ba02",
+      "cmd/hsm-server/main.go": "4ac389d8f3a9df273a8923db225f070ac13428efd6023483814db44cd6e2a8a4",
+      "cmd/hsm-witness/main.go": "75b3e66bd31aa39ef143920832f96ee39c40003d67a5363b4f182432d4af7277",
+      "cmd/hsmctl/audit.go": "5f6a74fd5ec1a84628f864999bc67fcb25cbc817097dcb17cf36f127b7470be0",
+      "cmd/hsmctl/main.go": "087ee95e4e65b44a8df9f7e37124ff13499808343552946943170ab9225bf82d",
+      "cmd/hsmctl/scanner.go": "37ca1eed059c6426abc44283d75dd4cfd1fcffd337f578db86bf5f70e7dd3371",
+      "gateway/HSMStateful.h": "48c71c91a41b82fa6fff3ce20622fbbc2b621303ca898d12141b5441f5bfe21f",
+      "gateway/HSMStatefulGenerate.inc": "7defcfcf5541d4f909b44d62318e66eeb0c3510ee4dc8362dd4fc08c81670f8f",
+      "gateway/hbs_crypto.cpp": "0212de79da26f751c4a1912c8a4a5e9566fb75be2d9340e9526b9c381082effe",
+      "go.mod": "ab9a24c85b33c2d232ed52ce5ccaa28e6d4ce497497af1651050bec33a91c3ae",
+      "go.sum": "838cb546a92752dffa0b3627d1e084edf0561fb79ec5000aa8c3a2c8328f0206",
+      "internal/auditlog/client.go": "c43d8b46d77c87d980a96f199bff58e3cf27b0c9a982855f8dd04b401514a3e4",
+      "internal/auditlog/page.go": "3f825405c660fa4dab31a7a1812d3215623fbb42df6432640bed3c40949ff944",
+      "internal/auditlog/protocol.go": "2d6745eeaa6f7e0568db8b70e61d73cad4ec45b64cd47c69c127e68896db240e",
+      "internal/auditlog/protocol_test.go": "954310c0127cd63654d13f15be1f05568291d157ed236698ed7973d4a86aa6cf",
+      "internal/auditlog/verify.go": "a11026f795be588ba0752d33e0d9a9ea05e6e9922f35d73cb471d22e18a75260",
+      "internal/auditretention/check.go": "d86aa72656db0097b73225e5dbbd180a8acc13af7bc5cce057cc28e7addb4572",
+      "internal/auditretention/config.go": "e10a616c83498b7a18632a49dc2f2dd59cacdf16e16bc3cd325277c95db880dc",
+      "internal/auditretention/retention_test.go": "f15ebad269a22abe1e3704f67cce462faf70e92dabc34901608231c043149d09",
+      "internal/auditretention/store.go": "6e20580bf9a407ebf9fa8f4865882246f17a8398b96ab94cafd8d3c85b4ae5f0",
+      "internal/auditretention/sync.go": "332802ddf647d848c7bc408f288fe91bfa8a503fe75f4581b35b8ef6797a2dce",
+      "internal/auditwitness/config_recovery.go": "16030298415148baccd0fac0c4dc9e8226d919ee812ac8f97e329674dd3409f5",
+      "internal/auditwitness/config_recovery_test.go": "0544cc30ffd9920c177e078af3e8035cfff6181fd292cb8928d56194f4bd2fe8",
+      "internal/auditwitness/recovery.go": "849d40c58f420f33e10e147e25f3941c1e529b9a96bd0cd83765a68d1bbdf26e",
+      "internal/auditwitness/recovery_test.go": "70eee9750af4deedd2918a66e902f769b59da7c8949550d79c2ee29de43b6a91",
+      "internal/auditwitness/server.go": "3c29277abcfecfb46c427b2745d37d9c9776179fa6ce4a58321126e482f50607",
+      "internal/auditwitness/server_test.go": "7bd775713bb84202685ad2e81a605510eed856567bbdc30666410cb1cebb6a24",
+      "internal/control/audit_adoption.go": "d1f4524b6982f76d6ee04131cb8aa67d5676d182d010e66943cd81fb29b2aa32",
+      "internal/control/audit_adoption_test.go": "62793c64fba9a44dcb2f142504fe20676f00afc879a061869b0a2cc94de10685",
+      "internal/control/audit_http.go": "f0bcec246c35fdf14116b47fb2626f46bdfe40cab7780ac84f7dfdb5b5a5576a",
+      "internal/control/audit_platform.go": "5e1cf9ef87d14342a7062c81642d02ff95471f59250e374a5b519521abf76f0b",
+      "internal/control/audit_trail.go": "89c191a50c145842f001daa7ced5497ef53c35f3b9ba3fcc509b7d39d23f64d1",
+      "internal/control/platform.go": "a0f9864966c5dc71243a793f2e847f2fd1d9328eb641899ded9dc131c6f348bb",
+      "internal/control/platform_restore.go": "2fd68a228f7f1a23e5cf4a2979d1ffb41c4bdf4901560f2bcba8bd8afebb8692",
+      "internal/control/policy.go": "649515a30d2d31438eb259e1ac7dc7f2b28233892da9641b8c2e474629f4f9f8",
+      "internal/control/recovery.go": "04700c34fa8fead6a3206b494d5271a43afd66fb4cc9418b801cb39c6ab61f04",
+      "internal/control/scanner_identity.go": "ccad51f02b5e744f744be30dece0ead678553f86a8d2a03d7d919d6c56e90b13",
+      "internal/control/scanner_server.go": "9908de35185232b21c4a6d6d1e78ae85bf9c66bd5790ed2fd07c3121c2e2a38e",
+      "internal/control/scanner_test.go": "a403a41a5f7536209e642eb130261a46f50845ef361491bda97bf256ece0e201",
+      "internal/control/scanner_tls.go": "f1df31c2c1e2883f7795a192f4951450cecc119cb8142cd5cc62cd31c9bba657",
+      "internal/control/stateful.go": "91c3032df4639cd747a25d34c3c56d1ec7bfa726fd2e23774837f34c83367477",
+      "internal/control/store.go": "f26376d7e7d2d390299510f10030739ac359255d976d0a8bcea48a180d6308e4",
+      "scripts/health_check.py": "fa74ac77309f8513d5dcdfb5b366f87578536589ce5b1e8aae14a071e4282fe0",
+      "scripts/lab.py": "659bade2755336d163fcd7d0d0bda180269482e49b0b2cdc950be80553d42b96",
+      "scripts/operations.py": "a4c2b40ee325249559d1d05aae1fdef885f63fde05c8eea2ddecb134ce6f0e17",
+      "scripts/patch_softhsm_stateful.py": "526c06cf6bb2af21586976f139ec01fb36cb19b892643367c33279e50b443dff",
+      "scripts/prepare_startup.py": "b104bf06f1f96a84ab032a1aa811e84b1c1a9808abc57d62ab28ce7a5fefdf91",
+      "tests/audit_native.py": "2331ff532836da5d54fd09ef92ddd844ae0f3fd2d630b7e1b399a5c595a803e0",
+      "tests/qualify_audit.py": "f3e622d20daca377ef5342a50a363f8e97983f880525150a3649a68d302319d3",
+      "tests/stateful_native.py": "9568c55f1368ff782fc15505ec8f1a6854f28506178ecfd4558636118724f58c",
+      "tests/stateful_qualification.py": "b20996b03b5f0707bfaaf3ce0d7a1ac164aafae6bb11825a464aadc4f1fac327",
+      "tests/tls_rotation.py": "d3e4f0088f20112a111f3558445e4958caa727d80f6913404e940de6e1489652"
+    },
+    "stateful_concurrency": {
+      "clients_per_round": 3,
+      "rounds_per_algorithm": 3,
+      "signatures_per_algorithm": 9
+    },
+    "stateful_phase": "qualified",
+    "stateful_returned_indices": {
+      "LMS": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13
+      ],
+      "XMSS": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "native-LMS": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "native-XMSS": [
+        0
+      ],
+      "rotation-new-LMS": [
+        0,
+        1,
+        2
+      ],
+      "rotation-new-XMSS": [
+        0,
+        1,
+        2
+      ],
+      "rotation-old-LMS": [
+        0,
+        1
+      ],
+      "rotation-old-XMSS": [
+        0,
+        1
+      ]
+    },
+    "stateful_rotation": {
+      "algorithms": [
+        "LMS",
+        "XMSS"
+      ],
+      "old_keys_retired": true,
+      "old_signatures_rejected_by_replacement_trust": true,
+      "replacement_public_identities_distinct": true
+    },
+    "stateful_scope": {
+      "authority_loss_requires_key_replacement": true,
+      "independent_verifiers": [
+        "Cisco hash-sigs 77688282cbfc0070f5355efeae8d2ea2f57b9168",
+        "RFC 8391 xmss-reference 171ccbd26f098542a67eb5d2b128281c80bd71a6"
+      ],
+      "native_single_part_only": true,
+      "profiles": {
+        "LMS": "SHA256-M32-H5-W8",
+        "XMSS": "XMSS-SHA2_10_256"
+      },
+      "source_recovery_requires_surviving_original_authority": true
+    },
+    "trust_boundary": "local rehearsal, shared host/cluster administrator",
+    "verdict": "PASS",
+    "working_lab_modified": false,
+    "working_tree_dirty": true
+  },
+  "owned_cluster_cleaned": true,
+  "default_context_preserved": true,
+  "source_base": "cccf5288d68c6f6a39d4eda96a08f8b121fb8c29",
+  "qualification_sources_unchanged_during_run": true,
+  "finished_at": "2026-12-12T07:02:39.318773+00:00"
+}

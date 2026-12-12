@@ -715,6 +715,33 @@ func (s *Server) Handler() http.Handler {
 	})
 	s.route(mux, "GET /api/v1/probe", "read", s.probe)
 	s.route(mux, "POST /api/v1/probe", "operate", s.probe)
+	s.route(mux, "GET /api/v1/stateful/budgets", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		report, err := s.Store.StatefulBudgets()
+		if err != nil {
+			bad(w, 503, "witnessed signing budget unavailable")
+			return
+		}
+		respond(w, 200, report)
+	})
+	s.route(mux, "PUT /api/v1/stateful/budgets/policy", "admin", func(w http.ResponseWriter, r *http.Request, p Principal) {
+		var policy StatefulBudgetPolicy
+		if !decode(w, r, &policy) {
+			return
+		}
+		if err := policy.validate(); err != nil {
+			bad(w, 422, err.Error())
+			return
+		}
+		if !s.Store.stateful {
+			bad(w, 409, "stateful signing profile is not enabled")
+			return
+		}
+		if err := s.Store.SetStatefulBudgetPolicy(policy); err != nil {
+			bad(w, 503, "witnessed signing budget policy unavailable")
+			return
+		}
+		respond(w, 200, policy)
+	})
 	s.route(mux, "GET /api/v1/audit", "read", func(w http.ResponseWriter, r *http.Request, p Principal) {
 		events, err := s.Store.Events(250)
 		if err != nil {

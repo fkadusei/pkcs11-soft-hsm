@@ -1,0 +1,7 @@
+.budget-state{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:3px 9px;text-transform:capitalize;font:600 .7rem var(--mono)}
+.budget-healthy{color:var(--accent);background:var(--accent-soft)}
+.budget-warning{color:var(--copper);background:var(--copper-soft)}
+.budget-critical,.budget-exhausted{color:var(--error);background:var(--error-soft)}
+.budget-retired{color:var(--muted);background:var(--bg2)}
+.budget-scroll-hint{display:none}
+@media(max-width:760px){.budget-scroll-hint{display:block}}

@@ -216,6 +216,10 @@
       [
         "lab-pqc",
         "06 \u00b7 Post-quantum operations"
+      ],
+      [
+        "lab-stateful-rotation",
+        "07 \u00b7 Stateful key rotation"
       ]
     ]
   },
