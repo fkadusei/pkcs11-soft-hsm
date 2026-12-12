@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "profile": "p2-witnessed-recovery-v1",
+  "verdict": "PASS",
+  "working_lab_modified": false,
+  "live_enrollment_performed": false,
+  "off_device_custody_confirmed": false,
+  "source_inventory": {
+    "tests/qualify_p2_witness_recovery.py": "74157ab53f466c1ca96dbdbba31d47c00e01e041af9e9d4e70c5e5c0bda38118",
+    "tests/p2_witnessed_runtime.py": "d0c37c0dd9852aab8304ba1dcc46b2373cad8817a2a711a70e06c96d5a615677",
+    "tests/qualify_keys.py": "51b76a4e3924fb7a5a4130b997862afcf7b34f776638f75de198e347afe362b6",
+    "internal/auditlog/protocol.go": "7cbea4e46795032f737530e4e4f29e462b7b6b6c9f248b82d7fdbf427b70798b",
+    "internal/control/audit_trail.go": "9bc52d9827885bc7b0ef7f4426c551037796d9d7e7ea95df5b4ad0c933429e43",
+    "internal/control/audit_partition.go": "0aaf892ac672e714f3f02e49c10c1d19a57a403b4175779395320b633827b990",
+    "internal/control/audit_platform.go": "1bdcde912ec5c8e01c869bb5b088ff8d5f8b68512d12b8861128da87321261d7",
+    "internal/control/audit_adoption.go": "5259ddac44c0acf9104b170124f527b1490953b0e6373435e9d18fd756d8fcf5",
+    "internal/control/platform_restore.go": "581a2e2311aa521a14c47c6b3da41bf4fb627ea4ef75299c3aed5b7c10f4c9e5",
+    "internal/control/key_policy.go": "ca5785efe1a7a25e625ede742cafd4d02b3589d466bf631872770becc5633395",
+    "cmd/hsm-server/main.go": "55ec1a29749a74761a43971521e4d23cef96a48d99996d43c388868044a48c7a",
+    "Dockerfile": "b4930eec3c04e69faa8cbc0561e48bce4f5fcf60a69a264f6a2649e97520c94b"
+  },
+  "started_at": "2026-12-12T16:58:08.515309+00:00",
+  "qualification": {
+    "time": "2026-12-12T17:02:06.508115+00:00",
+    "context": "kind-hsm-p2-wr-2f3bc60c80",
+    "passed": [
+      "server-owned logical identities are distinct from repeated labels and PKCS object selectors",
+      "RSA/ML-DSA signing verifies independently; unrelated objects are hidden even with the same token PIN",
+      "management discovery is scoped; legacy deletion is denied; unknown-key denials remain visible",
+      "revoke/reissue does not revive an initialized operation; a new initialization is required",
+      "sharing grants only one selected key; recipients cannot administer it; expired grants hide and deny use",
+      "retirement removes native visibility while preserving objects; token-only restore is rejected",
+      "persistent logical identities, backend bindings and fingerprints survive pod restart with explicit P1 readmission",
+      "logical key audit attribution excludes PINs and credential values",
+      "reviewed P2 enrollment binds mode, immutable realm and application set; existing RSA/ML-DSA keys sign after fresh native admission",
+      "post-snapshot P2 signing and grant changes advance the original witnessed journal without changing the encrypted key snapshot",
+      "wrong realm UID, stale journal and corrupt ciphertext reject without publishing recovered storage or access",
+      "complete original journal restores snapshot registry and per-key attribution while fencing the older writer",
+      "archived credentials, membership and grants deny access until the original owner is recovered and freshly admitted",
+      "fresh explicit key grants restore independently verified RSA/ML-DSA signing, per-key attribution and signed grant epochs"
+    ],
+    "working_lab_mutated": false,
+    "scope": "P2 RSA-2048/ML-DSA-65 sign-only prototype; witnessed strict recovery"
+  },
+  "owned_cluster_cleaned": true,
+  "default_context_preserved": true,
+  "sources_unchanged_during_run": true,
+  "finished_at": "2026-12-12T17:02:07.912775+00:00"
+}

@@ -15,17 +15,18 @@ const Profile = "witnessed-audit-v1"
 const Zero = "0000000000000000000000000000000000000000000000000000000000000000"
 
 type Event struct {
-	LogicalKeyID string `json:"logical_key_id,omitempty"`
-	ID           int64  `json:"id"`
-	At           string `json:"at"`
-	Actor        string `json:"actor"`
-	Function     string `json:"function"`
-	Token        string `json:"token"`
-	Mechanism    uint64 `json:"mechanism"`
-	Status       string `json:"status"`
-	RV           uint64 `json:"rv"`
-	Reason       string `json:"reason"`
-	Executed     *bool  `json:"executed"`
+	LogicalKeyID    string `json:"logical_key_id,omitempty"`
+	LogicalKeyEpoch string `json:"logical_key_epoch,omitempty"`
+	ID              int64  `json:"id"`
+	At              string `json:"at"`
+	Actor           string `json:"actor"`
+	Function        string `json:"function"`
+	Token           string `json:"token"`
+	Mechanism       uint64 `json:"mechanism"`
+	Status          string `json:"status"`
+	RV              uint64 `json:"rv"`
+	Reason          string `json:"reason"`
+	Executed        *bool  `json:"executed"`
 }
 type Record struct {
 	RecordedAt string `json:"recorded_at"`
@@ -77,7 +78,7 @@ func (r Record) Validate(stream string, sequence int64, previous string) error {
 	if r.Kind != "intent" && r.Kind != "completion" && r.Kind != "baseline" {
 		return errors.New("unknown audit record kind")
 	}
-	if r.Event.ID < 1 || r.Event.At == "" || len(r.Event.Actor) > 512 || len(r.Event.Function) > 256 || len(r.Event.Token) > 64 || len(r.Event.Reason) > 4096 {
+	if r.Event.ID < 1 || r.Event.At == "" || len(r.Event.Actor) > 512 || len(r.Event.Function) > 256 || len(r.Event.Token) > 64 || len(r.Event.Reason) > 4096 || r.Event.LogicalKeyEpoch != "" && (!ValidDigest(r.Event.LogicalKeyEpoch) || r.Event.LogicalKeyID == "") {
 		return errors.New("invalid audit metadata")
 	}
 	return nil

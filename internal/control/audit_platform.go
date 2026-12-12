@@ -37,7 +37,7 @@ func verifySnapshotAudit(s *Store, m PlatformManifest, config *auditlog.Config) 
 	if e := s.verifyStatefulBinding(m.StatefulProfile); e != nil {
 		return nil, e
 	}
-	if m.Format != 2 || m.Audit == nil || config == nil || m.Audit.Stream != config.Stream || m.Audit.PublicKey != config.PublicKey || m.KeyPolicy != "" {
+	if m.Format != 2 || m.Audit == nil || config == nil || m.Audit.Stream != config.Stream || m.Audit.PublicKey != config.PublicKey {
 		return nil, errors.New("matching original witness configuration and supported witnessed snapshot required")
 	}
 	if e := verifyPartitionBinding(s.DB, m); e != nil {
@@ -93,10 +93,18 @@ func importRecoveryJournal(s *Store, path string, m PlatformManifest, client *au
 		return empty, e
 	}
 	defer tx.Rollback()
+	if m.KeyPolicy == keyPolicyMode {
+		// Rebuild attribution from the independently verified event bodies. A
+		// snapshot mapping cannot survive replacing its parent audit rows.
+		if _, e = tx.Exec("DELETE FROM key_operation_audit"); e != nil {
+			return empty, e
+		}
+	}
 	if _, e = tx.Exec("DELETE FROM audit_trail;DELETE FROM audit;"); e != nil {
 		return empty, e
 	}
 	publicationVerified := false
+	keyAudit := map[int64]string{}
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 8192), 1<<20)
 	for scanner.Scan() {
@@ -105,15 +113,40 @@ func importRecoveryJournal(s *Store, path string, m PlatformManifest, client *au
 			return empty, e
 		}
 		event := record.Event
+		if m.KeyPolicy == keyPolicyMode {
+			if record.Sequence > m.Audit.Sequence && (event.Function == "management:POST /api/v1/key-policy/keys" || event.Function == "management:DELETE /api/v1/key-policy/keys/{id}") {
+				return empty, errors.New("post-snapshot P2 key creation or retirement requires a newer encrypted archive")
+			}
+			if record.Kind == "intent" && (event.LogicalKeyID != "" || event.LogicalKeyEpoch != "") {
+				return empty, errors.New("P2 intent carries unexpected key attribution")
+			}
+			if event.LogicalKeyID != "" {
+				if !digestString(event.LogicalKeyID) {
+					return empty, errors.New("invalid P2 logical-key attribution")
+				}
+				var exists int
+				if e = tx.QueryRow("SELECT COUNT(*) FROM logical_keys WHERE id=?", event.LogicalKeyID).Scan(&exists); e != nil || exists != 1 {
+					return empty, errors.New("journal names a key absent from the authenticated snapshot")
+				}
+				if old := keyAudit[event.ID]; old != "" && old != event.LogicalKeyID {
+					return empty, errors.New("P2 audit attribution changed within one event")
+				}
+			}
+		} else if event.LogicalKeyID != "" || event.LogicalKeyEpoch != "" {
+			return empty, errors.New("P2 attribution without a bound P2 snapshot")
+		}
 		if record.Kind == "completion" && event.ID == m.BackupAuditID && event.Function == "platform:backup" && event.Status == "completed" && event.RV == 200 && event.Reason == "encrypted platform archive "+m.ID+" published sha256 "+archiveDigest {
 			publicationVerified = true
-		}
-		if event.LogicalKeyID != "" {
-			return empty, errors.New("combined P2 witnessed recovery requires separate qualification")
 		}
 		_, e = tx.Exec(`INSERT INTO audit(id,at,actor,function,token,mechanism,status,rv,reason,executed) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at,actor=excluded.actor,function=excluded.function,token=excluded.token,mechanism=excluded.mechanism,status=excluded.status,rv=excluded.rv,reason=excluded.reason,executed=excluded.executed`, event.ID, event.At, event.Actor, event.Function, event.Token, event.Mechanism, event.Status, event.RV, event.Reason, event.Executed)
 		if e != nil {
 			return empty, e
+		}
+		if event.LogicalKeyID != "" && keyAudit[event.ID] == "" {
+			if _, e = tx.Exec("INSERT INTO key_operation_audit(audit_id,key_id,epoch) VALUES(?,?,?)", event.ID, event.LogicalKeyID, event.LogicalKeyEpoch); e != nil {
+				return empty, e
+			}
+			keyAudit[event.ID] = event.LogicalKeyID
 		}
 		raw, _ := json.Marshal(record)
 		if _, e = tx.Exec("INSERT INTO audit_trail VALUES(?,?,?,?)", record.Sequence, event.ID, record.Hash, string(raw)); e != nil {
@@ -169,6 +202,18 @@ func revokeSnapshotAccess(s *Store) error {
 			if _, e = tx.Exec(statement); e != nil {
 				return e
 			}
+		}
+	}
+	var keyMode string
+	if e = tx.QueryRow("SELECT value FROM settings WHERE name='key_policy'").Scan(&keyMode); e != nil && e != sql.ErrNoRows {
+		return e
+	}
+	if keyMode != "" && keyMode != keyPolicyMode {
+		return errors.New("incompatible recovered key policy")
+	}
+	if keyMode == keyPolicyMode {
+		if _, e = tx.Exec("UPDATE key_sign_grants SET generation=generation+1,revoked_at=COALESCE(revoked_at,strftime('%s','now'))"); e != nil {
+			return e
 		}
 	}
 	if _, e = tx.Exec("UPDATE identity_lifecycle SET generation=generation+1,revoked_at=COALESCE(revoked_at,?)", time.Now().Unix()); e != nil {

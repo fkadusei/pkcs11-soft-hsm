@@ -47,6 +47,8 @@ jobs:
         run: python3 tests/qualify_witness_recovery.py --original-config --witness-image hsm-lab/witness:local --age "$RUNNER_TEMP/hsm-custody-tools/age" --age-keygen "$RUNNER_TEMP/hsm-custody-tools/age-keygen" --output outputs/witness-config-recovery-qualification.json
       - name: Qualify P1 partitioned witnessed recovery
         run: python3 tests/qualify_p1_witness_recovery.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
+      - name: Qualify P2 partitioned witnessed recovery and fresh key grants
+        run: python3 tests/qualify_p2_witness_recovery.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
       - name: Qualify isolated witness TLS renewal and collector credential rotation
         run: python3 tests/qualify_tls_rotation.py --hsm-image hsm-lab/server:local --client-image hsm-lab/client:local --witness-image hsm-lab/witness:local
       - name: Qualify stateful LMS/XMSS signing and strict recovery

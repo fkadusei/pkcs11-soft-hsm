@@ -1,12 +1,12 @@
 Blurb: Enroll and recover one P1 partition per witnessed stream while preserving its immutable identity and requiring fresh membership and native admission.
 
-<span class="status implemented">IMPLEMENTED AND LOCALLY TESTED · P2 REMAINS GATED</span>
+<span class="status implemented">IMPLEMENTED AND LOCALLY TESTED · P1 SCOPE</span>
 
 ## Supported contract
 
 This profile combines **P1 partitions** with witnessed enrollment and format-2 full-platform cold recovery. Each archive contains exactly one partition; each partition uses its own witness signing identity/stream and complete retained journal. The original friendly partition ID, immutable random UID and ordered preprovisioned application set must survive recovery. This is not a merge into another realm, central directory recovery, multi-partition atomic snapshot or live migration.
 
-P2 sign-only key-policy stores and logical-key journals remain **blocked**. An empty P2 schema is not an exception. Local-only format-1 partition recovery keeps its existing procedure. The working lab stays in local audit mode with its keys/PINs, source/witness services and unselected activation profile intact. All qualification keys, PINs, stores and witnesses are synthetic and disposable.
+P2 sign-only key-policy stores use the [separate version-3 witnessed profile](p2-witness-recovery.html). This version-2 P1 procedure still rejects an incomplete or unbound P2 schema. Local-only format-1 partition recovery keeps its existing procedure. The working lab stays in local audit mode with its keys/PINs, source/witness services and unselected activation profile intact. All qualification keys, PINs, stores and witnesses are synthetic and disposable.
 
 ## Review and enroll a partition
 
@@ -53,7 +53,7 @@ hsm-server platform-restore --archive "$ENCRYPTED_ARCHIVE" \
   --confirm RESTORE_PLATFORM
 ```
 
-The target must not exist; an existing realm, even an empty directory, is never replaced. ID/UID are checked against the authenticated manifest and bound database before publishing a target or replacement access. Matching friendly names alone are insufficient. Wrong/missing confirmations, wrong witness, missing/stale/changed journal, corrupt archives and incompatible state reject. Every restored binding must match its signed realm marker and original application list. P2 metadata/schema or logical-key history remains unsupported.
+The target must not exist; an existing realm, even an empty directory, is never replaced. ID/UID are checked against the authenticated manifest and bound database before publishing a target or replacement access. Matching friendly names alone are insufficient. Wrong/missing confirmations, wrong witness, missing/stale/changed journal, corrupt archives and incompatible state reject. Every restored binding must match its signed realm marker and original application list. The separate [P2 witnessed profile](p2-witness-recovery.html) adds a reviewed sign-only mode binding and per-key grant revocation; this P1 receipt does not cover it.
 
 This deliberately extends the selected witness stream and **fences its older source writer**. Only run against an exclusively quiesced synthetic or deliberately approved recovery source. Never perform a parallel full restore against the live working witness as a casual test. This qualification uses fresh disposable streams and does not enroll or fence the working lab.
 
@@ -96,9 +96,9 @@ The local server tag above is a dedicated build of this source; build it with th
 
 Read-only working-continuity checks are optional and require both explicit flags. They compare source/witness PVC/deployment/pods, token/authority/policy/partition/fault/PIN-reminder metadata, original signed genesis and staging profile before/after. Normal metadata reads may advance legacy audit observations. No real archive, PIN, key or credential is loaded into the fixture or sent to CI.
 
-Representative runtime continuity uses RSA-2048, P-256 ECDSA, AES-256-GCM, SHA-256 HMAC, ML-DSA-65 and ML-KEM-768 through the gateway, with independent verification and protected attributes. These are bounded profiles, not all parameter sets or standard conformance. Additional Go cases cover wrong scope, missing/stale evidence, outages, interrupted resume and continued P2 rejection.
+Representative runtime continuity uses RSA-2048, P-256 ECDSA, AES-256-GCM, SHA-256 HMAC, ML-DSA-65 and ML-KEM-768 through the gateway, with independent verification and protected attributes. These are bounded profiles, not all parameter sets or standard conformance. Additional Go cases cover wrong scope, missing/stale evidence, outages, interrupted resume and refusal of a partial or unbound P2 schema.
 
-Retain the sanitized PASS/FAIL receipt, selected source fingerprints, image IDs, cleanup/default-context outcomes and any unresolved diagnostics. Local ownership shares host/cluster trust and does not qualify independent remote operation, hardware assurances, combined P2 recovery or off-device custody. The drive-copy/unlock/cold-recovery test remains deferred.
+Retain the sanitized PASS/FAIL receipt, selected source fingerprints, image IDs, cleanup/default-context outcomes and any unresolved diagnostics. Local ownership shares host/cluster trust and does not qualify independent remote operation, hardware assurances or off-device custody. The [separate P2 witnessed receipt](p2-witness-recovery.html) covers only its named sign-only profile. The drive-copy/unlock/cold-recovery test remains deferred.
 
 
 ## Recorded qualification and limits

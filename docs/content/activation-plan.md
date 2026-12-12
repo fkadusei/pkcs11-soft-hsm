@@ -218,7 +218,7 @@ Use [the original TLS/service recovery profile](tls-config-recovery.html) to res
 
 ## P1 partitioned witnessed recovery
 
-The [P1 witnessed recovery profile](p1-witness-recovery.html) covers one immutable partition/application set per original stream, explicit restore/resume ID+UID confirmation, archived-authority revocation and fresh owner-bound native admission. Qualification uses synthetic private Kubernetes stores and never enrolls or restores the working lab. P2 logical-key recovery, independent remote/off-device custody and production promotion remain gated.
+The [P1 witnessed recovery profile](p1-witness-recovery.html) covers one immutable partition/application set per original stream, explicit restore/resume ID+UID confirmation, archived-authority revocation and fresh owner-bound native admission. Qualification uses synthetic private Kubernetes stores and never enrolls or restores the working lab. The separate [P2 witnessed recovery profile](p2-witness-recovery.html) has bounded local evidence; independent remote/off-device custody and production promotion remain gated.
 
 
 ## Isolated TLS renewal and collector rotation

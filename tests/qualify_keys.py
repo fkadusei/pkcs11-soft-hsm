@@ -44,7 +44,8 @@ print('PASS native P2 sign-only proof',flush=True)
 '''
 WRAPPED='import sys\ntry:\n exec('+repr(NATIVE)+')\nexcept Exception as e:\n t=e.__traceback__\n while t.tb_next:t=t.tb_next\n print("SAFE_ERROR",type(e).__name__,t.tb_lineno,getattr(e,"value",None) if isinstance(getattr(e,"value",None),int) else "",flush=True)\n sys.exit(1)\n'
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--browser-preview',action='store_true');a=p.parse_args();namespace='hsm-p1-keys-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];created=False;forward=None;checks=[];sensitive=[];extra_namespaces=[];deployment='hsm-p1-alpha'
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--context',required=True);p.add_argument('--browser-preview',action='store_true');p.add_argument('--witnessed-recovery',action='store_true');p.add_argument('--hsm-image',default='hsm-lab/server:local');p.add_argument('--client-image',default='hsm-lab/client:local');p.add_argument('--witness-image',default='hsm-lab/witness:local');p.add_argument('--output',type=Path,default=ROOT/'outputs/p2-qualification.json');a=p.parse_args();namespace='hsm-p1-keys-'+secrets.token_hex(4);base=['kubectl','--context',a.context,'-n',namespace];created=False;forward=None;checks=[];sensitive=[];extra_namespaces=[];deployment='hsm-p1-alpha'
+ if a.browser_preview and a.witnessed_recovery:p.error('browser preview and witnessed recovery are separate profiles')
  def kube(*args,stdin=None):
   r=subprocess.run(base+list(args),input=stdin,capture_output=True,timeout=180)
   if r.returncode:raise RuntimeError('Kubernetes '+args[0]+' failed; private diagnostics suppressed')
@@ -82,7 +83,7 @@ def main():
    if child.poll() is None:child.kill();child.wait()
  def passed(label):checks.append(label);print('PASS '+label,flush=True)
  try:
-  m=old.renderer.manifest(namespace);m['items']=[x for x in m['items'] if x['kind']=='Namespace' or x['metadata']['name']=='hsm-p1-alpha'];pod=next(x for x in m['items'] if x['kind']=='Deployment')['spec']['template']['spec'];hsm,client=pod['containers'];hsm['env'].append({'name':'HSM_KEY_POLICY','value':'sign-only-v1'});next(x for x in hsm['env'] if x['name']=='HSM_APPLICATIONS')['value']='signer,other'
+  m=old.renderer.manifest(namespace);m['items']=[x for x in m['items'] if x['kind']=='Namespace' or x['metadata']['name']=='hsm-p1-alpha'];pod=next(x for x in m['items'] if x['kind']=='Deployment')['spec']['template']['spec'];hsm,client=pod['containers'];hsm['image']=a.hsm_image;client['image']=a.client_image;hsm['env'].append({'name':'HSM_KEY_POLICY','value':'sign-only-v1'});next(x for x in hsm['env'] if x['name']=='HSM_APPLICATIONS')['value']='signer,other'
   pod['volumes'] += [{'name':'other','emptyDir':{}},{'name':'other-tmp','emptyDir':{'medium':'Memory'}}];hsm['volumeMounts'].append({'name':'other','mountPath':'/run/gateway/other'});other=copy.deepcopy(client);other['name']='client-other';other['volumeMounts']=[{'name':'other','mountPath':'/run/gateway','readOnly':True},{'name':'other-tmp','mountPath':'/tmp'}];pod['containers'].append(other)
   kube('create','-f','-',stdin=json.dumps(m).encode());created=True;kube('rollout','status','deployment/hsm-p1-alpha','--timeout=120s')
   connect()
@@ -131,7 +132,10 @@ def main():
   for app in ('signer','other'):api('POST','applications',{'name':app,'ttl_seconds':3600},expected=201)
   native(body);passed('persistent logical identities, backend bindings and fingerprints survive pod restart with explicit P1 readmission')
   events=api('GET','audit');assert any(e.get('logical_key_id')==rsa_key['id'] for e in events);assert {e['function'] for e in events if e['rv']==0x1b}>={'C_CopyObject','C_CreateObject','C_WrapKey','C_UnwrapKey','C_DeriveKey','C_SetAttributeValue','C_DestroyObject'};assert not any(secret in json.dumps(events) for secret in sensitive);passed('logical key audit attribution excludes PINs and credential values')
-  if not a.browser_preview:
+  if a.witnessed_recovery:
+   from p2_witnessed_runtime import qualify
+   qualify(kube,base,namespace,{'hsm':a.hsm_image,'client':a.client_image,'witness':a.witness_image},admin,users,token,pin,{'rsa':rsa_key['id'],'mldsa':mldsa['id'],'unrelated':unrelated['id']},body,before,WRAPPED,passed,sensitive)
+  elif not a.browser_preview:
    spec=importlib.util.spec_from_file_location('recovery',ROOT/'scripts/platform-recovery.py');recovery=importlib.util.module_from_spec(spec);spec.loader.exec_module(recovery)
    def wrapper(*args):
     r=subprocess.run(['python3',str(ROOT/'scripts/platform-recovery.py'),*map(str,args)],capture_output=True,text=True,timeout=480)
@@ -156,14 +160,15 @@ def main():
     api('PUT','partition/members/alice',{'ttl_seconds':86400});api('PUT','partition/assignments/signer',{'owner':'alice','ttl_seconds':86400});api('POST','applications',{'name':'signer','ttl_seconds':3600},expected=201)
     api('PUT',f'key-policy/keys/{rsa_key["id"]}/grants/signer',{'ttl_seconds':3600});api('PUT',f'key-policy/keys/{mldsa["id"]}/grants/signer',{'ttl_seconds':3600});native(body)
     passed('full cold recovery preserves keys, registry and retirement; revokes archived credentials and key grants; explicit authority reissue restores verified signing')
-  result={'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'context':a.context,'passed':checks,'working_lab_mutated':False,'scope':'P2 RSA-2048/ML-DSA-65 sign-only prototype; fresh P1 store; lifecycle default-deny; host administrators trusted'}
+  result={'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'context':a.context,'passed':checks,'working_lab_mutated':False,'scope':'P2 RSA-2048/ML-DSA-65 sign-only prototype; witnessed strict recovery' if a.witnessed_recovery else 'P2 RSA-2048/ML-DSA-65 sign-only prototype; fresh P1 store; lifecycle default-deny; host administrators trusted'}
   if a.browser_preview:
    with tempfile.TemporaryDirectory(prefix='p2-browser-') as d:
     path=Path(d)/'admin.key';fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
     with os.fdopen(fd,'w') as f:f.write(admin)
     Path('outputs/p2-browser.json').write_text(json.dumps({'url':url,'credential_file':str(path),'namespace':namespace}));print('P2 browser fixture ready.',flush=True);deadline=time.monotonic()+480
     while time.monotonic()<deadline and not Path('outputs/p2-browser-done').exists():time.sleep(1)
-  Path('outputs/p2-browser-qualification.json' if a.browser_preview else 'outputs/p2-qualification.json').write_text(json.dumps(result,indent=2)+'\n');print(str(len(checks))+' P2 groups passed',flush=True)
+  target=ROOT/'outputs/p2-browser-qualification.json' if a.browser_preview else a.output
+  target.parent.mkdir(parents=True,exist_ok=True);target.write_text(json.dumps(result,indent=2)+'\n');print(str(len(checks))+' P2 groups passed',flush=True)
  finally:
   if forward and forward.poll() is None:forward.terminate();forward.wait(timeout=10)
   for owned in ([namespace] if created else [])+extra_namespaces:

@@ -29,6 +29,7 @@ type AuditEnrollmentPlan struct {
 	Partition      string   `json:"partition,omitempty"`
 	PartitionUID   string   `json:"partition_uid,omitempty"`
 	Applications   []string `json:"applications,omitempty"`
+	KeyPolicy      string   `json:"key_policy,omitempty"`
 }
 type AuditEnrollmentReceipt struct {
 	Profile                      string              `json:"profile"`
@@ -68,6 +69,10 @@ func baselinePlan(db *sql.DB, config *auditlog.Config) (AuditEnrollmentPlan, err
 		p.Partition = name
 		p.PartitionUID = uid
 		p.Applications = apps
+		p.KeyPolicy = p2ModeFromDB(db)
+		if p.KeyPolicy != "" {
+			p.Version = 3
+		}
 	}
 	h := baselineHasher()
 	var cursor int64
@@ -115,7 +120,7 @@ func sameEnrollment(a, b AuditEnrollmentPlan) bool {
 }
 func (p AuditEnrollmentPlan) validConfig(config auditlog.Config) bool { return p.valid(&config) }
 func (p AuditEnrollmentPlan) valid(config *auditlog.Config) bool {
-	scopeValid := p.Version == 1 && p.Partition == "" && p.PartitionUID == "" && len(p.Applications) == 0 || p.Version == 2 && identifier.MatchString(p.Partition) && digestString(p.PartitionUID) && validPlatformApplications(p.Applications)
+	scopeValid := p.Version == 1 && p.Partition == "" && p.PartitionUID == "" && len(p.Applications) == 0 && p.KeyPolicy == "" || p.Version == 2 && identifier.MatchString(p.Partition) && digestString(p.PartitionUID) && validPlatformApplications(p.Applications) && p.KeyPolicy == "" || p.Version == 3 && identifier.MatchString(p.Partition) && digestString(p.PartitionUID) && validPlatformApplications(p.Applications) && p.KeyPolicy == keyPolicyMode
 	return scopeValid && p.Stream == config.Stream && p.PublicKey == config.PublicKey && auditlog.ValidStream(p.Stream) && auditlog.ValidDigest(p.BaselineDigest) && p.AuditCount >= 0 && p.AuditThrough >= 0
 }
 func InspectAuditEnrollment(dir string, config *auditlog.Config) (AuditEnrollmentPlan, error) {
@@ -207,7 +212,7 @@ func EnrollAudit(dir string, config *auditlog.Config, plan AuditEnrollmentPlan) 
 		return receipt, e
 	}
 	name, uid, apps, e := witnessedPartitionScope(s.DB)
-	if e != nil || name != plan.Partition || uid != plan.PartitionUID || strings.Join(apps, ",") != strings.Join(plan.Applications, ",") {
+	if e != nil || name != plan.Partition || uid != plan.PartitionUID || strings.Join(apps, ",") != strings.Join(plan.Applications, ",") || p2ModeFromDB(s.DB) != plan.KeyPolicy {
 		return receipt, errors.New("reviewed partition scope changed; retain original plan and binding")
 	}
 	if name != "" {

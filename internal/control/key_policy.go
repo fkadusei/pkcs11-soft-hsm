@@ -53,6 +53,9 @@ func (s *Store) EnableKeyPolicy(tokenDir string) error {
 	if mode != "" && mode != keyPolicyMode {
 		return errors.New("incompatible persistent key-policy mode")
 	}
+	if s.auditClient != nil && mode != keyPolicyMode {
+		return errors.New("witnessed P2 requires its reviewed offline enrollment before runtime admission")
+	}
 	if mode == "" {
 		empty := true
 		err = filepath.WalkDir(tokenDir, func(path string, d os.DirEntry, e error) error {
