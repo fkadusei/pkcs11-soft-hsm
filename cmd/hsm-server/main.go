@@ -187,8 +187,8 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	if auditConfig != nil && os.Getenv("HSM_KEY_POLICY") != "" {
-		log.Fatal("combined P2 witnessed operation remains unqualified")
+	if auditConfig != nil && os.Getenv("HSM_KEY_POLICY") != "" && os.Getenv("HSM_PARTITION") == "" {
+		log.Fatal("witnessed P2 requires its private partition and reviewed original enrollment")
 	}
 	store, err := control.OpenWithAudit(dir, auditConfig)
 	if err != nil {

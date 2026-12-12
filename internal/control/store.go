@@ -142,6 +142,15 @@ func openStore(dir string, config *auditlog.Config, skipAudit bool) (*Store, err
 	if skipAudit {
 		return s, nil
 	}
+	if config != nil && p2ModeFromDB(db) != "" {
+		var raw string
+		var plan AuditEnrollmentPlan
+		err = db.QueryRow("SELECT plan FROM audit_enrollment WHERE id=1").Scan(&raw)
+		if err != nil || json.Unmarshal([]byte(raw), &plan) != nil || plan.Version != 3 || plan.KeyPolicy != keyPolicyMode || !plan.valid(config) {
+			db.Close()
+			return nil, errors.New("witnessed P2 requires its reviewed original enrollment plan")
+		}
+	}
 	// Enrolled stores cannot fall back to local-only auditing.
 	if err = s.initAuditTrail(config); err != nil {
 		db.Close()

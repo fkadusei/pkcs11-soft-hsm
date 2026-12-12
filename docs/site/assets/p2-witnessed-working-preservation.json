@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "before": {
+    "context": "kind-agent-platform",
+    "namespace": "hsm-lab",
+    "state": "ready",
+    "storage_uid": "85d1b1ee-3d8f-4ab0-b745-ee87f981ab6c",
+    "audit_profile": "local",
+    "gateway_ready": true,
+    "key_policy": false,
+    "maintenance": false
+  },
+  "after": {
+    "context": "kind-agent-platform",
+    "namespace": "hsm-lab",
+    "state": "ready",
+    "storage_uid": "85d1b1ee-3d8f-4ab0-b745-ee87f981ab6c",
+    "audit_profile": "local",
+    "gateway_ready": true,
+    "key_policy": false,
+    "maintenance": false
+  },
+  "observed_equal": true,
+  "scope": "Read-only labctl status before/after a private kind P2 rehearsal. No key or PIN values inspected.",
+  "working_lab_mutation_performed": false,
+  "live_enrollment_performed": false
+}

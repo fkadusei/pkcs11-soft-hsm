@@ -31,7 +31,7 @@ The version-controlled profile is `tests/profiles/p2-lab.json`:
 
 Native workflow latency includes signature initialization, buffer-size query and output retrieval through the gateway. Key discovery, login and attribute checks are setup. Independent verification is outside the native timer and inside verified-workflow throughput. First-use effects can appear in the first operation. Nearest-rank P95/P99 with ten samples are effectively the maximum; these are not confidence intervals. The audited runtime sampler runs every 0.5 seconds and contributes to the workload.
 
-This is a bounded laboratory profile, not sustained capacity, a tenant-isolation certification, a hardware comparison or full P2 production promotion. The 48-connection barriers do not qualify 48 distinct application workers. Go/Java P2 clients, broader permissions, storage/host power-loss durability, independently witnessed audit and migration remain separate gates.
+This is a bounded laboratory profile, not sustained capacity, a tenant-isolation certification, a hardware comparison or full P2 production promotion. The 48-connection barriers do not qualify 48 distinct application workers. The separate [P2 witnessed recovery profile](p2-witness-recovery.html) has local functional evidence; this load receipt does not measure combined witnessed capacity. Go/Java P2 clients, broader permissions, storage/host power-loss durability, independent remote witness operation and migration remain separate gates.
 
 ## Failure and isolation cases
 

@@ -151,4 +151,4 @@ Namespace deletion destroys these prototype PVCs. Check the explicit `hsm-p1-*` 
 
 ## Witnessed enrollment and whole-partition recovery
 
-Use [P1 witnessed recovery](p1-witness-recovery.html) for version-2 realm-bound plans and format-2 snapshots, exact original ID/UID/application checks, complete journal verification, stale-source fencing and explicit fresh membership/owner-bound admission after restore. This is a cold recovery into new storage, not migration or multi-partition atomic recovery. Local format-1 recovery remains available; combined P2 witnessed recovery remains blocked.
+Use [P1 witnessed recovery](p1-witness-recovery.html) for version-2 realm-bound plans and format-2 snapshots, exact original ID/UID/application checks, complete journal verification, stale-source fencing and explicit fresh membership/owner-bound admission after restore. The separate [P2 witnessed recovery](p2-witness-recovery.html) binds the sign-only mode with a version-3 plan and revokes archived key grants. These are cold recoveries into new storage, not migrations or multi-partition atomic recovery. Local format-1 recovery remains available.

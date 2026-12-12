@@ -173,6 +173,10 @@
         "P1 witnessed recovery"
       ],
       [
+        "p2-witness-recovery",
+        "P2 witnessed recovery"
+      ],
+      [
         "audit-retention",
         "Continuous audit retention"
       ],

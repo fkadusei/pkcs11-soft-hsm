@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "scope": "Generated public documentation served on loopback; no management login or live lab access.",
+  "checks": [
+    "P2 witnessed recovery page and operator navigation opened",
+    "search for key-policy-bind returned the P2 guide with a useful snippet",
+    "390px viewport and document width both measured 390px",
+    "page contents and previous/next links exposed in accessibility tree"
+  ],
+  "working_lab_modified": false
+}

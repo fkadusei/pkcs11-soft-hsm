@@ -10,7 +10,7 @@ The collector queries a fresh signed witness head, copies bounded journal pages 
 
 **Copying is asynchronous.** The default polling interval is five seconds. Neither that interval nor a healthy observation guarantees zero data loss. If the source is lost before its latest witnessed event bodies reach custody, strict [witnessed platform recovery](audit-adoption.html) rejects the missing tail. A witness stores hashes and cannot reconstruct those bodies. Collector failure does not change the HSM's existing witness-admission policy. Stop critical writers and investigate when custody is unhealthy.
 
-The local rehearsal shares the laptop/cluster administrator trust boundary and models separate ownership. It cannot protect against loss or compromise of that entire laptop. Independent remote acceptance, synchronous event-body custody, combined P1/P2 recovery, segmented archival/pruning and production capacity remain separate gates. The working lab keeps local audit mode until explicit adoption.
+The local rehearsal shares the laptop/cluster administrator trust boundary and models separate ownership. It cannot protect against loss or compromise of that entire laptop. Independent remote acceptance, synchronous event-body custody, segmented archival/pruning and production capacity remain separate gates. The [separate P2 recovery profile](p2-witness-recovery.html) has bounded local evidence. The working lab keeps local audit mode until explicit adoption.
 
 ## Prepare access and private configuration
 

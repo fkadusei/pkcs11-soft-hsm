@@ -12,7 +12,7 @@ Development and qualification use synthetic keys and disposable storage. The wor
 
 ## Scope and prerequisites
 
-This guide describes the **unpartitioned access model**. The separate [P1 profile](p1-witness-recovery.html) adds version-2 partition-bound enrollment and full recovery. Combined P2 witnessed recovery remains a separate qualification gate. Existing local-audit P1/P2 backup and recovery retain their existing procedures. Use the [witness guide](witnessed-audit.html) to provision a separate witness, deliver its public pin independently and keep writer/observer credentials private.
+This guide describes the **unpartitioned access model**. The separate [P1 profile](p1-witness-recovery.html) adds version-2 partition-bound enrollment and full recovery. The [P2 sign-only profile](p2-witness-recovery.html) adds version-3 reviewed mode binding and a separate 14-group local rehearsal. Existing local-audit P1/P2 backup and recovery retain their existing procedures. Use the [witness guide](witnessed-audit.html) to provision a separate witness, deliver its public pin independently and keep writer/observer credentials private.
 
 Stop the HSM service before each offline operation. The data lock rejects a second daemon or competing recovery. Keep a recoverable encrypted pre-enrollment backup and its recovery key outside the source store. Never delete audit rows to satisfy the fresh-store check or reinitialize token storage.
 
@@ -103,7 +103,7 @@ The pending marker is cleared only after recovery completion is witnessed and a 
 
 Use synthetic credentials and disposable namespaces/PVCs for the adoption rehearsal. The ordinary application container still receives only the gateway socket. A qualification-only inspector represents the trusted host operator. The rehearsal checks existing-key operation before enrollment and after encrypted recovery, metadata preservation, historical baseline labels, witness outages and recovery, archived access invalidation and older-store fencing.
 
-Local witness ownership remains simulated because the same laptop/cluster administrator controls both sides. The companion collector has its own qualification register. Independent remote custody, synchronous/zero-loss retention, gapped-disaster recovery, witness key rotation, combined P2 recovery and production resource budgets require separate evidence. The working lab is not enrolled merely because this guide or code is installed.
+Local witness ownership remains simulated because the same laptop/cluster administrator controls both sides. The companion collector has its own qualification register. Independent remote custody, synchronous/zero-loss retention, gapped-disaster recovery, witness key rotation and production resource budgets require separate evidence. P2 recovery has a [distinct bounded local profile](p2-witness-recovery.html). The working lab is not enrolled merely because this guide or code is installed.
 
 ## Reproduce and verify the rehearsal
 

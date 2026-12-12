@@ -136,7 +136,7 @@ These trusted-host commands require a stopped, exclusively locked store and priv
 | `hsm-server platform-restore` | Witnessed format 2 additionally requires `--witness-config` and `--audit-journal`; complete history, original stream, new target and saved replacement access are mandatory |
 | `hsm-server platform-restore-resume` | `--target-dir`, `--witness-config`, `--credential-output`, `--confirm RESUME_WITNESSED_RECOVERY`: complete an explicitly pending target without discarding acknowledged evidence |
 
-The independent `hsm-audit` verifier reports `legacy_baseline_records` and historical execution assurance. Baseline records were not witnessed at their original execution time. Combined P1/P2 adoption/recovery remains outside this bounded contract.
+The independent `hsm-audit` verifier reports `legacy_baseline_records` and historical execution assurance. Baseline records were not witnessed at their original execution time. This unpartitioned contract has separate [P1](p1-witness-recovery.html) and [P2 sign-only](p2-witness-recovery.html) witnessed recovery profiles; each requires its own reviewed partition/mode binding and complete journal.
 
 
 ## Bounded journal retention API

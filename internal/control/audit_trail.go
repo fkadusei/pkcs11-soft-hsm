@@ -87,7 +87,7 @@ func readAuditEvent(query rowQuerier, id int64, key bool) (Event, error) {
 			return event, e
 		}
 		if exists != 0 {
-			e = query.QueryRow("SELECT key_id FROM key_operation_audit WHERE audit_id=?", id).Scan(&event.LogicalKeyID)
+			e = query.QueryRow("SELECT key_id,epoch FROM key_operation_audit WHERE audit_id=?", id).Scan(&event.LogicalKeyID, &event.LogicalKeyEpoch)
 			if e != nil && e != sql.ErrNoRows {
 				return event, e
 			}
