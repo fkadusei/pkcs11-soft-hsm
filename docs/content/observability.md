@@ -90,6 +90,8 @@ The checkout’s private `.lab/management-profile.json` holds a context-bound re
 
 Use [continuous audit retention](audit-retention.html) for the read-only collector, private credential setup, start/stop/status commands, bounded journal API, health/metrics alerts and recovery from retained event bodies. Copying is asynchronous and a missing tail still blocks strict recovery. The local rehearsal models separate ownership; the working lab remains in local audit mode until explicit adoption.
 
+In the opt-in witnessed stateful profile, read [LMS/XMSS budgets](stateful-signatures.html#operator-exhaustion-retirement-and-rotation) through the management API or console. Warning and critical states use remaining **permitted** signatures, including uncertain reservations. An unavailable original witness makes the report fail; do not treat a stale cached count as capacity. These are console notices, not scheduled desktop alerts.
+
 
 ## Dependency supervision and activation preflight
 

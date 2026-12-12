@@ -13,6 +13,7 @@ shapes={
  '/api/v1/partition/assignments/{name}':{'owner':'string','ttl_seconds':'integer'},
  '/api/v1/applications':{'name':'string','ttl_seconds':'integer'},
  '/api/v1/probe':{'token':'string','pin':'string'},
+ '/api/v1/stateful/budgets/policy':{'lms_warning':'integer','lms_critical':'integer','xmss_warning':'integer','xmss_critical':'integer'},
  '/api/v1/tokens':{'label':'string','pin':'string','so_pin':'string'},
  '/api/v1/tokens/{serial}/reset':{'label':'string','pin':'string','so_pin':'string','confirm':'string'},
  '/api/v1/tokens/{serial}/pin':{'pin':'string','new_pin':'string'},
@@ -82,6 +83,18 @@ spec['components']['schemas'].update({
  'LogicalKey':obj({**{name:string for name in ('id','token','owner','algorithm','object_id','label','state','public_fingerprint')},'version':integer,'created_at':integer,'can_manage':boolean},('id','token','owner','algorithm','object_id','label','state','public_fingerprint','version','created_at','can_manage')),
  'KeySignGrant':obj({'key_id':string,'application':string,'subject':string,'generation':integer,'expires_at':integer,'revoked_at':{'type':['integer','null']},'state':string},('key_id','application','subject','generation','expires_at','revoked_at','state')),
 })
+budget_policy={name:integer for name in ('lms_warning','lms_critical','xmss_warning','xmss_critical')}
+budget_key={**{name:string for name in ('id','token','algorithm','state')},**{name:integer for name in ('capacity','next_index','remaining_signatures')},'retired':boolean}
+spec['components']['schemas'].update({
+ 'StatefulBudgetPolicy':obj(budget_policy,budget_policy.keys()),
+ 'StatefulBudgetKey':obj(budget_key,budget_key.keys()),
+ 'StatefulBudgetReport':obj({'version':integer,'enabled':boolean,'generated_at':string,'policy':ref('StatefulBudgetPolicy'),'keys':arr(ref('StatefulBudgetKey')),'attention':integer,'scope':string},('version','enabled','generated_at','policy','keys','attention','scope')),
+})
+spec['paths']['/api/v1/stateful/budgets']['get']['responses']['200']={'description':'Verified witnessed registration and reservation metadata; disabled on local profile. Does not prove token object presence.','content':{'application/json':{'schema':ref('StatefulBudgetReport')}}}
+spec['paths']['/api/v1/stateful/budgets/policy']['put']['requestBody']['content']['application/json']['schema']=ref('StatefulBudgetPolicy')
+spec['paths']['/api/v1/stateful/budgets/policy']['put']['responses']['200']={'description':'Administrator-only warning thresholds; cryptographic index authority unchanged.','content':{'application/json':{'schema':ref('StatefulBudgetPolicy')}}}
+for path in ('/api/v1/stateful/budgets','/api/v1/stateful/budgets/policy'):
+ for op in spec['paths'][path].values():op['description']+=' Opt-in unpartitioned witnessed LMS/XMSS profile. A failed or unavailable witness returns 503 instead of stale healthy capacity. No PIN or signing authority is returned.'
 for path,method,code,schema in [
  ('/api/v1/key-policy/keys','get','200',arr(ref('LogicalKey'))),
  ('/api/v1/key-policy/keys','post','201',ref('LogicalKey')),

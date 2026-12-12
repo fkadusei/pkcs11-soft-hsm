@@ -508,6 +508,118 @@
           "state"
         ],
         "additionalProperties": false
+      },
+      "StatefulBudgetPolicy": {
+        "type": "object",
+        "properties": {
+          "lms_warning": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lms_critical": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "xmss_warning": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "xmss_critical": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "lms_warning",
+          "lms_critical",
+          "xmss_warning",
+          "xmss_critical"
+        ],
+        "additionalProperties": false
+      },
+      "StatefulBudgetKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "remaining_signatures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "retired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "algorithm",
+          "state",
+          "capacity",
+          "next_index",
+          "remaining_signatures",
+          "retired"
+        ],
+        "additionalProperties": false
+      },
+      "StatefulBudgetReport": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/StatefulBudgetPolicy"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatefulBudgetKey"
+            }
+          },
+          "attention": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "enabled",
+          "generated_at",
+          "policy",
+          "keys",
+          "attention",
+          "scope"
+        ],
+        "additionalProperties": false
       }
     }
   },
@@ -2217,6 +2329,88 @@
                   "token",
                   "pin"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stateful/budgets": {
+      "get": {
+        "summary": "GET stateful/budgets",
+        "description": "Required management permission: read. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Opt-in unpartitioned witnessed LMS/XMSS profile. A failed or unavailable witness returns 503 instead of stale healthy capacity. No PIN or signing authority is returned.",
+        "responses": {
+          "200": {
+            "description": "Verified witnessed registration and reservation metadata; disabled on local profile. Does not prove token object presence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatefulBudgetReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/stateful/budgets/policy": {
+      "put": {
+        "summary": "PUT stateful/budgets/policy",
+        "description": "Required management permission: admin. Cookie-authenticated mutations require an Origin exactly matching http://HOST. A mutation error can indicate an unresolved outcome; inspect audit before retry. Opt-in unpartitioned witnessed LMS/XMSS profile. A failed or unavailable witness returns 503 instead of stale healthy capacity. No PIN or signing authority is returned.",
+        "responses": {
+          "200": {
+            "description": "Administrator-only warning thresholds; cryptographic index authority unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatefulBudgetPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or origin denied"
+          },
+          "409": {
+            "description": "Conflict or in-flight calls"
+          },
+          "422": {
+            "description": "Engine, backup or input rejection"
+          },
+          "503": {
+            "description": "Gateway, persistence or audit unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatefulBudgetPolicy"
               }
             }
           }

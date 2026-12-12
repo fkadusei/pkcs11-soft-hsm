@@ -31,4 +31,4 @@ with Client(args.token,pin,module=args.module,serial=True) as client:
     key_id=secrets.token_bytes(16);public,private=client.pair(args.algorithm,key_id)
     message=b'PKCS11 stateful signing lab';signature=client.sign(private,message,mechanism)
     client.verify(public,message,signature,mechanism)
-    print(json.dumps({'algorithm':args.algorithm,'object_id':key_id.hex(),'public_sha256':hashlib.sha256(client.attribute(public,0x11)).hexdigest(),'signature_index':signature_index(args.algorithm,signature),'remaining':client.remaining(private),'verified':True}))
+    print(json.dumps({'algorithm':args.algorithm,'object_id':key_id.hex(),'authority_id':client.authority_id(public,args.algorithm),'public_sha256':hashlib.sha256(client.attribute(public,0x11)).hexdigest(),'signature_index':signature_index(args.algorithm,signature),'remaining':client.remaining(private),'verified':True}))

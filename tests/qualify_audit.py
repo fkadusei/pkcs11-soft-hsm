@@ -174,7 +174,7 @@ def main():
    if a.stateful:
     from stateful_qualification import Qualification
     stateful=Qualification(kube,base,api,token,token_pin,receipt,passed)
-    stateful.prepare(admin,reconnect,native_run,pause_source)
+    stateful.prepare(admin,auditor,operator,reconnect,native_run,pause_source)
    def retention_health(expected=True,failure=None):
     target=api(admin,'GET','audit/integrity')['through_sequence'] if expected else 0
     for _ in range(100):
@@ -295,6 +295,7 @@ def main():
    assert select.select([held.stdout],[],[],30)[0]
    cleanup=json.loads(held.stdout.readline());held.wait(timeout=15);assert held.returncode==0 and cleanup['denied'] and cleanup['cleanup_completed'];receipt['native_cleanup_outage']=cleanup
    assert api(auditor,'GET','audit/integrity')['integrity']=='unverified';
+   if stateful:stateful.witness_outage(auditor)
    if a.retention:
     retention_health(False,'witness_unavailable')
     try:opener.open(retention_state['health_url']+'/readyz',timeout=2);raise RuntimeError('unverified custody was ready')
