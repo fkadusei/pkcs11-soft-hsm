@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prepare and inspect a retained host store for a dedicated kind lab."""
-import argparse, hashlib, json, os, re, secrets, stat, subprocess, sys
+import argparse, hashlib, http.client, json, os, re, secrets, socket, stat, subprocess, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -44,12 +44,34 @@ def selection(path):
 def kubectl(profile,*args,data=None):
  return call(['kubectl','--kubeconfig',profile['kubeconfig'],'--context',profile['context'],'--request-timeout=10s',*args],data=data,timeout=20)
 
+def node_mounts(node):
+ endpoint=os.environ.get('DOCKER_HOST','')
+ if endpoint.startswith('unix://'):
+  path=endpoint[len('unix://'):]
+  if not path.startswith('/') or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}',node):
+   raise RecoveryError('Invalid pinned Docker socket or node identity')
+  class UnixConnection(http.client.HTTPConnection):
+   def connect(self):
+    self.sock=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+    self.sock.settimeout(5)
+    self.sock.connect(path)
+  connection=UnixConnection('docker',timeout=5)
+  try:
+   connection.request('GET','/containers/'+node+'/json')
+   response=connection.getresponse()
+   if response.status!=200:raise RecoveryError('Dedicated Docker node inspection failed')
+   raw=response.read(1024*1024+1)
+   if len(raw)>1024*1024:raise RecoveryError('Docker node metadata exceeds limit')
+   return json.loads(raw)['Mounts']
+  finally:connection.close()
+ return json.loads(call(['docker','inspect',node,'--format','{{json .Mounts}}'],timeout=20))
+
 def check_host(profile,restored=False):
  root=Path(profile['host_root'])
  if not root.is_absolute() or not root.is_relative_to(Path.home()) or root.is_symlink() or not (root/'store').is_dir() or (root/'store').is_symlink() or (root/'store').stat().st_mode&0o077:
   raise RecoveryError('Private host store missing or changed')
  if not re.fullmatch('[0-9a-f]{32}',profile['store_marker']):raise RecoveryError('Invalid store identity')
- mounts=json.loads(call(['docker','inspect',profile['cluster']+'-control-plane','--format','{{json .Mounts}}'],timeout=20))
+ mounts=node_mounts(profile['cluster']+'-control-plane')
  if not any(m.get('Type')=='bind' and m.get('Source') in (str(root),'/host_mnt'+str(root)) and m.get('Destination')==MOUNT and m.get('RW') for m in mounts):
   raise RecoveryError('Dedicated node lacks the exact host store mount')
  if restored:

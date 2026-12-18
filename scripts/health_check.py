@@ -22,6 +22,7 @@ MESSAGES={
  'management_access':'Lab health metadata could not be authenticated.',
  'source_not_ready':'The lab service is not ready.',
  'storage_unavailable':'Lab persistent storage is unavailable.',
+ 'backup_unavailable':'The encrypted platform backup is missing or older than its allowed interval.',
  'supervisor_unavailable':'The lab connection supervisor is unavailable.',
  'dependency_configuration':'The audit dependency configuration needs attention.',
  'witness_unavailable':'The audit witness cannot be verified.',
@@ -43,6 +44,7 @@ MESSAGES={
 def observe(lab,ctx,port,profile=None):
  """Never uses the legacy bootstrap fallback or mutates workload/fault state."""
  codes=set();app={};snapshot={};witness_sequence=None;collector_expected=False
+ planned_at_start=bool(getattr(lab,'planned_backup',lambda _ctx:False)(ctx))
  try:
   snapshot=lab.snapshot(ctx,port,detail=False)
   if not snapshot.get('docker_ready'):codes.add('docker_unavailable')
@@ -52,6 +54,7 @@ def observe(lab,ctx,port,profile=None):
    if not snapshot.get('deployment_ready'):codes.add('source_unavailable')
   if not snapshot.get('supervisor_owned'):codes.add('supervisor_unavailable')
   if not snapshot.get('website_reachable'):codes.add('website_unavailable')
+  if isinstance(snapshot.get('backup'),dict) and not snapshot['backup'].get('recent'):codes.add('backup_unavailable')
  except Exception:codes.add('health_metadata_unavailable')
  try:
   app=lab.host_management(ctx,'status',port=port)
@@ -89,7 +92,10 @@ def observe(lab,ctx,port,profile=None):
     if witness_sequence is not None and witness_sequence-retained>cfg.get('max_lag_records',128):codes.add('journal_lag')
    except Exception:codes.add('collector_not_ready')
 
- return {'version':1,'checked_at':dt.datetime.now(dt.timezone.utc).isoformat(),'ready':not codes,'source_audit_profile':mode,'collector_expected':collector_expected,'witness_sequence':witness_sequence,'alerts':[{'code':code,'message':MESSAGES[code]} for code in sorted(codes)],'lab_mutation_performed':False,'human_delivery_confirmed':False}
+ planned=planned_at_start or bool(getattr(lab,'planned_backup',lambda _ctx:False)(ctx))
+ if planned:
+  codes.difference_update(('source_unavailable','website_unavailable','source_not_ready','management_access','supervisor_unavailable'))
+ return {'version':1,'checked_at':dt.datetime.now(dt.timezone.utc).isoformat(),'ready':not codes and not planned,'planned_backup':planned,'source_audit_profile':mode,'collector_expected':collector_expected,'witness_sequence':witness_sequence,'alerts':[{'code':code,'message':MESSAGES[code]} for code in sorted(codes)],'lab_mutation_performed':False,'human_delivery_confirmed':False}
 
 def saved_health(lab,profile):
  binary=Path(getattr(lab,'BIN',lab.ROOT/'bin'))/'hsm-retain'

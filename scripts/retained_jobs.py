@@ -47,6 +47,7 @@ def install(state):
   value=originals[label];argv=value['ProgramArguments'];i=argv.index('--context');argv[i+1]=profile['context']
   value['EnvironmentVariables']['HSM_LAB_NAMESPACE']=profile['namespace']
   value['EnvironmentVariables'].update(docker_environment())
+  value['ProcessType']='Standard'
   temporary=path.with_name('.'+path.name+'.retained')
   save(temporary,value);os.replace(temporary,path)
   command(['launchctl','bootstrap',domain,str(path)])
@@ -54,7 +55,7 @@ def install(state):
  if not logs.is_dir() or logs.stat().st_mode&0o077:raise host.RecoveryError('Private backup log directory missing')
  job={'Label':BACKUP,'ProgramArguments':[python,str(ROOT/'scripts/retained_backup.py'),'backup','--state-dir',str(state)],
       'EnvironmentVariables':{'PATH':originals[LABELS[0]]['EnvironmentVariables']['PATH'],**docker_environment()},
-      'StartCalendarInterval':{'Hour':3,'Minute':30},'RunAtLoad':False,'KeepAlive':False,'ProcessType':'Background',
+      'StartCalendarInterval':{'Hour':3,'Minute':30},'RunAtLoad':False,'KeepAlive':False,'ProcessType':'Standard',
       'StandardOutPath':str(logs/'backup.stdout.log'),'StandardErrorPath':str(logs/'backup.stderr.log')}
  save(backup_path,job);command(['launchctl','bootstrap',domain,str(backup_path)])
  for label in (*LABELS,BACKUP):command(['launchctl','list',label])
@@ -78,7 +79,7 @@ def repair_environment(state):
  for label,path in paths.items():
   if command(['launchctl','list',label],allow_missing=True).returncode==0:command(['launchctl','bootout',domain,str(path)])
  for label,path in paths.items():
-  value=values[label];value['EnvironmentVariables'].update(environment)
+  value=values[label];value['EnvironmentVariables'].update(environment);value['ProcessType']='Standard'
   temporary=path.with_name('.'+path.name+'.retained-env');save(temporary,value);os.replace(temporary,path)
   command(['launchctl','bootstrap',domain,str(path)])
  for label in labels:command(['launchctl','list',label])

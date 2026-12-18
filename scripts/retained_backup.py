@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Take and check encrypted platform backups for a retained local HSM store."""
-import argparse, datetime as dt, fcntl, hashlib, json, os, secrets, stat, subprocess, sys
+import argparse, datetime as dt, fcntl, hashlib, json, os, secrets, stat, subprocess, sys, time
 from pathlib import Path
 import host_recovery as host
 
@@ -70,7 +70,10 @@ def backup(state,root):
  command=['python3',str(ROOT/'scripts/platform-recovery.py'),'backup','--context',profile['context'],
           '--namespace',profile['namespace'],'--confirm',profile['namespace'],'--image',profile['server_image'],
           '--recipient-file',recipient,'--output',str(run/'platform.age'),'--receipt',str(run/'backup.json')]
- process=subprocess.run(command,env={**os.environ,'KUBECONFIG':profile['kubeconfig']},capture_output=True,text=True,timeout=600)
+ marker=state/'retained-backup-running.json'
+ host.save(marker,{'version':1,'pid':os.getpid(),'started_at':int(time.time()),'context':profile['context'],'pvc_uid':profile['pvc_uid']})
+ try:process=subprocess.run(command,env={**os.environ,'KUBECONFIG':profile['kubeconfig']},capture_output=True,text=True,timeout=600)
+ finally:marker.unlink(missing_ok=True)
  if process.returncode:raise host.RecoveryError('Backup failed; inspect the named source deployment before retrying: '+process.stderr[-400:])
  output=json.loads(process.stdout)
  if not output.get('source_resumed') or not output.get('source_pvc_preserved'):

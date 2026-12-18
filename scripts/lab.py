@@ -50,6 +50,22 @@ def retained_guard(ctx):
     except (OSError,ValueError,KeyError,host_recovery.RecoveryError) as e:
         raise LabError('Retained HSM store guard refused startup: '+str(e)) from None
 
+def planned_backup(ctx):
+    if not RETAINED_PROFILE or ctx != RETAINED_PROFILE['context']:
+        return False
+    marker = STATE / 'retained-backup-running.json'
+    try:
+        value = host_recovery.private(marker)
+        age = time.time() - value['started_at']
+        if (value.get('version') != 1 or value.get('context') != ctx or
+            value.get('pvc_uid') != RETAINED_PROFILE['pvc_uid'] or
+            type(value.get('pid')) is not int or not 0 <= age <= 240):
+            return False
+        os.kill(value['pid'], 0)
+        return True
+    except (OSError,ValueError,KeyError,TypeError):
+        return False
+
 def operations_host():return types.SimpleNamespace(**globals())
 
 class LabError(Exception):
