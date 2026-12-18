@@ -14,6 +14,8 @@ A full-platform archive is not accepted by the console's token-store restore for
 
 For the default **local-audit format-1** archive, use the Kubernetes helper below. For an opt-in witnessed store, use the separate [format-2 backup and strict recovery procedure](audit-adoption.html). That procedure requires the original witness and complete independently retained journal, binds ciphertext publication to that journal, and preserves post-snapshot audit evidence. The Kubernetes helper on this page does not orchestrate witnessed recovery.
 
+For the currently recovered local lab, use the [retained host recovery profile](retained-recovery.html). Its `--volume-name` and `--store-marker` options bind a precreated static Retain PV to a host directory and add a startup store guard. The standard fresh-PVC procedure below remains for disposable rehearsals; it does not provide host-backed persistence by itself.
+
 ## Recovery contract
 
 Backup stops the selected single-writer deployment, obtains the same exclusive data lock used by the daemon, inventories engine tokens through an isolated policy gateway, and creates a consistent SQLite snapshot using `VACUUM INTO`. Engine objects and that database snapshot are encrypted together with the maintained age library. It resumes the original replica count after ciphertext transfer, digest verification and private receipt saving. Source keys, PINs and management credentials are not rotated. Sessions end; P1 application grants require explicit readmission after maintenance.

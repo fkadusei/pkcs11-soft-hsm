@@ -24,6 +24,16 @@ class PlatformRecoveryTests(unittest.TestCase):
   self.assertIn({'name':'HSM_KEY_POLICY','value':'sign-only-v1'},hsm['env']);self.assertIn({'name':'HSM_DATA','value':'/data/recovered'},hsm['env']);self.assertIn({'name':'HSM_PARTITION','value':'alpha'},hsm['env'])
   self.assertNotEqual(one['volumeMounts'][0]['name'],two['volumeMounts'][0]['name'])
   self.assertTrue(one['volumeMounts'][0]['readOnly']);self.assertNotIn('gateway',[v['name'] for v in pod['volumes']])
+ def test_retained_recovery_checks_store_before_server_start(self):
+  base={'items':[{'kind':'Deployment','metadata':{'name':'hsm-lab','namespace':'source'},'spec':{'template':{'spec':{'containers':[{'name':'hsm','image':'server','volumeMounts':[{'name':'data','mountPath':'/data'}]},{'name':'client'}],'volumes':[{'name':'data','persistentVolumeClaim':{'claimName':'hsm-data'}}]}}}}]}
+  marker='a'*32
+  result=helper.recovered_resources(base,'hsm-recovery-test',{},marker)
+  init=result['items'][0]['spec']['template']['spec']['initContainers'][0]
+  self.assertEqual(init['name'],'verify-restored-store')
+  self.assertIn(marker,init['command'])
+  self.assertTrue(init['volumeMounts'][0]['readOnly'])
+  self.assertIn('management.sqlite',init['command'][2])
+  self.assertNotIn('initContainers',base['items'][0]['spec']['template']['spec'])
  def test_kubectl_concatenated_json_is_decoded_without_dependencies(self):
   values=helper.decode_resources(b'{"kind":"Namespace","metadata":{"name":"one"}}\n{"kind":"Service","metadata":{"name":"two"}}')
   self.assertEqual([v['kind'] for v in values['items']],['Namespace','Service'])

@@ -23,6 +23,8 @@ import uuid
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import operations
+import host_recovery
+import retained_backup
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = Path(os.environ.get('HSM_LAB_STATE_DIR',str(ROOT/'.lab')))
@@ -30,9 +32,23 @@ BIN = Path(os.environ.get('HSM_LAB_BIN_DIR',str(ROOT/'bin')))
 if not STATE.is_absolute() or not BIN.is_absolute():raise RuntimeError('state and binary overrides must be absolute')
 CONTROL = STATE / 'controller.json'
 FORWARD = STATE / 'forward.json'
-NAMESPACE = os.environ.get('HSM_LAB_NAMESPACE','hsm-lab')
+RETAINED = STATE / 'retained-store.json'
+RETAINED_PROFILE = host_recovery.private(RETAINED) if RETAINED.exists() else None
+if RETAINED_PROFILE:
+    if os.environ.get('KUBECONFIG') and os.environ['KUBECONFIG'] != RETAINED_PROFILE['kubeconfig']:
+        raise RuntimeError('Kubeconfig differs from the retained HSM store profile.')
+    os.environ['KUBECONFIG'] = RETAINED_PROFILE['kubeconfig']
+NAMESPACE = os.environ.get('HSM_LAB_NAMESPACE', RETAINED_PROFILE['namespace'] if RETAINED_PROFILE else 'hsm-lab')
 if not re.fullmatch('[a-z0-9][a-z0-9-]{0,62}',NAMESPACE):raise RuntimeError('invalid lifecycle namespace')
 DEPLOYMENT = 'hsm-lab'
+
+def retained_guard(ctx):
+    if not RETAINED_PROFILE:return
+    if ctx != RETAINED_PROFILE['context'] or NAMESPACE != RETAINED_PROFILE['namespace']:
+        raise LabError('Saved context or namespace differs from the retained HSM store.')
+    try:host_recovery.check_host(RETAINED_PROFILE,restored=True)
+    except (OSError,ValueError,KeyError,host_recovery.RecoveryError) as e:
+        raise LabError('Retained HSM store guard refused startup: '+str(e)) from None
 
 def operations_host():return types.SimpleNamespace(**globals())
 
@@ -286,6 +302,24 @@ def snapshot(ctx, port, detail=True):
     if record and result['supervisor_owned'] and record.get('context') != ctx:
         result['issues'].append('A managed website supervisor targets a different context; use that saved context to stop it first.')
         result['state'] = 'context-mismatch'
+    if RETAINED_PROFILE:
+        try:
+            retained_guard(ctx)
+            result['retained_store_guard'] = True
+        except LabError as error:
+            result['retained_store_guard'] = False
+            result['issues'].append(str(error))
+            result['state'] = 'unavailable'
+        try:
+            backup = retained_backup.check(STATE, 36)
+            result['backup'] = {'recent': backup['recent'], 'age_hours': backup['age_hours'], 'max_age_hours': 36}
+            if not backup['recent']:
+                result['issues'].append('Encrypted platform backup is older than 36 hours.')
+                if result['state'] == 'ready':result['state'] = 'degraded'
+        except (OSError,ValueError,KeyError,host_recovery.RecoveryError) as error:
+            result['backup'] = {'recent': False, 'error': 'unavailable_or_mismatched'}
+            result['issues'].append('Current encrypted platform backup is unavailable or differs from the retained store.')
+            if result['state'] == 'ready':result['state'] = 'degraded'
     return result
 
 def lock():
@@ -345,6 +379,7 @@ def start(args):
             raise LabError('A supervisor is running with another context/port. Stop that instance before changing targets.')
         if not owned(record) and port_busy(port):raise LabError('Port is occupied by an unmanaged listener; startup refused before workload changes.')
         ensure_cluster(ctx)
+        retained_guard(ctx)
         profile,digest,profile_path=operations.selected_profile(args,operations_host(),ctx)
         preliminary=operations.preflight(operations_host(),ctx,port,profile,helper_images=getattr(args,'helper_image',()),startup_only=True)
         if not all(any(c['check']==name and c['status']=='pass' for c in preliminary['checks']) for name in ('source_storage','source_images')) or not profile and not preliminary['ready_for_startup']:
