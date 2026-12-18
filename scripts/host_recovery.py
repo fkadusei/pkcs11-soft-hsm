@@ -42,14 +42,14 @@ def selection(path):
  return selected,receipt
 
 def kubectl(profile,*args,data=None):
- return call(['kubectl','--kubeconfig',profile['kubeconfig'],'--context',profile['context'],*args],data=data)
+ return call(['kubectl','--kubeconfig',profile['kubeconfig'],'--context',profile['context'],'--request-timeout=10s',*args],data=data,timeout=20)
 
 def check_host(profile,restored=False):
  root=Path(profile['host_root'])
  if not root.is_absolute() or not root.is_relative_to(Path.home()) or root.is_symlink() or not (root/'store').is_dir() or (root/'store').is_symlink() or (root/'store').stat().st_mode&0o077:
   raise RecoveryError('Private host store missing or changed')
  if not re.fullmatch('[0-9a-f]{32}',profile['store_marker']):raise RecoveryError('Invalid store identity')
- mounts=json.loads(call(['docker','inspect',profile['cluster']+'-control-plane','--format','{{json .Mounts}}']))
+ mounts=json.loads(call(['docker','inspect',profile['cluster']+'-control-plane','--format','{{json .Mounts}}'],timeout=20))
  if not any(m.get('Type')=='bind' and m.get('Source') in (str(root),'/host_mnt'+str(root)) and m.get('Destination')==MOUNT and m.get('RW') for m in mounts):
   raise RecoveryError('Dedicated node lacks the exact host store mount')
  if restored:

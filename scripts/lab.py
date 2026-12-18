@@ -67,6 +67,22 @@ def run(args, timeout=15):
     except subprocess.TimeoutExpired:
         return 124, '', f'{args[0]} timed out after {timeout}s'
 
+def docker_ready():
+    endpoint = os.environ.get('DOCKER_HOST', '')
+    if endpoint.startswith('unix://'):
+        path = endpoint[len('unix://'):]
+        if not path.startswith('/'):
+            return False
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+                connection.settimeout(3)
+                connection.connect(path)
+                connection.sendall(b'GET /_ping HTTP/1.0\r\nHost: docker\r\n\r\n')
+                return b' 200 ' in connection.recv(128).split(b'\r\n', 1)[0]
+        except OSError:
+            return False
+    return run(['docker', 'info', '--format', '{{.OSType}}'], 15)[0] == 0
+
 def read_json(path):
     try:
         value = json.loads(path.read_text())
@@ -233,9 +249,8 @@ def snapshot(ctx, port, detail=True):
               'supervisor_owned': owned(record), 'supervisor_context': record.get('context'),
               'website_reachable': health(port), 'docker_ready': False, 'cluster_ready': False,
               'deployment_ready': False, 'storage_bound': False, 'state': 'unavailable', 'issues': []}
-    rc, _, error = run(['docker', 'info', '--format', '{{.OSType}}'], 5)
-    result['docker_ready'] = rc == 0
-    if rc:
+    result['docker_ready'] = docker_ready()
+    if not result['docker_ready']:
         result['issues'].append('Docker is unavailable. Start Docker Desktop (macOS) or your Docker engine.')
     rc, _, error = run(kube(ctx, 'get', '--raw=/readyz'), 12)
     result['cluster_ready'] = rc == 0
@@ -341,7 +356,7 @@ def wait_cluster(ctx, seconds):
     raise LabError(f'Kubernetes {ctx} did not become ready. Run make diagnose; no cluster was recreated.')
 
 def ensure_cluster(ctx):
-    if run(['docker', 'info', '--format', '{{.OSType}}'], 5)[0]:
+    if not docker_ready():
         raise LabError('Start Docker Desktop (macOS) or your Docker engine, then rerun make start. Key storage has not been changed.')
     if ctx.startswith('kind-'):
         name = ctx.removeprefix('kind-')
@@ -771,7 +786,7 @@ def main(argv=None):
         elif args.command=='boot':
             if args.wait_seconds<1 or args.wait_seconds>1800:raise LabError('boot wait must be 1..1800 seconds')
             deadline=time.monotonic()+args.wait_seconds
-            while run(['docker','info','--format','{{.OSType}}'],5)[0]:
+            while not docker_ready():
                 if time.monotonic()>=deadline:raise LabError('Docker did not become ready; no workload/storage was changed')
                 time.sleep(2)
             start(args)
