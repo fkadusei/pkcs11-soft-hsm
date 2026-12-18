@@ -1,5 +1,7 @@
 Blurb: Review working-lab readiness, encrypted backup evidence, isolated recovery, custody and staged activation without changing keys or PINs.
 
+**Recovery status:** this staged activation profile was prepared for the former working PVC, which is no longer present in its saved kind context. The lab has been recovered from the accepted November 21 archive onto a new [retained host-backed PVC](retained-recovery.html). Do not reuse the former PVC binding, collector source, custody attestations or enrollment plan against the recovered store. This page remains historical staging evidence until a fresh boundary review, current backup and independent custody are completed.
+
 <span class="status implemented">DEPENDENCIES STAGED · LIVE ENROLLMENT NOT PERFORMED</span>
 
 ## Decision and scope

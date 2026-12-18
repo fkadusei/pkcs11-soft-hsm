@@ -24,6 +24,20 @@ class HealthTests(unittest.TestCase):
   lab,snapshot,_=self.lab();snapshot['docker_ready']=False
   report=health.observe(lab,'ctx',8084)
   self.assertEqual([x['code'] for x in report['alerts']],['docker_unavailable'])
+ def test_stale_retained_backup_has_fixed_alert(self):
+  lab,snapshot,_=self.lab();snapshot['backup']={'recent':False,'error':'private-path-must-not-leak'}
+  report=health.observe(lab,'ctx',8084)
+  self.assertEqual([x['code'] for x in report['alerts']],['backup_unavailable'])
+  self.assertNotIn('private-path-must-not-leak',json.dumps(report))
+ def test_planned_backup_suppresses_only_expected_service_pause(self):
+  lab,snapshot,_=self.lab();snapshot['deployment_ready']=False;snapshot['website_reachable']=False
+  lab.host_management=lambda *a,**k:(_ for _ in ()).throw(ConnectionError('planned quiesce'))
+  lab.planned_backup=lambda ctx:True
+  report=health.observe(lab,'ctx',8084)
+  self.assertTrue(report['planned_backup']);self.assertFalse(report['ready']);self.assertEqual(report['alerts'],[])
+  snapshot['docker_ready']=False
+  report=health.observe(lab,'ctx',8084)
+  self.assertEqual([x['code'] for x in report['alerts']],['docker_unavailable'])
  def test_missing_witness_profile_is_not_healthy(self):
   lab,_,_=self.lab('witnessed-audit-v1');self.assertFalse(health.observe(lab,'ctx',8084)['ready'])
  def witnessed(self,last_success=None,alerts=None):

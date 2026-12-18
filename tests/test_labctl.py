@@ -7,12 +7,51 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import socket
+import threading
+import os
+import time
 
 spec = importlib.util.spec_from_file_location('lab', Path(__file__).resolve().parents[1] / 'scripts/lab.py')
 lab = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lab)
 
 class LifecycleTests(unittest.TestCase):
+    def test_planned_backup_marker_is_bounded_to_owner_and_pvc(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.chmod(0o700)
+            marker = root / 'retained-backup-running.json'
+            value = {'version':1,'pid':os.getpid(),'started_at':int(time.time()),'context':'kind-test','pvc_uid':'pvc-a'}
+            marker.write_text(json.dumps(value))
+            marker.chmod(0o600)
+            with patch.object(lab, 'STATE', root), patch.object(lab, 'RETAINED_PROFILE', {'context':'kind-test','pvc_uid':'pvc-a'}):
+                self.assertTrue(lab.planned_backup('kind-test'))
+                value['started_at'] = int(time.time()) - 241
+                marker.write_text(json.dumps(value))
+                self.assertFalse(lab.planned_backup('kind-test'))
+                value['started_at'] = int(time.time())
+                value['pvc_uid'] = 'other'
+                marker.write_text(json.dumps(value))
+                self.assertFalse(lab.planned_backup('kind-test'))
+    def test_pinned_unix_socket_reports_docker_readiness_without_cli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / 'docker.sock')
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+                listener.bind(path)
+                listener.listen(1)
+                def reply():
+                    connection, _ = listener.accept()
+                    with connection:
+                        connection.recv(128)
+                        connection.sendall(b'HTTP/1.0 200 OK\r\n\r\nOK')
+                worker = threading.Thread(target=reply, daemon=True)
+                worker.start()
+                with patch.dict(lab.os.environ, {'DOCKER_HOST': 'unix://' + path}), patch.object(lab, 'run', side_effect=AssertionError('CLI should not run')):
+                    self.assertTrue(lab.docker_ready())
+                worker.join(timeout=2)
+            with patch.dict(lab.os.environ, {'DOCKER_HOST': 'unix://' + path}):
+                self.assertFalse(lab.docker_ready())
     def args(self, **updates):
         return argparse.Namespace(context='kind-selected', port=None, website_only=False, **updates)
 

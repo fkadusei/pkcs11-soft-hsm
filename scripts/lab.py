@@ -23,6 +23,8 @@ import uuid
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import operations
+import host_recovery
+import retained_backup
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = Path(os.environ.get('HSM_LAB_STATE_DIR',str(ROOT/'.lab')))
@@ -30,9 +32,39 @@ BIN = Path(os.environ.get('HSM_LAB_BIN_DIR',str(ROOT/'bin')))
 if not STATE.is_absolute() or not BIN.is_absolute():raise RuntimeError('state and binary overrides must be absolute')
 CONTROL = STATE / 'controller.json'
 FORWARD = STATE / 'forward.json'
-NAMESPACE = os.environ.get('HSM_LAB_NAMESPACE','hsm-lab')
+RETAINED = STATE / 'retained-store.json'
+RETAINED_PROFILE = host_recovery.private(RETAINED) if RETAINED.exists() else None
+if RETAINED_PROFILE:
+    if os.environ.get('KUBECONFIG') and os.environ['KUBECONFIG'] != RETAINED_PROFILE['kubeconfig']:
+        raise RuntimeError('Kubeconfig differs from the retained HSM store profile.')
+    os.environ['KUBECONFIG'] = RETAINED_PROFILE['kubeconfig']
+NAMESPACE = os.environ.get('HSM_LAB_NAMESPACE', RETAINED_PROFILE['namespace'] if RETAINED_PROFILE else 'hsm-lab')
 if not re.fullmatch('[a-z0-9][a-z0-9-]{0,62}',NAMESPACE):raise RuntimeError('invalid lifecycle namespace')
 DEPLOYMENT = 'hsm-lab'
+
+def retained_guard(ctx):
+    if not RETAINED_PROFILE:return
+    if ctx != RETAINED_PROFILE['context'] or NAMESPACE != RETAINED_PROFILE['namespace']:
+        raise LabError('Saved context or namespace differs from the retained HSM store.')
+    try:host_recovery.check_host(RETAINED_PROFILE,restored=True)
+    except (OSError,ValueError,KeyError,host_recovery.RecoveryError) as e:
+        raise LabError('Retained HSM store guard refused startup: '+str(e)) from None
+
+def planned_backup(ctx):
+    if not RETAINED_PROFILE or ctx != RETAINED_PROFILE['context']:
+        return False
+    marker = STATE / 'retained-backup-running.json'
+    try:
+        value = host_recovery.private(marker)
+        age = time.time() - value['started_at']
+        if (value.get('version') != 1 or value.get('context') != ctx or
+            value.get('pvc_uid') != RETAINED_PROFILE['pvc_uid'] or
+            type(value.get('pid')) is not int or not 0 <= age <= 240):
+            return False
+        os.kill(value['pid'], 0)
+        return True
+    except (OSError,ValueError,KeyError,TypeError):
+        return False
 
 def operations_host():return types.SimpleNamespace(**globals())
 
@@ -50,6 +82,22 @@ def run(args, timeout=15):
         return 127, '', f'{args[0]} is not installed'
     except subprocess.TimeoutExpired:
         return 124, '', f'{args[0]} timed out after {timeout}s'
+
+def docker_ready():
+    endpoint = os.environ.get('DOCKER_HOST', '')
+    if endpoint.startswith('unix://'):
+        path = endpoint[len('unix://'):]
+        if not path.startswith('/'):
+            return False
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+                connection.settimeout(3)
+                connection.connect(path)
+                connection.sendall(b'GET /_ping HTTP/1.0\r\nHost: docker\r\n\r\n')
+                return b' 200 ' in connection.recv(128).split(b'\r\n', 1)[0]
+        except OSError:
+            return False
+    return run(['docker', 'info', '--format', '{{.OSType}}'], 15)[0] == 0
 
 def read_json(path):
     try:
@@ -217,9 +265,8 @@ def snapshot(ctx, port, detail=True):
               'supervisor_owned': owned(record), 'supervisor_context': record.get('context'),
               'website_reachable': health(port), 'docker_ready': False, 'cluster_ready': False,
               'deployment_ready': False, 'storage_bound': False, 'state': 'unavailable', 'issues': []}
-    rc, _, error = run(['docker', 'info', '--format', '{{.OSType}}'], 5)
-    result['docker_ready'] = rc == 0
-    if rc:
+    result['docker_ready'] = docker_ready()
+    if not result['docker_ready']:
         result['issues'].append('Docker is unavailable. Start Docker Desktop (macOS) or your Docker engine.')
     rc, _, error = run(kube(ctx, 'get', '--raw=/readyz'), 12)
     result['cluster_ready'] = rc == 0
@@ -286,6 +333,24 @@ def snapshot(ctx, port, detail=True):
     if record and result['supervisor_owned'] and record.get('context') != ctx:
         result['issues'].append('A managed website supervisor targets a different context; use that saved context to stop it first.')
         result['state'] = 'context-mismatch'
+    if RETAINED_PROFILE:
+        try:
+            retained_guard(ctx)
+            result['retained_store_guard'] = True
+        except LabError as error:
+            result['retained_store_guard'] = False
+            result['issues'].append(str(error))
+            result['state'] = 'unavailable'
+        try:
+            backup = retained_backup.check(STATE, 36)
+            result['backup'] = {'recent': backup['recent'], 'age_hours': backup['age_hours'], 'max_age_hours': 36}
+            if not backup['recent']:
+                result['issues'].append('Encrypted platform backup is older than 36 hours.')
+                if result['state'] == 'ready':result['state'] = 'degraded'
+        except (OSError,ValueError,KeyError,host_recovery.RecoveryError) as error:
+            result['backup'] = {'recent': False, 'error': 'unavailable_or_mismatched'}
+            result['issues'].append('Current encrypted platform backup is unavailable or differs from the retained store.')
+            if result['state'] == 'ready':result['state'] = 'degraded'
     return result
 
 def lock():
@@ -307,7 +372,7 @@ def wait_cluster(ctx, seconds):
     raise LabError(f'Kubernetes {ctx} did not become ready. Run make diagnose; no cluster was recreated.')
 
 def ensure_cluster(ctx):
-    if run(['docker', 'info', '--format', '{{.OSType}}'], 5)[0]:
+    if not docker_ready():
         raise LabError('Start Docker Desktop (macOS) or your Docker engine, then rerun make start. Key storage has not been changed.')
     if ctx.startswith('kind-'):
         name = ctx.removeprefix('kind-')
@@ -345,6 +410,7 @@ def start(args):
             raise LabError('A supervisor is running with another context/port. Stop that instance before changing targets.')
         if not owned(record) and port_busy(port):raise LabError('Port is occupied by an unmanaged listener; startup refused before workload changes.')
         ensure_cluster(ctx)
+        retained_guard(ctx)
         profile,digest,profile_path=operations.selected_profile(args,operations_host(),ctx)
         preliminary=operations.preflight(operations_host(),ctx,port,profile,helper_images=getattr(args,'helper_image',()),startup_only=True)
         if not all(any(c['check']==name and c['status']=='pass' for c in preliminary['checks']) for name in ('source_storage','source_images')) or not profile and not preliminary['ready_for_startup']:
@@ -736,7 +802,7 @@ def main(argv=None):
         elif args.command=='boot':
             if args.wait_seconds<1 or args.wait_seconds>1800:raise LabError('boot wait must be 1..1800 seconds')
             deadline=time.monotonic()+args.wait_seconds
-            while run(['docker','info','--format','{{.OSType}}'],5)[0]:
+            while not docker_ready():
                 if time.monotonic()>=deadline:raise LabError('Docker did not become ready; no workload/storage was changed')
                 time.sleep(2)
             start(args)

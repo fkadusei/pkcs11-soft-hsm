@@ -150,7 +150,8 @@ def preflight(lab,ctx,port_number,profile=None,helper_images=(),startup_only=Fal
   r['checks'].append({'check':name,'status':'pass' if ok else 'blocked','code':code or ('verified' if ok else 'not_verified')})
   if not ok:r['blockers'].append(name)
   return ok
- if not check('docker',lab.run(['docker','info','--format','{{.OSType}}'],5)[0]==0):return r
+ docker_ok=lab.docker_ready() if hasattr(lab,'docker_ready') else lab.run(['docker','info','--format','{{.OSType}}'],15)[0]==0
+ if not check('docker',docker_ok):return r
  if not check('cluster',lab.run(lab.kube(ctx,'get','--raw=/readyz'),12)[0]==0):return r
  try:
   deployment=object_json(lab,ctx,lab.NAMESPACE,'deployment',lab.DEPLOYMENT);claim=object_json(lab,ctx,lab.NAMESPACE,'pvc','hsm-data')

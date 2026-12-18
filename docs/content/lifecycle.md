@@ -10,13 +10,13 @@ make start
 
 **Expected:** the command prints the console and guide URLs and confirms that the supervised connection is running. The existing HSM workload resumes, and its persistent volume stays attached. Repeating start retains the same supervisor instead of launching another listener.
 
-The start command uses `.lab/kube-context`, not whichever context happens to be active in kubectl. For a saved kind cluster, it can resume that cluster's existing stopped node containers. It never creates a replacement cluster, initializes a token, rebuilds an image, or resets an exercise.
+The start command uses `.lab/kube-context`, not whichever context happens to be active in kubectl. For a saved kind cluster, it can resume that cluster's existing stopped node containers. The recovered working lab also loads its private kubeconfig and [retained store profile](retained-recovery.html); startup refuses a changed PVC UID, host bind, marker, PV path or deployment guard. It never creates a replacement cluster, initializes a token, rebuilds an image, or resets an exercise.
 
 ## Keep the website available
 
 The detached supervisor runs independently of the terminal. It exposes only `127.0.0.1:8084`, restarts its own port-forward child after an unexpected exit, and reconnects when the selected pod changes. Its operational logs are `.lab/supervisor.log` and `.lab/port-forward.log`.
 
-The supervisor is not installed as a login or boot service automatically. After a laptop reboot, run start again, or explicitly review the one-shot boot templates in the dependency-supervision guide. If you want a foreground connection for manual work, `make serve` remains available; close that terminal to end it. Stop an unmanaged foreground connection before using the managed start command on the same port.
+Fresh installations do not install a login or boot service automatically. The recovered working lab has reviewed `org.hsm-lab.start` and `org.hsm-lab.health` launch jobs pointed at its dedicated cluster, plus a daily retained-backup job. After reboot, use `make status`; run `make start` if Docker Desktop or the job was unavailable at login. `make serve` uses the managed start path for a retained store. For an ordinary non-retained installation, it remains a foreground connection. Stop an unmanaged foreground connection before using managed start on the same port.
 
 ## Stop safely
 
@@ -46,11 +46,13 @@ make status
 | `ready` | Cluster, workload, storage, website, and application status are available | Open the console |
 | `website-offline` | Workload is healthy but its laptop-side connection is absent | Run start |
 | `stopped` | Deployment is intentionally scaled to zero | Run start |
-| `degraded` | An exercise, maintenance, application-status issue, or storage problem is present | Diagnose; do not reset automatically |
+| `degraded` | An exercise, maintenance, application-status issue, storage problem, or stale backup is present | Diagnose; do not reset automatically |
 | `unavailable` | A dependency or deployment is unavailable | Check Docker, cluster, and events |
 | `context-mismatch` | Managed supervisor targets another context | Stop that instance explicitly before changing targets |
 
 Status exits zero only for `ready`; other states return a nonzero exit code suitable for scripts. This checks availability, not cryptographic or hardware qualification.
+
+For the retained working lab, `retained_store_guard: true` and `backup.recent: true` are part of ready status. The [retained recovery guide](retained-recovery.html) explains the host directory, 36-hour backup freshness limit and safe response to a missing cluster. Never use `make deploy` to repair a missing PVC.
 
 ## Choose another local port or context explicitly
 

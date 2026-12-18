@@ -133,6 +133,10 @@
         "Complete platform recovery"
       ],
       [
+        "retained-recovery",
+        "Retained recovery & backups"
+      ],
+      [
         "activation-plan",
         "Working-lab activation plan"
       ],

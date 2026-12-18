@@ -1,5 +1,7 @@
 Blurb: Prepare a two-drive recovery set, verify exact copies and decryption without exposing secrets, and retain explicit custody/enrollment gates.
 
+**Current recovery warning:** this page's prepared `payload/` and handoff belong to the **former November 21 source PVC**. That store is unavailable, and the owner has accepted recovery into a new retained host-backed PVC. Do not copy the frozen payload to the two drives as the current HSM backup. `.lab/retained-backup-selection.json` identifies the latest encrypted platform archive and receipt; the original age recovery identity remains separate. A new platform-only local pack and inventory were verified; `.lab/current-custody-pack.json` points to them. Since daily backups advance the selected archive, run `python3 scripts/prepare_retained_custody.py` after the latest backup and before any drive copy. The former witness and activation drafts also require review before any enrollment. See [retained recovery](retained-recovery.html).
+
 <span class="status implemented">LOCALLY PREPARED AND VERIFIED · OFF-DEVICE COPY NOT CONFIRMED</span>
 
 ## Two distinct custody destinations
@@ -105,7 +107,7 @@ On November 21, 2026 (America/New_York), the [sanitized preparation receipt](ass
 
 The [real age verifier receipt](assets/custody-verifier-qualification.json) records four synthetic groups: correct-key authentication, wrong-key rejection, corrupted-ciphertext rejection even with a deliberately updated synthetic inventory, and rejection of a replaced companion inventory against the trusted digest. Unit tests additionally cover duplicate/traversal/symlink/extra-secret cases and plaintext-discard/separation behavior. The separate [isolated witness recovery qualification](witness-recovery.html) covers restored-service behavior using local retained ciphertext. It is not a copied-drive recovery rehearsal.
 
-Remain unconfirmed: exact approved drive destinations, physical/encryption/unlock custody, relevant User/SO PIN-record access, copied-media verification after reconnect, cold recovery from those copies, and ongoing witnessed recovery material after enrollment. The source remains local, keys/PINs unchanged and enrollment blocked. No preparation command flips `custody.reviewed` or `off_device_confirmed` merely because files exist or hashes match.
+Remain unconfirmed: exact approved drive destinations, physical/encryption/unlock custody, relevant User/SO PIN-record access, copied-media verification after reconnect, cold recovery from those copies, and ongoing witnessed recovery material after enrollment. At the recorded preparation time the former source was local, keys/PINs were unchanged and enrollment was blocked. The recovered current lab is also local-audit, but its PVC and accepted archive are different. No preparation command flips `custody.reviewed` or `off_device_confirmed` merely because files exist or hashes match.
 
 
 The separate [original TLS/service recovery profile](tls-config-recovery.html) now records isolated local restoration of original issuer/server material and service configuration. It preserves the frozen pack and does not confirm the still-deferred drive copy/unlock/recovery tests or activate the working lab.

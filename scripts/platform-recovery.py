@@ -52,13 +52,18 @@ def decode_resources(raw):
   items.extend(value['items'] if value.get('kind')=='List' else [value])
  return {'apiVersion':'v1','kind':'List','items':items}
 
-def recovered_resources(base,namespace,receipt):
+def recovered_resources(base,namespace,receipt,store_marker=None):
  resources=[]
  for original in base['items']:
   if original['kind'] in ('Namespace','PersistentVolumeClaim'):continue
   item=copy.deepcopy(original);item['metadata']['namespace']=namespace
   if item['kind']=='Deployment':
    pod=item['spec']['template']['spec'];hsm,client=pod['containers'];hsm['env']=[{'name':'HSM_DATA','value':'/data/recovered'}]
+   if store_marker:
+    pod['initContainers']=[{'name':'verify-restored-store','image':hsm['image'],'imagePullPolicy':'Never',
+      'command':['sh','-c','test -f /data/recovered/management.sqlite && test -d /data/recovered/live/tokens && test "$(cat /data/recovered/.hsm-store-id)" = "$1"','guard',store_marker],
+      'securityContext':{'allowPrivilegeEscalation':False,'readOnlyRootFilesystem':True,'runAsNonRoot':True,'runAsUser':10001,'runAsGroup':10001,'capabilities':{'drop':['ALL']}},
+      'volumeMounts':[{'name':'data','mountPath':'/data','readOnly':True}]}]
    if receipt.get('key_policy'):hsm['env'].append({'name':'HSM_KEY_POLICY','value':receipt['key_policy']})
    if receipt.get('partition'):
     apps=receipt['applications']
@@ -167,10 +172,24 @@ def restore(a):
  if digest!=expected:archive.close();raise RecoveryError('Archive digest differs from the trusted backup receipt; no namespace was created.')
  cluster=Cluster(a.context,a.namespace)
  if cluster.run('get','namespace',a.namespace,'--ignore-not-found').strip():archive.close();raise RecoveryError('Cold recovery namespace already exists; it will not be reused.')
+ volume_name=getattr(a,'volume_name',None)
+ store_marker=getattr(a,'store_marker',None)
+ if bool(volume_name)!=bool(store_marker):archive.close();raise RecoveryError('Retained recovery requires both --volume-name and --store-marker.')
+ if volume_name:
+  if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}',volume_name) or not re.fullmatch(r'[0-9a-f]{32}',store_marker):archive.close();raise RecoveryError('Invalid retained volume or store marker.')
+  pv=json.loads(cluster.run('get','pv',volume_name,'-o','json'))
+  spec=pv.get('spec',{});claim=spec.get('claimRef',{})
+  if (spec.get('persistentVolumeReclaimPolicy')!='Retain' or spec.get('storageClassName','')!='' or
+      spec.get('hostPath',{}).get('type')!='Directory' or not spec.get('hostPath',{}).get('path','').startswith('/hsm-host/') or
+      claim.get('namespace')!=a.namespace or claim.get('name')!='hsm-data' or
+      pv.get('status',{}).get('phase') not in ('Available','Pending')):
+   archive.close();raise RecoveryError('Retained volume is not a prebound host-backed recovery volume.')
  require_images(a.context,[a.image or 'hsm-lab/server:local']);created=False;helper=None
  try:
   cluster.create({'apiVersion':'v1','kind':'Namespace','metadata':{'name':a.namespace,'labels':{'pod-security.kubernetes.io/enforce':'restricted','hsm-lab/profile':'platform-recovery'}}});created=True
-  cluster.create({'apiVersion':'v1','kind':'PersistentVolumeClaim','metadata':{'name':'hsm-data','namespace':a.namespace},'spec':{'accessModes':['ReadWriteOnce'],'resources':{'requests':{'storage':'1Gi'}}}})
+  claim_spec={'accessModes':['ReadWriteOnce'],'resources':{'requests':{'storage':'1Gi'}}}
+  if volume_name:claim_spec.update({'storageClassName':'','volumeName':volume_name})
+  cluster.create({'apiVersion':'v1','kind':'PersistentVolumeClaim','metadata':{'name':'hsm-data','namespace':a.namespace},'spec':claim_spec})
   helper=cluster.helper('hsm-data',a.image or 'hsm-lab/server:local')
   cluster.upload(helper,'/run/recovery/platform.age',file=archive)
   remote=cluster.run('exec',helper,'--','sha256sum','/run/recovery/platform.age').decode().split()[0]
@@ -184,15 +203,19 @@ def restore(a):
   ticket=cluster.run('exec',helper,'--','cat','/run/recovery/administrator.key.pending.json');save_private(Path(str(a.credential_output)+'.pending.json'),ticket)
   receipt.update(context=a.context,namespace=a.namespace,credential_file=str(a.credential_output))
   save_private(a.receipt,(json.dumps(receipt,indent=2)+'\n').encode())
+  if store_marker:
+   cluster.run('exec',helper,'--','sh','-c','set -eu; umask 077; test ! -e /data/recovered/.hsm-store-id; printf "%s\\n" "$1" > /data/recovered/.hsm-store-id; sync','marker',store_marker)
   # Remove all helper copies of recovery identities and credentials before serving.
   cluster.run('delete','pod',helper,'--wait=true');helper=None
   parsed=subprocess.run(['kubectl','--context',a.context,'create','--dry-run=client','--validate=false','-f',str(ROOT/'deploy/kubernetes.yaml'),'-o','json'],capture_output=True,timeout=60)
   if parsed.returncode:raise RecoveryError('Cannot render the standard recovery deployment.')
   base=decode_resources(parsed.stdout)
-  resources=recovered_resources(base,a.namespace,receipt)
+  resources=recovered_resources(base,a.namespace,receipt,store_marker)
   if a.image:
    for item in resources['items']:
-    if item['kind']=='Deployment':item['spec']['template']['spec']['containers'][0]['image']=a.image
+    if item['kind']=='Deployment':
+     item['spec']['template']['spec']['containers'][0]['image']=a.image
+     for container in item['spec']['template']['spec'].get('initContainers',[]):container['image']=a.image
   cluster.create(resources);cluster.run('rollout','status','deployment/hsm-lab','--timeout=120s')
   return {'restored':True,'namespace':a.namespace,'receipt':str(a.receipt),'credential_file':str(a.credential_output),'old_credentials_invalidated':True,'application_readmission_required':bool(receipt.get('partition'))}
  except BaseException:
@@ -204,7 +227,7 @@ def restore(a):
 def main():
  p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
  b=sub.add_parser('backup');b.add_argument('--namespace',default='hsm-lab');b.add_argument('--deployment',default='hsm-lab');b.add_argument('--recipient-file',type=Path,required=True);b.add_argument('--output',type=Path,required=True);b.add_argument('--receipt',type=Path,required=True)
- r=sub.add_parser('restore');r.add_argument('--namespace',required=True);r.add_argument('--archive',type=Path,required=True);r.add_argument('--backup-receipt',type=Path,required=True);r.add_argument('--identity-file',type=Path,required=True);r.add_argument('--administrator',required=True);r.add_argument('--credential-output',type=Path,required=True);r.add_argument('--receipt',type=Path,required=True)
+ r=sub.add_parser('restore');r.add_argument('--namespace',required=True);r.add_argument('--archive',type=Path,required=True);r.add_argument('--backup-receipt',type=Path,required=True);r.add_argument('--identity-file',type=Path,required=True);r.add_argument('--administrator',required=True);r.add_argument('--credential-output',type=Path,required=True);r.add_argument('--receipt',type=Path,required=True);r.add_argument('--volume-name');r.add_argument('--store-marker')
  for parser in (b,r):parser.add_argument('--context');parser.add_argument('--image');parser.add_argument('--confirm',required=True,help='exact namespace name')
  a=p.parse_args()
  if a.confirm!=a.namespace:p.error('--confirm must exactly match --namespace')

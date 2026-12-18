@@ -6,6 +6,8 @@ For the opt-in isolation experiment, follow the [P1 partition prototype](partiti
 
 For disaster-recovery rehearsal, follow [complete platform recovery](platform-recovery.html): a consistent encrypted engine/management snapshot, fresh storage, reviewed access and verified key continuity.
 
+The recovered working lab now uses a retained macOS host directory, a dedicated kind cluster, a pinned store guard and an encrypted backup freshness check. Follow [retained recovery and backups](retained-recovery.html) for the current target, daily job, failure procedure and remaining off-device custody gate. The November 21 recovery point was accepted after the former cluster lost its HSM PVC; later live-state changes cannot be inferred from that archive.
+
 For opt-in P1 access, use [partition membership and console administration](partition-membership.html). Credentials, membership, application admission and token PINs have separate jobs.
 
 Use [P1 load and failure qualification](p1-load-qualification.html) to reproduce the declared concurrent-client profile and interpret cleanup/resource evidence before adoption.

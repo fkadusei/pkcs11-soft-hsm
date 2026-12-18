@@ -47,6 +47,8 @@ The individual scripts are `scripts/start-local.sh`, `stop-local.sh`, `status-lo
 
 Stopping preserves keys, token PIN state, identities, policy, and audit history. It leaves Docker and unrelated Kubernetes workloads running. Startup deliberately refuses to recreate a missing cluster or occupied unmanaged port. Status returns nonzero for unavailable/degraded states. See the [lifecycle runbook](docs/content/lifecycle.md) and [diagnosis guide](docs/content/observability.md).
 
+The recovered working lab uses a [retained host store and encrypted backup freshness guard](docs/content/retained-recovery.md). `make deploy` refuses a saved target with a missing PVC. Its dedicated cluster has a static Retain PV backed by a private macOS directory; `make status` checks the exact store binding and current archive. Off-device copies remain a separate required custody step.
+
 The console must be opened through that HTTP URL. `web/index.html` is the React source entry and shows a launcher when opened directly from local files. For offline reading, open `docs/site/index.html`; the console's API operations still require the running service.
 
 Follow [guided onboarding](docs/content/onboarding.md) to save bootstrap access privately, establish individual administrators, and verify recovery. `hsmctl credential` provides staged onboarding, private saving, rotation, expiry, revocation and recovery. The console's **Access & onboarding** page shows status and guided commands. Newly initialized bootstrap access expires after 24 hours; upgrades preserve existing credentials until explicitly changed.
