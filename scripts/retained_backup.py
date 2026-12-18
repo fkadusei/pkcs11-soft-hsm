@@ -64,6 +64,8 @@ def backup(state,root):
   raise host.RecoveryError('Backup deferred: lab is not healthy and idle')
  recipient,_=custody(state)
  root.mkdir(mode=0o700,parents=True,exist_ok=True)
+ if root.is_symlink() or root.stat().st_uid!=os.getuid() or root.stat().st_mode&0o077:
+  raise host.RecoveryError('Backup directory must be private and owner-only (chmod 700)')
  run=root/('retained-'+secrets.token_hex(5));run.mkdir(mode=0o700)
  command=['python3',str(ROOT/'scripts/platform-recovery.py'),'backup','--context',profile['context'],
           '--namespace',profile['namespace'],'--confirm',profile['namespace'],'--image',profile['server_image'],
